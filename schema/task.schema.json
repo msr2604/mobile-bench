@@ -1,0 +1,63 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Mobile Review Bench task",
+  "type": "object",
+  "required": ["id", "track", "framework", "platforms", "origin", "split", "source", "input", "expected", "labels"],
+  "properties": {
+    "id": {"type": "string", "pattern": "^[a-z0-9][a-z0-9_-]*$"},
+    "track": {"const": "review"},
+    "framework": {"enum": ["compose", "android_views", "swiftui", "uikit", "flutter", "react_native"]},
+    "platforms": {"type": "array", "items": {"enum": ["android", "ios"]}, "minItems": 1},
+    "origin": {"enum": ["seeded", "mined"]},
+    "split": {"enum": ["dev", "test", "heldout"]},
+    "source": {
+      "type": "object",
+      "required": ["repo", "license"],
+      "properties": {
+        "repo": {"type": "string", "description": "owner/name, or 'synthetic'"},
+        "license": {"type": "string", "description": "SPDX id of the source repo, or 'synthetic'"},
+        "pr_commit": {"type": "string", "description": "mined: commit that introduced the problem"},
+        "fix_commit": {"type": "string", "description": "mined: later commit that fixed it"}
+      }
+    },
+    "input": {
+      "type": "object",
+      "required": ["title", "diff"],
+      "properties": {
+        "title": {"type": "string"},
+        "description": {"type": "string"},
+        "spec": {"type": "string"},
+        "diff": {"type": "string"}
+      }
+    },
+    "expected": {
+      "type": "object",
+      "required": ["defects"],
+      "properties": {
+        "defects": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "required": ["category", "file", "line", "severity"],
+            "properties": {
+              "category": {"enum": ["accessibility", "privacy", "security", "localization", "analytics", "performance_size", "correctness"]},
+              "file": {"type": "string"},
+              "line": {"type": "integer", "minimum": 1},
+              "severity": {"enum": ["low", "medium", "high"]}
+            }
+          }
+        }
+      }
+    },
+    "labels": {
+      "type": "object",
+      "required": ["labelled_by"],
+      "properties": {
+        "labelled_by": {"type": "string"},
+        "reviewed_by": {"type": "string"},
+        "notes": {"type": "string"}
+      }
+    }
+  }
+}
