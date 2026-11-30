@@ -6,3 +6,5 @@ logs/
 work/
 runs/
 feedback/
+.wrangler/
+node_modules/

@@ -27,6 +27,7 @@ THIRD_PARTY = {
     "learn": {"inspect_ai"},
     "product": {"inspect_ai"},
 }
+OPTIONAL = {"certifi"}  # used only inside try/except ImportError
 WIRING = {"cli.py", "__main__.py", "__init__.py"}  # top-level files that may import anything
 
 
@@ -63,7 +64,7 @@ class Boundaries(unittest.TestCase):
                         )
                     else:
                         self.assertTrue(
-                            top in stdlib or top in THIRD_PARTY.get(module, set()),
+                            top in stdlib or top in OPTIONAL or top in THIRD_PARTY.get(module, set()),
                             f"{path.relative_to(PKG)} imports third-party '{top}'",
                         )
 

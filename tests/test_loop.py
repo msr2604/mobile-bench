@@ -111,16 +111,54 @@ class Maintainer(unittest.TestCase):
 
 
 class Usage(unittest.TestCase):
-    def test_off_by_default_and_do_not_track(self):
-        with tempfile.TemporaryDirectory() as d, mock.patch.dict(os.environ, {"XDG_CONFIG_HOME": d}):
+    def setUp(self):
+        self.dir = tempfile.TemporaryDirectory()
+        clean = {k: "" for k in ping.CI_VARS}
+        self.env = mock.patch.dict(os.environ, {"XDG_CONFIG_HOME": self.dir.name, "DO_NOT_TRACK": "",
+                                                "REVIEW_BENCH_OTLP_ENDPOINT": "http://127.0.0.1:9/otlp", **clean})
+        self.env.start()
+
+    def tearDown(self):
+        self.env.stop()
+        self.dir.cleanup()
+
+    def test_asks_once_default_no(self):
+        asked = []
+        ping.ask_once(input_fn=lambda _: asked.append(1) or "", interactive=True)
+        ping.ask_once(input_fn=lambda _: asked.append(1) or "y", interactive=True)
+        self.assertEqual(len(asked), 1)
+        self.assertEqual(ping.load()["consent"], "no")
+        self.assertFalse(ping.active())
+
+    def test_yes_turns_on_and_do_not_track_wins(self):
+        ping.ask_once(input_fn=lambda _: "y", interactive=True)
+        self.assertTrue(ping.active())
+        with mock.patch.dict(os.environ, {"DO_NOT_TRACK": "1"}):
             self.assertFalse(ping.active())
-            ping.set_enabled(True, "https://example.invalid/ping")
-            self.assertTrue(ping.active())
-            with mock.patch.dict(os.environ, {"DO_NOT_TRACK": "1"}):
-                self.assertFalse(ping.active())
-            event = ping.build_event("0.2.0", "run", True, ["compose"], "anthropic", 5, 1.0)
-            self.assertEqual(set(event), {"v", "install_id", "version", "command", "ok", "packs", "model_provider",
-                                          "tasks", "duration_s", "python", "os"})
+
+    def test_never_asks_in_ci_scripts_or_without_endpoint(self):
+        never = lambda _: self.fail("must not ask")  # noqa: E731
+        with mock.patch.dict(os.environ, {"CI": "true"}):
+            ping.ask_once(input_fn=never, interactive=True)
+        ping.ask_once(input_fn=never, interactive=False)
+        with mock.patch.dict(os.environ, {"REVIEW_BENCH_OTLP_ENDPOINT": ""}), mock.patch.object(ping, "DEFAULT_ENDPOINT", None):
+            ping.ask_once(input_fn=never, interactive=True)
+        self.assertIsNone(ping.load()["consent"])
+
+    def test_payload_is_otlp_and_has_no_content(self):
+        from review_bench.usage.otlp import logs_payload
+
+        event = ping.build_event("0.2.0", "run", True, ["compose"], "anthropic", 5, 1.0)
+        payload = logs_payload(event, "0.2.0", "0" * 32)
+        resource = {a["key"] for a in payload["resourceLogs"][0]["resource"]["attributes"]}
+        self.assertEqual(resource, {"service.name", "service.version", "service.instance.id", "os.type"})
+        record = payload["resourceLogs"][0]["scopeLogs"][0]["logRecords"][0]
+        keys = {a["key"] for a in record["attributes"]}
+        self.assertEqual(keys, {"event.name", "version", "command", "ok", "packs", "model_provider", "tasks", "duration_s", "python"})
+
+    def test_send_to_unreachable_endpoint_fails_quietly(self):
+        ping.set_consent(True)
+        self.assertFalse(ping.send(ping.build_event("0.2.0", "validate", True)))
 
 
 if __name__ == "__main__":

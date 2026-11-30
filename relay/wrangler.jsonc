@@ -1,0 +1,14 @@
+{
+  // Deploy: see relay/README.md. Secrets: OTLP_AUTH. Vars: OTLP_ENDPOINT.
+  "name": "review-bench-usage",
+  "main": "src/index.js",
+  "compatibility_date": "2026-11-01",
+  "workers_dev": true,
+  "vars": {
+    // Grafana Cloud > your stack > OpenTelemetry > OTLP endpoint, e.g. https://otlp-gateway-prod-us-east-0.grafana.net/otlp
+    "OTLP_ENDPOINT": "https://otlp-gateway-prod-us-west-0.grafana.net/otlp"
+  },
+  "observability": { "enabled": false }
+  // Optional per-install rate limit; check the current Workers rate-limiting docs before enabling:
+  // "ratelimits": [{ "name": "LIMITER", "namespace_id": "1001", "simple": { "limit": 30, "period": 60 } }]
+}

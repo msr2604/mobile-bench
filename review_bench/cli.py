@@ -74,23 +74,13 @@ def cmd_learn(args) -> int:
 
 
 def cmd_run(args) -> int:
-    import time
-
     from review_bench.runner.run import run
-    from review_bench.usage import ping
 
-    started = time.time()
-    ok, card = False, None
-    try:
-        card, path = run(args.model, packs=args.packs, platform=args.platform, split=args.split,
-                         buckets=args.buckets, lessons=args.lessons or None)
-        ok = True
-    finally:
-        ping.send(ping.build_event(
-            __version__, "run", ok, packs=list((card or {}).get("per_pack", {})),
-            model_provider=args.model.split("/")[0], tasks=(card or {}).get("totals", {}).get("tasks"),
-            duration_s=round(time.time() - started, 1),
-        ))
+    args.event = {"packs": _list(args.packs) or [], "model_provider": args.model.split("/")[0]}
+    card, path = run(args.model, packs=args.packs, platform=args.platform, split=args.split,
+                     buckets=args.buckets, lessons=args.lessons or None)
+    args.event = {"packs": list(card.get("per_pack", {})), "model_provider": args.model.split("/")[0],
+                  "tasks": card["totals"]["tasks"]}
     t = card["totals"]
     print(f"\nRun card: {path}")
     print(f"recall {t['recall']:.0%}  high-severity recall {t['high_severity_recall']:.0%}  "
@@ -172,14 +162,12 @@ def cmd_maintainer(args) -> int:
 def cmd_usage(args) -> int:
     from review_bench.usage import ping
 
-    if args.action == "on":
-        s = ping.set_enabled(True, args.endpoint)
-    elif args.action == "off":
-        s = ping.set_enabled(False)
-    else:
-        s = ping.load()
-    print(f"usage pings: {'on' if s.get('enabled') else 'off'}; endpoint: {s.get('endpoint') or 'none'}; "
-          f"sending now: {ping.active()}")
+    if args.action in ("on", "off"):
+        ping.set_consent(args.action == "on", args.endpoint)
+    s = ping.load()
+    consent = {"yes": "on", "no": "off", None: "not asked yet"}[s["consent"]]
+    print(f"usage events: {consent}; endpoint: {ping.endpoint(s) or 'none'}; "
+          f"sending now: {ping.active()}" + (f" (blocked: {ping.blocked()})" if ping.blocked() else ""))
     return 0
 
 
@@ -234,11 +222,14 @@ def build_parser() -> argparse.ArgumentParser:
     mt.add_argument("action", choices=["collect", "report"])
     mt.set_defaults(fn=cmd_maintainer)
 
-    u = sub.add_parser("usage", help="opt-in anonymous usage pings (off by default)")
+    u = sub.add_parser("usage", help="anonymous usage events: asked once, default off")
     u.add_argument("action", choices=["on", "off", "status"])
-    u.add_argument("--endpoint")
+    u.add_argument("--endpoint", help="OTLP/HTTP base URL (the relay); /v1/logs is added")
     u.set_defaults(fn=cmd_usage)
     return p
+
+
+NO_USAGE_EVENT = {"usage", "maintainer"}  # settings and owner-only commands are never counted
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -246,7 +237,22 @@ def main(argv: list[str] | None = None) -> int:
     if args.cmd == "lessons" and args.action in ("accept", "reject") and not args.id:
         print("lessons accept/reject needs an id", file=sys.stderr)
         return 2
-    return args.fn(args)
+    if args.cmd in NO_USAGE_EVENT:
+        return args.fn(args)
+
+    import time
+
+    from review_bench.usage import ping
+
+    ping.ask_once()
+    started, code = time.time(), 1
+    try:
+        code = args.fn(args)
+        return code
+    finally:
+        ping.send(ping.build_event(
+            __version__, args.cmd, code == 0, duration_s=round(time.time() - started, 1), **getattr(args, "event", {}),
+        ))
 
 
 if __name__ == "__main__":

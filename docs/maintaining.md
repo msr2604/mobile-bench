@@ -26,6 +26,10 @@ review-bench maintainer report       # writes impact-report.md from all snapshot
 - `adopters.md` is the hand-kept log for things no API sees: teams using it, papers citing it, talks, articles, leaderboard submissions, tool makers quoting results. Keep a link or file as proof for each.
 - A source that fails is recorded under `errors` in the snapshot. Values are never estimated.
 
-## Usage pings (opt-in)
+## Usage events (OpenTelemetry, asked once)
 
-Off by default. `review-bench usage on --endpoint <url>` turns them on for one install; `DO_NOT_TRACK=1` always turns them off. A ping holds only: version, command, ok, pack ids, model provider, task count, duration, Python version and OS, plus a random install id. No endpoint is set up yet.
+On the first interactive command, `review-bench` asks once whether to share anonymous usage. Default is no. It never asks or sends in CI, in scripts (no terminal), with `DO_NOT_TRACK=1`, or before an endpoint exists. People change their answer with `review-bench usage on|off`; `review-bench usage status` shows the state.
+
+Each command (except `usage` and `maintainer`) sends one OpenTelemetry log event: version, command, ok, pack ids, model provider, task count, duration, Python version, OS, and a random install id. Never code, tasks, reviewer output, paths, keys or anything about the person.
+
+Events go to the relay in [relay/](../relay/README.md), which cleans them and forwards to Grafana Cloud. That page has the setup steps and Grafana queries (events per day, unique installs, providers, failure rate, versions).

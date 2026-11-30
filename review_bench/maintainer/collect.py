@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import os
 import shutil
+import ssl
 import subprocess
 import urllib.request
 from datetime import date, datetime, timezone
@@ -43,9 +44,18 @@ def _gh(path: str) -> dict | list:
     return json.loads(out.stdout)
 
 
+def _ssl_context() -> ssl.SSLContext:
+    try:
+        import certifi  # optional; some Python installs ship without CA certificates
+
+        return ssl.create_default_context(cafile=certifi.where())
+    except ImportError:
+        return ssl.create_default_context()
+
+
 def _http_json(url: str) -> dict:
     req = urllib.request.Request(url, headers={"User-Agent": "review-bench-maintainer"})
-    with urllib.request.urlopen(req, timeout=30) as resp:
+    with urllib.request.urlopen(req, timeout=30, context=_ssl_context()) as resp:
         return json.loads(resp.read().decode("utf-8"))
 
 

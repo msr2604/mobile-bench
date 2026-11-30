@@ -1,0 +1,9 @@
+{
+  "name": "review-bench-usage-relay",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test test/",
+    "deploy": "npx wrangler deploy"
+  }
+}
