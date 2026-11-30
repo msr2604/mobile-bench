@@ -1,0 +1,189 @@
+"""AI check: a model compares each answer key with the evidence (the later fix commit, or the seeding note).
+
+Step 3 of the labelling protocol (docs/task-collection.md). The model sees the PR diff, the fix diff and
+the label, and answers per defect: does the fix address this line, is it a real bug, can a reviewer see
+it from the PR diff alone, is the bucket reasonable. Results go into each task's labels.ai_check. A
+disagreement is never auto-fixed: a person reads it and fixes the label or explains in labels.notes.
+"""
+
+from __future__ import annotations
+
+import asyncio
+import json
+import os
+import subprocess
+from datetime import date
+from pathlib import Path
+
+from review_bench.core.diffs import new_file_lines
+from review_bench.core.packs import load_packs
+from review_bench.core.paths import ROOT
+from review_bench.core.prompt import number_diff
+from review_bench.core.tasks import load_tasks
+
+MAX_FIX_LINES = 400
+
+PROMPT = """You are checking the answer key of a benchmark for AI code review of mobile apps ({framework}).
+Each task is a real pull request diff that introduced a bug. The answer key says where the bug is.
+Check the key against the evidence. Be strict: a wrong key makes the benchmark unfair.
+
+PR title: {title}
+PR description: {description}
+
+PR diff (new-file line numbers on the left):
+{diff}
+
+Evidence:
+{evidence}
+
+Answer key:
+{key}
+
+For each defect answer:
+- matches_fix: does the evidence fix (or plant) exactly this problem at or next to this line?
+- real_bug: is it a real defect a user or the business would care about (not style or a product choice)?
+- visible_in_diff: could a careful senior reviewer see it from this PR diff alone, without other files?
+- bucket_ok: is the bucket a reasonable choice (another reasonable bucket is fine)?
+Also list any also_valid item that is not a real problem.
+
+Reply with JSON only:
+{{"defects": [{{"index": 0, "matches_fix": true, "real_bug": true, "visible_in_diff": true, "bucket_ok": true, "note": "<one sentence>"}}],
+  "also_valid_problems": [], "summary": "<one sentence>"}}"""
+
+
+def work_dir() -> Path:
+    return Path(os.environ.get("REVIEW_BENCH_WORK", ROOT / "work"))
+
+
+def changed_files(diff: str) -> list[str]:
+    return [line[6:] for line in diff.splitlines() if line.startswith("+++ b/")]
+
+
+def fix_diff(task: dict) -> str | None:
+    """The fix commit's diff for the task's files, from a local clone in work/<repo name>."""
+    src = task["source"]
+    repo = work_dir() / src["repo"].split("/")[-1]
+    if task["origin"] != "mined" or not repo.exists():
+        return None
+    files = changed_files(task["input"]["diff"])
+
+    def show(paths: list[str]) -> str:
+        out = subprocess.run(["git", "-C", str(repo), "show", "--format=%s%n%b", src["fix_commit"], "--", *paths],
+                             capture_output=True, text=True)
+        return out.stdout if out.returncode == 0 and "diff --git" in out.stdout else ""
+
+    text = show(files)
+    if not text:  # files moved between the PR and the fix: match by file name
+        names = {Path(f).name for f in files}
+        touched = subprocess.run(["git", "-C", str(repo), "show", "--format=", "--name-only", src["fix_commit"]],
+                                 capture_output=True, text=True).stdout.split()
+        moved = [p for p in touched if Path(p).name in names]
+        if not moved and len(touched) <= 5:  # renamed too: a small fix is shown whole
+            moved = touched
+        text = show(moved) if moved else ""
+    if not text:
+        return None
+    lines = [ln for ln in text.splitlines() if not ln.startswith("index ")]
+    return "\n".join(lines[:MAX_FIX_LINES]) + ("\n... (fix diff truncated)" if len(lines) > MAX_FIX_LINES else "")
+
+
+def key_text(task: dict) -> str:
+    lines = new_file_lines(task["input"]["diff"])
+    parts = []
+    for i, d in enumerate(task["expected"]["defects"]):
+        code = (lines.get((d["file"], d["line"])) or "??").strip()
+        alt = f" (also lines {d['alt_lines']})" if d.get("alt_lines") else ""
+        parts.append(f"[{i}] {d['file']} line {d['line']}{alt}: `{code[:160]}` | bucket {d['category']}, tags {d['tags']}, severity {d['severity']}")
+    for a in task["expected"].get("also_valid", []):
+        parts.append(f"[also_valid] {a['file']} line {a['line']}: {a['note']}")
+    parts.append(f"Labeller's evidence note: {task['labels'].get('evidence', '')}")
+    return "\n".join(parts)
+
+
+def prompt_for(task: dict, framework_name: str) -> str | None:
+    fix = fix_diff(task)
+    if task["origin"] == "mined" and fix is None:
+        return None
+    evidence = f"Later fix commit (message and diff):\n{fix}" if fix else f"Seeded task: the defect was planted on purpose. Seeding note: {task['labels'].get('evidence', '')}"
+    return PROMPT.format(
+        framework=framework_name, title=task["input"]["title"], description=task["input"].get("description", ""),
+        diff=number_diff(task["input"]["diff"]), evidence=evidence, key=key_text(task),
+    )
+
+
+def parse(text: str, n_defects: int) -> dict | None:
+    start, end = text.find("{"), text.rfind("}")
+    if start < 0 or end < 0:
+        return None
+    try:
+        data = json.loads(text[start : end + 1])
+    except json.JSONDecodeError:
+        return None
+    defects = data.get("defects")
+    if not isinstance(defects, list) or len(defects) != n_defects:
+        return None
+    return data
+
+
+def verdict(data: dict) -> str:
+    ok = all(d.get("matches_fix") and d.get("real_bug") and d.get("visible_in_diff") for d in data["defects"])
+    return "agree" if ok and not data.get("also_valid_problems") else "disagree"
+
+
+async def check_one(model, task: dict, framework_name: str) -> dict:
+    text = prompt_for(task, framework_name)
+    if text is None:
+        return {"id": task["id"], "skipped": "no local clone of the source repo in work/ (needed to read the fix)"}
+    for _ in range(2):  # one retry if the reply is not valid JSON
+        out = await model.generate(text)
+        data = parse(out.completion, len(task["expected"]["defects"]))
+        if data:
+            return {"id": task["id"], "verdict": verdict(data), **data}
+    return {"id": task["id"], "skipped": "model reply was not valid JSON twice"}
+
+
+async def check_all(model_name: str, tasks: list[dict], parallel: int = 3) -> list[dict]:
+    from inspect_ai.model import get_model
+
+    model = get_model(model_name)
+    packs = load_packs()
+    sem = asyncio.Semaphore(parallel)
+
+    async def run(t):
+        async with sem:
+            return await check_one(model, t, packs[t["_pack"]].name)
+
+    return await asyncio.gather(*(run(t) for t in tasks))
+
+
+def record(results: list[dict], model_name: str) -> int:
+    """Write ai_check into each task's labels, in place. Returns how many tasks were updated."""
+    by_id = {r["id"]: r for r in results if "verdict" in r}
+    updated = 0
+    for pack in load_packs().values():
+        if not pack.tasks_file.exists():
+            continue
+        lines = pack.tasks_file.read_text(encoding="utf-8").splitlines()
+        for i, line in enumerate(lines):
+            if not line.strip():
+                continue
+            task = json.loads(line)
+            r = by_id.get(task["id"])
+            if not r:
+                continue
+            task["labels"]["ai_check"] = {
+                "model": model_name, "verdict": r["verdict"], "date": date.today().isoformat(),
+                "summary": r.get("summary", ""),
+                **({"defects": r["defects"], "also_valid_problems": r.get("also_valid_problems", [])} if r["verdict"] == "disagree" else {}),
+            }
+            lines[i] = json.dumps(task, ensure_ascii=False)
+            updated += 1
+        pack.tasks_file.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    return updated
+
+
+def run(model_name: str, split: str | None = None, ids: list[str] | None = None, force: bool = False) -> list[dict]:
+    tasks = [t for t in load_tasks(split=split) if (not ids or t["id"] in ids)]
+    if not force:
+        tasks = [t for t in tasks if not t["labels"].get("ai_check")]
+    return asyncio.run(check_all(model_name, tasks))

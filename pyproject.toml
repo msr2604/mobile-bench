@@ -8,6 +8,10 @@ dependencies = ["inspect-ai>=0.3"]
 [project.scripts]
 review-bench = "review_bench.cli:main"
 
+# Makes the claudecode/<model> provider available to any Inspect call (inspect eval, get_model).
+[project.entry-points.inspect_ai]
+review_bench = "review_bench.runner.claude_code"
+
 [build-system]
 requires = ["setuptools>=68"]
 build-backend = "setuptools.build_meta"

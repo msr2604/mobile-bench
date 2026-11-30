@@ -17,6 +17,7 @@ ALLOWED = {
     "runner": {"core"},
     "mine": {"core"},
     "learn": {"core"},
+    "label": {"core"},
     "product": {"core"},
     "maintainer": set(),
     "usage": set(),
@@ -25,6 +26,7 @@ ALLOWED = {
 THIRD_PARTY = {
     "runner": {"inspect_ai"},
     "learn": {"inspect_ai"},
+    "label": {"inspect_ai"},
     "product": {"inspect_ai"},
 }
 OPTIONAL = {"certifi"}  # used only inside try/except ImportError

@@ -164,6 +164,35 @@ def cmd_build_task(args) -> int:
     return 0
 
 
+def cmd_ai_check(args) -> int:
+    from datetime import date
+
+    from review_bench.core.paths import runs_dir
+    from review_bench.label import aicheck
+
+    results = aicheck.run(args.model, split=args.split, ids=_list(args.ids), force=args.force)
+    out = runs_dir() / "ai-check" / f"ai-check-{date.today().isoformat()}.json"
+    out.parent.mkdir(parents=True, exist_ok=True)
+    earlier = json.loads(out.read_text(encoding="utf-8")) if out.exists() else []
+    merged = {r["id"]: r for r in earlier} | {r["id"]: r for r in results if "verdict" in r or r["id"] not in {e["id"] for e in earlier}}
+    out.write_text(json.dumps(list(merged.values()), indent=2) + "\n", encoding="utf-8")
+    updated = aicheck.record(results, args.model)
+    for r in results:
+        if "skipped" in r:
+            print(f"skipped   {r['id']}: {r['skipped']}")
+        else:
+            print(f"{r['verdict']:<9} {r['id']}: {r.get('summary', '')}")
+            if r["verdict"] == "disagree":
+                for d in r["defects"]:
+                    flags = [k for k in ("matches_fix", "real_bug", "visible_in_diff", "bucket_ok") if not d.get(k)]
+                    if flags:
+                        print(f"          defect {d.get('index')}: not {', '.join(flags)} - {d.get('note', '')}")
+                for p in r.get("also_valid_problems") or []:
+                    print(f"          also_valid: {p}")
+    print(f"\n{updated} task(s) updated; full results: {out}")
+    return 0
+
+
 def cmd_maintainer(args) -> int:
     if args.action == "collect":
         from review_bench.maintainer.collect import collect
@@ -245,6 +274,13 @@ def build_parser() -> argparse.ArgumentParser:
     bt.add_argument("--out", help="write here instead of the pack's tasks.jsonl")
     bt.add_argument("--check", action="store_true", help="validate and show lines without writing")
     bt.set_defaults(fn=cmd_build_task)
+
+    ac = sub.add_parser("ai-check", help="have a model check answer keys against the fix commits (labelling step 3)")
+    ac.add_argument("--model", default="claudecode/opus")
+    ac.add_argument("--split", choices=["dev", "test", "heldout"])
+    ac.add_argument("--ids", help="comma list of task ids")
+    ac.add_argument("--force", action="store_true", help="re-check tasks that already have an ai_check")
+    ac.set_defaults(fn=cmd_ai_check)
 
     mt = sub.add_parser("maintainer", help="adoption snapshots and impact report (project owner)")
     mt.add_argument("action", choices=["collect", "report"])

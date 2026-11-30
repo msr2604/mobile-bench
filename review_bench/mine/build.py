@@ -20,11 +20,9 @@ import re
 import subprocess
 from pathlib import Path
 
+from review_bench.core.diffs import new_file_lines
 from review_bench.core.packs import load_packs
 from review_bench.core.tasks import validate_task
-
-HUNK = re.compile(r"^@@ -\d+(?:,\d+)? \+(\d+)")
-
 
 def file_diff(repo_dir: str, commit: str, path: str, hunks: list[str] | None = None) -> str:
     out = subprocess.run(["git", "-C", repo_dir, "show", "--format=", commit, "--", path],
@@ -39,24 +37,6 @@ def file_diff(repo_dir: str, commit: str, path: str, hunks: list[str] | None = N
             raise ValueError(f"{path}: matched {len(kept)} of {len(hunks)} hunks")
         out = head + "".join(kept).rstrip("\n")
     return out
-
-
-def new_file_lines(diff: str) -> dict[tuple[str, int], str]:
-    """(path, new-file line) -> diff line, for context and added lines."""
-    lines, path, n = {}, None, None
-    for line in diff.splitlines():
-        if line.startswith("+++ b/"):
-            path, n = line[6:], None
-            continue
-        m = HUNK.match(line)
-        if m:
-            n = int(m.group(1))
-            continue
-        if n is None or line.startswith(("-", "diff --git", "--- ", "\\")):
-            continue
-        lines[(path, n)] = line
-        n += 1
-    return lines
 
 
 def build(spec: dict) -> tuple[dict, list[str]]:

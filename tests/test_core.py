@@ -90,6 +90,26 @@ class Prompt(unittest.TestCase):
         self.assertTrue(lines[5].strip().startswith("-old"))
 
 
+class AICheck(unittest.TestCase):
+    def test_verdict_and_parse(self):
+        from review_bench.label import aicheck
+
+        good = '{"defects": [{"index": 0, "matches_fix": true, "real_bug": true, "visible_in_diff": true, "bucket_ok": false}], "also_valid_problems": []}'
+        data = aicheck.parse("Here you go:\n" + good, 1)
+        self.assertEqual(aicheck.verdict(data), "agree")  # another reasonable bucket is fine
+        data["defects"][0]["visible_in_diff"] = False
+        self.assertEqual(aicheck.verdict(data), "disagree")
+        self.assertIsNone(aicheck.parse(good, 2))  # wrong number of defects
+
+    def test_seeded_task_prompt_uses_the_seeding_note(self):
+        from review_bench.label import aicheck
+
+        task = load_tasks(packs=["compose"], split="dev")[0]
+        text = aicheck.prompt_for(task, "Jetpack Compose")
+        self.assertIn("Seeded task", text)
+        self.assertIn(f"line {task['expected']['defects'][0]['line']}", text)
+
+
 class Files(unittest.TestCase):
     def test_run_card_roundtrip(self):
         result = {"task_id": "t1", "pack": "compose", "split": "dev", "origin": "seeded",
