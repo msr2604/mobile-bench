@@ -1,0 +1,80 @@
+"""Inspect model provider that runs the Claude Code CLI (`claude -p`) with your Claude login, not an API key.
+
+    review-bench run --model claudecode/sonnet
+    inspect eval review_bench/runner/inspect_task.py --model claudecode/opus
+
+Each call is isolated so the reviewer sees only the prompt, never this repo's answers:
+- runs in a fresh empty temporary folder
+- no tools (`--tools ""`), no MCP servers, no user settings, hooks or plugins, no slash commands
+- replaces Claude Code's system prompt with the bench's own
+- ANTHROPIC_API_KEY is removed from the environment so the CLI uses your Claude login
+"""
+
+from __future__ import annotations
+
+import asyncio
+import json
+import os
+import shutil
+import tempfile
+
+from inspect_ai.model import ChatMessage, GenerateConfig, ModelAPI, ModelOutput, ModelUsage, modelapi
+
+TIMEOUT_S = 600
+ISOLATION_FLAGS = [
+    "--tools", "",
+    "--strict-mcp-config",
+    "--setting-sources", "project",
+    "--disable-slash-commands",
+    "--no-session-persistence",
+    "--output-format", "json",
+]
+
+
+def claude_bin() -> str:
+    path = os.environ.get("CLAUDE_BIN") or shutil.which("claude")
+    if not path:
+        raise RuntimeError("Claude Code CLI not found; install it or set CLAUDE_BIN")
+    return path
+
+
+def command(model: str, system: str) -> list[str]:
+    return [claude_bin(), "-p", "--model", model, "--system-prompt", system, *ISOLATION_FLAGS]
+
+
+class ClaudeCodeAPI(ModelAPI):
+    def __init__(self, model_name: str, base_url: str | None = None, api_key: str | None = None,
+                 config: GenerateConfig = GenerateConfig(), **model_args) -> None:
+        super().__init__(model_name=model_name, base_url=base_url, api_key=api_key, config=config)
+
+    def max_connections(self) -> int:
+        return 3  # parallel CLI processes; keeps within subscription rate limits
+
+    async def generate(self, input: list[ChatMessage], tools, tool_choice, config: GenerateConfig) -> ModelOutput:
+        system = "\n\n".join(m.text for m in input if m.role == "system") or "You are a helpful assistant."
+        prompt = "\n\n".join(m.text for m in input if m.role != "system")
+        env = {k: v for k, v in os.environ.items() if k != "ANTHROPIC_API_KEY"}
+        with tempfile.TemporaryDirectory(prefix="review-bench-cc-") as empty:
+            proc = await asyncio.create_subprocess_exec(
+                *command(self.model_name, system), cwd=empty, env=env,
+                stdin=asyncio.subprocess.PIPE, stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.PIPE,
+            )
+            out, err = await asyncio.wait_for(proc.communicate(prompt.encode("utf-8")), TIMEOUT_S)
+        try:
+            data = json.loads(out.decode("utf-8"))
+        except json.JSONDecodeError as exc:
+            raise RuntimeError(f"claude CLI gave no JSON (exit {proc.returncode}): {err.decode()[:300]}") from exc
+        if data.get("is_error") or proc.returncode != 0:
+            raise RuntimeError(f"claude CLI error: {str(data.get('result'))[:300]}")
+        usage = data.get("usage") or {}
+        tokens_in = (usage.get("input_tokens") or 0) + (usage.get("cache_creation_input_tokens") or 0) + (usage.get("cache_read_input_tokens") or 0)
+        output = ModelOutput.from_content(model=self.model_name, content=data.get("result") or "")
+        output.usage = ModelUsage(input_tokens=tokens_in, output_tokens=usage.get("output_tokens") or 0,
+                                  total_tokens=tokens_in + (usage.get("output_tokens") or 0))
+        output.metadata = {"cli_cost_usd": data.get("total_cost_usd"), "duration_ms": data.get("duration_ms")}
+        return output
+
+
+@modelapi(name="claudecode")
+def claudecode():
+    return ClaudeCodeAPI

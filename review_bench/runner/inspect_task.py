@@ -16,6 +16,7 @@ from inspect_ai.scorer import Metric, SampleScore, Score, Target, mean, metric, 
 from inspect_ai.solver import TaskState, generate
 
 from review_bench.core import lessonfile, prompt, scoring
+from review_bench.runner import claude_code  # noqa: F401  registers the claudecode/ model provider
 from review_bench.core.packs import load_packs
 from review_bench.core.tasks import load_tasks
 

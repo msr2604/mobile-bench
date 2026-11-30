@@ -54,6 +54,7 @@ def run(model: str, runs_dir: Path | None = None, log_dir: str | None = None, **
     """Run one eval. task_args: packs, platform, split, buckets, lessons."""
     from inspect_ai import eval as inspect_eval
 
+    from review_bench.runner import claude_code  # noqa: F401  registers the claudecode/ model provider
     from review_bench.runner.inspect_task import review_bench
 
     args = {k: v for k, v in task_args.items() if v is not None}
