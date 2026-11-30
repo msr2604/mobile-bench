@@ -131,15 +131,21 @@ def verdict(data: dict) -> str:
 
 
 async def check_one(model, task: dict, framework_name: str) -> dict:
-    text = prompt_for(task, framework_name)
+    # git can be slow on partial clones: build the prompt in a thread so other checks keep running
+    text = await asyncio.to_thread(prompt_for, task, framework_name)
     if text is None:
         return {"id": task["id"], "skipped": "no local clone of the source repo in work/ (needed to read the fix)"}
-    for _ in range(2):  # one retry if the reply is not valid JSON
-        out = await model.generate(text)
+    for _ in range(2):  # one retry if the reply is not valid JSON or the call fails
+        try:
+            out = await model.generate(text)
+        except Exception as exc:  # noqa: BLE001 - one failed check must not stop the others
+            last = f"model call failed: {str(exc)[:200]}"
+            continue
         data = parse(out.completion, len(task["expected"]["defects"]))
         if data:
             return {"id": task["id"], "verdict": verdict(data), **data}
-    return {"id": task["id"], "skipped": "model reply was not valid JSON twice"}
+        last = "model reply was not valid JSON"
+    return {"id": task["id"], "skipped": f"{last} (twice)"}
 
 
 async def check_all(model_name: str, tasks: list[dict], parallel: int = 3) -> list[dict]:

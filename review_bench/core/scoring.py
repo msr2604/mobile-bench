@@ -39,8 +39,13 @@ def is_hit(finding: dict, expected: dict, tolerance: int = LINE_TOLERANCE) -> bo
     """Found = right file and line. The bucket does not decide a hit: reasonable reviewers file the
     same bug differently (a leak as lifecycle or as memory). Bucket agreement is reported on its own."""
     line = _line(finding)
-    targets = [expected["line"], *expected.get("alt_lines", [])]  # alt_lines: other lines of a multi-line construct
-    return line is not None and _same_file(finding, expected) and any(abs(line - t) <= tolerance for t in targets)
+    if line is None:
+        return False
+    # alt_lines: other lines of the same construct; alt_locations: the same bug's other end in another file
+    # (e.g. untrusted input parsed in one file, used unsafely in another).
+    targets = [(expected["file"], n) for n in [expected["line"], *expected.get("alt_lines", [])]]
+    targets += [(a["file"], a["line"]) for a in expected.get("alt_locations", [])]
+    return any(_same_file(finding, {"file": f}) and abs(line - n) <= tolerance for f, n in targets)
 
 
 def is_also_valid(finding: dict, item: dict, tolerance: int = LINE_TOLERANCE) -> bool:

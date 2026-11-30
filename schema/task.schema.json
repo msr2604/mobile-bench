@@ -218,6 +218,26 @@
                   "minimum": 1
                 },
                 "description": "Other lines of the same multi-line construct that also count as a hit (e.g. the opening line of a block whose closing line the fix changes)."
+              },
+              "alt_locations": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "file",
+                    "line"
+                  ],
+                  "properties": {
+                    "file": {
+                      "type": "string"
+                    },
+                    "line": {
+                      "type": "integer",
+                      "minimum": 1
+                    }
+                  }
+                },
+                "description": "The same bug's other end in another changed file (e.g. where untrusted input is used unsafely); a finding there also counts as a hit."
               }
             }
           }

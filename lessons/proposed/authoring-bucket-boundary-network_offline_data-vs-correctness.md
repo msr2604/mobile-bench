@@ -3,11 +3,11 @@ id: "authoring-bucket-boundary-network_offline_data-vs-correctness"
 title: "Boundary between network offline data and correctness is unclear"
 scope: "authoring"
 status: "proposed"
-seen: 6
+seen: 12
 first_seen: "2026-11-30"
 last_seen: "2026-11-30"
 source_splits: ["test"]
-evidence: ["20261130T220459Z-claudecode_sonnet-base:views-wikipedia-dim-cache-key", "20261130T220530Z-claudecode_opus-base:views-wikipedia-dim-cache-key"]
+evidence: ["20261130T231048Z-claudecode_fable-base:views-wikipedia-dim-cache-key", "20261130T231133Z-claudecode_sonnet-base:views-wikipedia-dim-cache-key", "20261130T231213Z-claudecode_opus-base:views-wikipedia-dim-cache-key", "20261130T231315Z-claudecode_haiku-base:views-wikipedia-dim-cache-key"]
 ---
 
 ## Lesson
@@ -16,7 +16,7 @@ Reviewers put defects that the answer key files under network offline data into 
 
 ## Why
 
-Seen 6 times: the reviewer found the defect at the right line but filed it under the other bucket, which lowers bucket agreement.
+Seen 12 times: the reviewer found the defect at the right line but filed it under the other bucket, which lowers bucket agreement.
 
 ## How to apply
 

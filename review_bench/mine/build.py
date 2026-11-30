@@ -59,10 +59,12 @@ def build(spec: dict) -> tuple[dict, list[str]]:
     report = [f"{spec['id']}: {len(diff.splitlines())} diff lines"]
     for kind, items in (("defect", spec["defects"]), ("also_valid", spec.get("also_valid", []))):
         for d in items:
-            for n, label in [(d["line"], kind), *((a, "alt") for a in d.get("alt_lines", []))]:
-                code = lines.get((d["file"], n))
+            spots = [(d["file"], d["line"], kind), *((d["file"], a, "alt") for a in d.get("alt_lines", []))]
+            spots += [(loc["file"], loc["line"], "alt-file") for loc in d.get("alt_locations", [])]
+            for path, n, label in spots:
+                code = lines.get((path, n))
                 if code is None:
-                    problems.append(f"{label} line {n} is not a context or added line of {d['file']} in the diff")
+                    problems.append(f"{label} line {n} is not a context or added line of {path} in the diff")
                 report.append(f"  {label:<10} {n:>5} | {(code or '??').strip()[:110]}")
     if problems:
         raise ValueError("; ".join(problems))

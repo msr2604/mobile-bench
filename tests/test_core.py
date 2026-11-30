@@ -58,6 +58,11 @@ class Scoring(unittest.TestCase):
         s = scoring.score(key, [{"category": "correctness", "file": "Row.kt", "line": 49}])
         self.assertEqual(s["recall"], 1.0)
 
+    def test_alt_locations_in_other_files_count(self):
+        key = [{**EXPECTED[0], "alt_locations": [{"file": "app/src/Sink.kt", "line": 80}]}]
+        s = scoring.score(key, [{"category": "security_privacy", "file": "Sink.kt", "line": 81}])
+        self.assertEqual(s["recall"], 1.0)
+
     def test_hit_ignores_bucket_but_reports_agreement(self):
         s = scoring.score(EXPECTED, [{"category": "localization", "file": "Row.kt", "line": 20}])
         self.assertEqual((s["recall"], s["bucket_agreed"]), (1.0, []))
