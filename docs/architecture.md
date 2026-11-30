@@ -19,7 +19,8 @@ Small modules with strict boundaries. Each one has its own input and output, tal
 | Module | Input | Output | May import |
 | --- | --- | --- | --- |
 | `core` | packs, tasks, lesson files, run cards | the shared contracts | nothing internal; standard library only |
-| `runner` | packs + a model | run cards (`runs/`) | `core`, `inspect_ai` |
+| `runner` | packs + a model | run cards (`runs/`); repo snapshots for `--context repo` (`work/.snapshots/`) | `core`, `inspect_ai` |
+| `label` | tasks + fix commits in `work/` | `labels.ai_check` in each task | `core` (`inspect_ai` for the model call) |
 | `mine` | a cloned app repo + a pack | candidate fix commits | `core` |
 | `learn` | run cards | lesson files (`lessons/`) | `core` (`inspect_ai` only for optional rewording) |
 | `product` | run cards, lessons, packs, `feedback/`, snapshots | a plan draft (`runs/product/`) | `core` (`inspect_ai` only for the optional agent) |

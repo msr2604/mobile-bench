@@ -30,6 +30,8 @@ Total to public v1: about 10–14 weeks part-time.
 
 - **Recall** (main score): share of labelled defects found at the right file and line (±2), whatever bucket the reviewer gives. Changed on 30 Nov 2026 after the first real runs: Sonnet and Opus found every mined bug at the right line but filed two under other reasonable buckets (a leak as memory rather than lifecycle).
 - **Repeats**: every task is attempted 3 times by default (`--repeats`); scores are averaged, and the card lists recall per repeat and tasks whose outcome changes between attempts.
+- **Clean pass rate** and **noise per clean task**: on PRs with no known defect, how often the reviewer stays quiet, and how many findings it raises.
+- **Context mode** (`--context repo`): scores with repository access are reported apart from diff-only scores.
 - **Bucket agreement**: share of found defects where the reviewer's bucket matches the key.
 - **High-severity recall**: same, high-severity only.
 - **False positives per PR**: noise. Reported next to recall, never hidden.

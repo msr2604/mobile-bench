@@ -15,7 +15,7 @@ import subprocess
 from datetime import date
 from pathlib import Path
 
-from review_bench.core.diffs import new_file_lines
+from review_bench.core.diffs import changed_files, new_file_lines
 from review_bench.core.packs import load_packs
 from review_bench.core.paths import ROOT
 from review_bench.core.prompt import number_diff
@@ -51,12 +51,28 @@ Reply with JSON only:
   "also_valid_problems": [], "summary": "<one sentence>"}}"""
 
 
+CLEAN_PROMPT = """You are checking a CLEAN task in a benchmark for AI code review of mobile apps ({framework}).
+A clean task is a merged pull request believed to have no defect; reviewers are scored on staying quiet.
+Review it as a strict senior engineer. List every real problem you would block or clearly flag
+(bugs, crash risks, leaks, races, missing error handling, accessibility, localization, privacy, security).
+Do not list style, naming or architecture opinions.
+
+PR title: {title}
+PR description: {description}
+
+PR diff (new-file line numbers on the left):
+{diff}
+
+Known minor nits already accepted (do not repeat them):
+{also_valid}
+
+Reply with JSON only:
+{{"defects_found": [{{"file": "<path>", "line": <int>, "severity": "low|medium|high", "why": "<one sentence>"}}],
+  "summary": "<one sentence>"}}"""
+
+
 def work_dir() -> Path:
     return Path(os.environ.get("REVIEW_BENCH_WORK", ROOT / "work"))
-
-
-def changed_files(diff: str) -> list[str]:
-    return [line[6:] for line in diff.splitlines() if line.startswith("+++ b/")]
 
 
 def fix_diff(task: dict) -> str | None:
@@ -101,14 +117,43 @@ def key_text(task: dict) -> str:
 
 
 def prompt_for(task: dict, framework_name: str) -> str | None:
+    if task["expected"].get("clean"):
+        nits = "\n".join(f"- {a['file']} line {a['line']}: {a['note']}" for a in task["expected"].get("also_valid", [])) or "none"
+        return CLEAN_PROMPT.format(framework=framework_name, title=task["input"]["title"],
+                                   description=task["input"].get("description", ""), diff=number_diff(task["input"]["diff"]),
+                                   also_valid=nits)
     fix = fix_diff(task)
     if task["origin"] == "mined" and fix is None:
         return None
     evidence = f"Later fix commit (message and diff):\n{fix}" if fix else f"Seeded task: the defect was planted on purpose. Seeding note: {task['labels'].get('evidence', '')}"
-    return PROMPT.format(
+    text = PROMPT.format(
         framework=framework_name, title=task["input"]["title"], description=task["input"].get("description", ""),
         diff=number_diff(task["input"]["diff"]), evidence=evidence, key=key_text(task),
     )
+    if task.get("needs_context"):
+        text = text.replace(
+            "- visible_in_diff: could a careful senior reviewer see it from this PR diff alone, without other files?",
+            "- visible_in_diff: this task gives the reviewer the whole repository; answer whether a careful reviewer could see it "
+            "from the diff plus the outside files named in the labeller's evidence note (true if so)?",
+        )
+    return text
+
+
+def parse_clean(text: str) -> dict | None:
+    start, end = text.find("{"), text.rfind("}")
+    if start < 0 or end < 0:
+        return None
+    try:
+        data = json.loads(text[start : end + 1])
+    except json.JSONDecodeError:
+        return None
+    return data if isinstance(data.get("defects_found"), list) else None
+
+
+def clean_verdict(data: dict) -> str:
+    """Agree that the task is clean unless the checker found a medium or high problem."""
+    serious = [d for d in data["defects_found"] if str(d.get("severity")).lower() in ("medium", "high")]
+    return "disagree" if serious else "agree"
 
 
 def parse(text: str, n_defects: int) -> dict | None:
@@ -141,9 +186,14 @@ async def check_one(model, task: dict, framework_name: str) -> dict:
         except Exception as exc:  # noqa: BLE001 - one failed check must not stop the others
             last = f"model call failed: {str(exc)[:200]}"
             continue
-        data = parse(out.completion, len(task["expected"]["defects"]))
-        if data:
-            return {"id": task["id"], "verdict": verdict(data), **data}
+        if task["expected"].get("clean"):
+            data = parse_clean(out.completion)
+            if data:
+                return {"id": task["id"], "verdict": clean_verdict(data), **data}
+        else:
+            data = parse(out.completion, len(task["expected"]["defects"]))
+            if data:
+                return {"id": task["id"], "verdict": verdict(data), **data}
         last = "model reply was not valid JSON"
     return {"id": task["id"], "skipped": f"{last} (twice)"}
 
@@ -180,7 +230,7 @@ def record(results: list[dict], model_name: str) -> int:
             task["labels"]["ai_check"] = {
                 "model": model_name, "verdict": r["verdict"], "date": date.today().isoformat(),
                 "summary": r.get("summary", ""),
-                **({"defects": r["defects"], "also_valid_problems": r.get("also_valid_problems", [])} if r["verdict"] == "disagree" else {}),
+                **({k: r[k] for k in ("defects", "also_valid_problems", "defects_found") if k in r} if r["verdict"] == "disagree" else {}),
             }
             lines[i] = json.dumps(task, ensure_ascii=False)
             updated += 1

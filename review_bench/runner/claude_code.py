@@ -38,8 +38,46 @@ def claude_bin() -> str:
     return path
 
 
-def command(model: str, system: str) -> list[str]:
-    return [claude_bin(), "-p", "--model", model, "--system-prompt", system, *ISOLATION_FLAGS]
+# Repo-context review: read-only file tools, confined to the snapshot folder (--restricted), no commands.
+CONTEXT_FLAGS = [
+    "--restricted",
+    "--tools", "Read,Grep,Glob",
+    "--allowedTools", "Read", "Grep", "Glob",
+    "--strict-mcp-config",
+    "--disable-slash-commands",
+    "--no-session-persistence",
+    "--output-format", "json",
+    "--max-turns", "40",
+]
+
+
+def command(model: str, system: str, flags: list[str] | None = None) -> list[str]:
+    return [claude_bin(), "-p", "--model", model, "--system-prompt", system, *(flags or ISOLATION_FLAGS)]
+
+
+async def run_cli(model: str, system: str, prompt: str, cwd: str | None = None, flags: list[str] | None = None) -> dict:
+    """One isolated `claude -p` call. cwd None = a fresh empty folder. Returns the CLI's JSON result."""
+    env = {k: v for k, v in os.environ.items() if k != "ANTHROPIC_API_KEY"}
+    with tempfile.TemporaryDirectory(prefix="review-bench-cc-") as empty:
+        proc = await asyncio.create_subprocess_exec(
+            *command(model, system, flags), cwd=cwd or empty, env=env,
+            stdin=asyncio.subprocess.PIPE, stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.PIPE,
+        )
+        out, err = await asyncio.wait_for(proc.communicate(prompt.encode("utf-8")), TIMEOUT_S)
+    try:
+        data = json.loads(out.decode("utf-8"))
+    except json.JSONDecodeError as exc:
+        raise RuntimeError(f"claude CLI gave no JSON (exit {proc.returncode}): {err.decode()[:300]}") from exc
+    if data.get("is_error") or proc.returncode != 0:
+        raise RuntimeError(f"claude CLI error: {str(data.get('result'))[:300]}")
+    return data
+
+
+def usage_of(data: dict) -> ModelUsage:
+    usage = data.get("usage") or {}
+    tokens_in = sum(usage.get(k) or 0 for k in ("input_tokens", "cache_creation_input_tokens", "cache_read_input_tokens"))
+    out = usage.get("output_tokens") or 0
+    return ModelUsage(input_tokens=tokens_in, output_tokens=out, total_tokens=tokens_in + out)
 
 
 class ClaudeCodeAPI(ModelAPI):
@@ -53,24 +91,9 @@ class ClaudeCodeAPI(ModelAPI):
     async def generate(self, input: list[ChatMessage], tools, tool_choice, config: GenerateConfig) -> ModelOutput:
         system = "\n\n".join(m.text for m in input if m.role == "system") or "You are a helpful assistant."
         prompt = "\n\n".join(m.text for m in input if m.role != "system")
-        env = {k: v for k, v in os.environ.items() if k != "ANTHROPIC_API_KEY"}
-        with tempfile.TemporaryDirectory(prefix="review-bench-cc-") as empty:
-            proc = await asyncio.create_subprocess_exec(
-                *command(self.model_name, system), cwd=empty, env=env,
-                stdin=asyncio.subprocess.PIPE, stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.PIPE,
-            )
-            out, err = await asyncio.wait_for(proc.communicate(prompt.encode("utf-8")), TIMEOUT_S)
-        try:
-            data = json.loads(out.decode("utf-8"))
-        except json.JSONDecodeError as exc:
-            raise RuntimeError(f"claude CLI gave no JSON (exit {proc.returncode}): {err.decode()[:300]}") from exc
-        if data.get("is_error") or proc.returncode != 0:
-            raise RuntimeError(f"claude CLI error: {str(data.get('result'))[:300]}")
-        usage = data.get("usage") or {}
-        tokens_in = (usage.get("input_tokens") or 0) + (usage.get("cache_creation_input_tokens") or 0) + (usage.get("cache_read_input_tokens") or 0)
+        data = await run_cli(self.model_name, system, prompt)
         output = ModelOutput.from_content(model=self.model_name, content=data.get("result") or "")
-        output.usage = ModelUsage(input_tokens=tokens_in, output_tokens=usage.get("output_tokens") or 0,
-                                  total_tokens=tokens_in + (usage.get("output_tokens") or 0))
+        output.usage = usage_of(data)
         output.metadata = {"cli_cost_usd": data.get("total_cost_usd"), "duration_ms": data.get("duration_ms")}
         return output
 

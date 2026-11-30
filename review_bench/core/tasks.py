@@ -21,8 +21,12 @@ def load_tasks(
     split: str | None = None,
     buckets: list[str] | None = None,
     root: Path | None = None,
+    context: str | None = None,
 ) -> list[dict]:
-    """Tasks from the chosen packs. Private keys `_pack`, `_file`, `_line` are added."""
+    """Tasks from the chosen packs. Private keys `_pack`, `_file`, `_line` are added.
+
+    context: None = every task; "diff" = tasks a reviewer can solve from the diff alone
+    (skips needs_context tasks); "repo" = every task (the reviewer can read the repository)."""
     if buckets:
         unknown = set(buckets) - set(BUCKETS)
         if unknown:
@@ -42,6 +46,8 @@ def load_tasks(
                 if platform and platform not in task.get("platforms", []):
                     continue
                 if buckets and not any(d.get("category") in buckets for d in task["expected"]["defects"]):
+                    continue
+                if context == "diff" and task.get("needs_context"):
                     continue
                 tasks.append(task)
     return tasks
@@ -94,8 +100,15 @@ def validate_task(task: dict, pack: Pack) -> list[str]:
     if not task["input"].get("title") or not diff:
         problems.append("input.title and input.diff are required")
     defects = task["expected"].get("defects") or []
-    if not defects:
-        problems.append("expected.defects is empty")
+    if task["expected"].get("clean"):
+        if defects:
+            problems.append("a clean task must have no defects")
+        if not task["labels"].get("evidence"):
+            problems.append("a clean task needs labels.evidence saying why it is believed defect-free")
+    elif not defects:
+        problems.append("expected.defects is empty (set expected.clean for a task with no defect)")
+    if "needs_context" in task and not isinstance(task["needs_context"], bool):
+        problems.append("needs_context must be true or false")
     for d in defects:
         if d.get("category") not in BUCKETS:
             problems.append(f"unknown category '{d.get('category')}'")

@@ -47,9 +47,12 @@ def build(spec: dict) -> tuple[dict, list[str]]:
         "origin": "mined", "split": spec.get("split", "test"),
         "source": {"repo": spec["repo"], "license": spec["license"], "pr_commit": spec["pr_commit"], "fix_commit": spec["fix_commit"]},
         "input": {"title": spec["title"], "description": spec.get("description", ""), "diff": diff},
-        "expected": {"defects": spec["defects"], **({"also_valid": spec["also_valid"]} if spec.get("also_valid") else {})},
+        "expected": {"defects": spec.get("defects", []), **({"clean": True} if spec.get("clean") else {}),
+                     **({"also_valid": spec["also_valid"]} if spec.get("also_valid") else {})},
         "labels": {"labelled_by": spec.get("labelled_by", "msr2604"), "status": "draft", "evidence": spec["evidence"]},
     }
+    if spec.get("needs_context"):
+        task["needs_context"] = True
     pack = load_packs()[spec["framework"]]
     task["_file"], task["_line"], task["_pack"] = str(pack.tasks_file), 0, pack.id
     problems = validate_task(task, pack)
@@ -57,7 +60,7 @@ def build(spec: dict) -> tuple[dict, list[str]]:
         task.pop(k)
     lines = new_file_lines(diff)
     report = [f"{spec['id']}: {len(diff.splitlines())} diff lines"]
-    for kind, items in (("defect", spec["defects"]), ("also_valid", spec.get("also_valid", []))):
+    for kind, items in (("defect", spec.get("defects", [])), ("also_valid", spec.get("also_valid", []))):
         for d in items:
             spots = [(d["file"], d["line"], kind), *((d["file"], a, "alt") for a in d.get("alt_lines", []))]
             spots += [(loc["file"], loc["line"], "alt-file") for loc in d.get("alt_locations", [])]

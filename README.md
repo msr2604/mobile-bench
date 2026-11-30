@@ -57,6 +57,12 @@ review-bench run --model anthropic/claude-sonnet-5-5 --buckets accessibility,loc
 
 Each run prints recall, high-severity recall, false positives per task and parse failures, writes a **run card** to `runs/`, and refreshes proposed **lessons**. Prefer plain Inspect? `inspect eval review_bench/runner/inspect_task.py -T packs=compose --model <model>`, then `review-bench card <log>`.
 
+## Three kinds of task
+
+- **Defect tasks**: a real or seeded PR with known bugs. Scored on recall (bug found at the right file and line).
+- **Clean tasks** (`expected.clean`): a merged PR with no known defect. A reviewer passes by staying quiet; this measures false alarms (clean pass rate, noise per clean task).
+- **Context tasks** (`needs_context`): the buggy line is in the diff, but you only see it is wrong by reading other files. Run with `--context repo`: the reviewer gets a read-only copy of the repository at the PR commit (no git history, file tools confined to that folder). Currently for `claudecode/` models.
+
 ## Use only what you need
 
 Each framework is a **pack**: a folder of data in `packs/<id>/` (`pack.json` + `tasks.jsonl`). Select packs with `--packs`, `--platform` or `--buckets`, or copy one folder to take a framework elsewhere. Adding a framework is adding a folder.

@@ -97,4 +97,6 @@ def score(expected: list[dict], findings: list[dict], parsed_ok: bool = True, to
         "false_positive_buckets": [str(f.get("category")) for f in noise],
         "near_misses": near,
         "parsed_ok": parsed_ok,
+        # clean tasks (no defect): passed when the reviewer raised nothing outside also_valid
+        "clean_pass": (len(noise) == 0) if not expected else None,
     }

@@ -27,7 +27,7 @@ def card_from_log(log) -> dict:
                 "expected_severities": meta.get("expected_severities", []),
                 **{k: detail.get(k) for k in (
                     "found", "missed", "bucket_agreed", "bucket_mismatches", "high_total", "high_found", "false_positives", "also_valid_found",
-                    "false_positive_buckets", "near_misses", "parsed_ok",
+                    "false_positive_buckets", "near_misses", "parsed_ok", "clean_pass",
                 )},
             }
         )
@@ -44,7 +44,8 @@ def card_from_log(log) -> dict:
         "model": log.eval.model,
         "eval_id": log.eval.eval_id,
         "variant": "learned" if task_meta.get("lessons") else "base",
-        "selection": {k: task_meta.get(k) for k in ("packs", "platform", "split", "buckets")},
+        "selection": {**{k: task_meta.get(k) for k in ("packs", "platform", "split", "buckets")},
+                      "context": task_meta.get("context") or "diff"},
         "duration_s": duration,
         "tokens": tokens,
         "repeats": (log.eval.config.epochs if log.eval.config and log.eval.config.epochs else 1),

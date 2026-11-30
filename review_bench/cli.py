@@ -78,7 +78,8 @@ def cmd_run(args) -> int:
 
     args.event = {"packs": _list(args.packs) or [], "model_provider": args.model.split("/")[0]}
     card, path = run(args.model, packs=args.packs, platform=args.platform, split=args.split,
-                     buckets=args.buckets, lessons=args.lessons or None, repeats=args.repeats)
+                     buckets=args.buckets, lessons=args.lessons or None, repeats=args.repeats,
+                     context=args.context)
     args.event = {"packs": list(card.get("per_pack", {})), "model_provider": args.model.split("/")[0],
                   "tasks": card["totals"]["tasks"]}
     t = card["totals"]
@@ -182,7 +183,10 @@ def cmd_ai_check(args) -> int:
             print(f"skipped   {r['id']}: {r['skipped']}")
         else:
             print(f"{r['verdict']:<9} {r['id']}: {r.get('summary', '')}")
-            if r["verdict"] == "disagree":
+            if r["verdict"] == "disagree" and "defects_found" in r:
+                for d in r["defects_found"]:
+                    print(f"          found {d.get('severity')} at {d.get('file', '').split('/')[-1]}:{d.get('line')} - {d.get('why', '')}")
+            elif r["verdict"] == "disagree":
                 for d in r["defects"]:
                     flags = [k for k in ("matches_fix", "real_bug", "visible_in_diff", "bucket_ok") if not d.get(k)]
                     if flags:
@@ -190,6 +194,15 @@ def cmd_ai_check(args) -> int:
                 for p in r.get("also_valid_problems") or []:
                     print(f"          also_valid: {p}")
     print(f"\n{updated} task(s) updated; full results: {out}")
+    return 0
+
+
+def cmd_mine_clean(args) -> int:
+    from review_bench.mine.clean import candidates
+
+    for sha, day, changed, files, subject in candidates(args.repo, args.pack, args.since, args.min_age_days,
+                                                         limit=args.limit, path_prefix=args.path_prefix):
+        print(f"{sha}\t{day}\t{changed} lines\t{len(files)} files\t{subject}")
     return 0
 
 
@@ -235,6 +248,8 @@ def build_parser() -> argparse.ArgumentParser:
     r.add_argument("--platform", choices=["android", "ios"])
     r.add_argument("--split", default="dev", choices=["dev", "test", "heldout"])
     r.add_argument("--buckets", help="comma list of buckets")
+    r.add_argument("--context", default="diff", choices=["diff", "repo"],
+                   help="repo: the reviewer can read the app's code at the PR commit (claudecode/ models)")
     r.add_argument("--repeats", type=int, default=3, help="attempts per task, averaged (default 3)")
     r.add_argument("--lessons", action="store_true", help="'learned' variant: add accepted reviewer lessons")
     r.add_argument("--no-learn", action="store_true", help="skip the lessons update after the run")
@@ -281,6 +296,15 @@ def build_parser() -> argparse.ArgumentParser:
     ac.add_argument("--ids", help="comma list of task ids")
     ac.add_argument("--force", action="store_true", help="re-check tasks that already have an ai_check")
     ac.set_defaults(fn=cmd_ai_check)
+
+    mc = sub.add_parser("mine-clean", help="list candidate clean PRs (no later fix touched their files)")
+    mc.add_argument("repo")
+    mc.add_argument("--pack", required=True)
+    mc.add_argument("--since", default="2024-01-01")
+    mc.add_argument("--min-age-days", type=int, default=180)
+    mc.add_argument("--limit", type=int, default=20)
+    mc.add_argument("--path-prefix", default="", help="only files under this folder, e.g. mobile/")
+    mc.set_defaults(fn=cmd_mine_clean)
 
     mt = sub.add_parser("maintainer", help="adoption snapshots and impact report (project owner)")
     mt.add_argument("action", choices=["collect", "report"])

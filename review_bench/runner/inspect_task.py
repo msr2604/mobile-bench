@@ -13,10 +13,12 @@ from inspect_ai import Task, task
 from inspect_ai.dataset import MemoryDataset, Sample
 from inspect_ai.model import ChatMessageSystem, ChatMessageUser
 from inspect_ai.scorer import Metric, SampleScore, Score, Target, mean, metric, scorer
-from inspect_ai.solver import TaskState, generate
+from inspect_ai.model import ModelOutput
+from inspect_ai.solver import Generate, TaskState, generate, solver
 
 from review_bench.core import lessonfile, prompt, scoring
-from review_bench.runner import claude_code  # noqa: F401  registers the claudecode/ model provider
+from review_bench.runner import claude_code  # registers the claudecode/ model provider
+from review_bench.runner.context import CONTEXT_NOTE, snapshot
 from review_bench.core.packs import load_packs
 from review_bench.core.tasks import load_tasks
 
@@ -27,11 +29,12 @@ def _split_arg(value: str | list[str] | None) -> list[str] | None:
     return [v.strip() for v in value.split(",") if v.strip()]
 
 
-def _sample(t: dict, system: str, packs: dict) -> Sample:
+def _sample(t: dict, system: str, packs: dict, context: str = "diff") -> Sample:
     defects = t["expected"]["defects"]
+    user = prompt.task_prompt(t, packs[t["_pack"]]) + (CONTEXT_NOTE if context == "repo" else "")
     return Sample(
         id=t["id"],
-        input=[ChatMessageSystem(content=system), ChatMessageUser(content=prompt.task_prompt(t, packs[t["_pack"]]))],
+        input=[ChatMessageSystem(content=system), ChatMessageUser(content=user)],
         target=json.dumps({"defects": defects, "also_valid": t["expected"].get("also_valid", [])}),
         metadata={
             "pack": t["_pack"],
@@ -39,6 +42,7 @@ def _sample(t: dict, system: str, packs: dict) -> Sample:
             "origin": t["origin"],
             "expected_buckets": [d["category"] for d in defects],
             "expected_severities": [d["severity"] for d in defects],
+            **({"snapshot": str(snapshot(t))} if context == "repo" else {}),
         },
     )
 
@@ -77,9 +81,30 @@ def review_scorer():
         key = json.loads(target.text)
         findings, ok = scoring.parse_findings(state.output.completion)
         result = scoring.score(key["defects"], findings, ok, also_valid=key["also_valid"])
-        return Score(value=result["recall"], answer=json.dumps(findings)[:800], metadata=result)
+        value = result["recall"] if key["defects"] else float(result["clean_pass"])
+        return Score(value=value, answer=json.dumps(findings)[:800], metadata=result)
 
     return run
+
+
+@solver
+def context_review():
+    """Repo-context review through the Claude Code CLI: read-only file tools inside the snapshot folder."""
+
+    async def solve(state: TaskState, generate: Generate) -> TaskState:
+        model = str(state.model)
+        if not model.startswith("claudecode/"):
+            raise ValueError("repo-context mode currently supports claudecode/<model> only")
+        system = "\n\n".join(m.text for m in state.messages if m.role == "system")
+        user = "\n\n".join(m.text for m in state.messages if m.role != "system")
+        data = await claude_code.run_cli(model.split("/", 1)[1], system, user, cwd=state.metadata["snapshot"],
+                                         flags=claude_code.CONTEXT_FLAGS)
+        state.output = ModelOutput.from_content(model=model, content=data.get("result") or "")
+        state.output.usage = claude_code.usage_of(data)
+        state.metadata["turns"] = data.get("num_turns")
+        return state
+
+    return solve
 
 
 @task
@@ -89,18 +114,24 @@ def review_bench(
     split: str = "dev",
     buckets: str | None = None,
     lessons: bool = False,
+    context: str = "diff",
 ) -> Task:
     """packs: comma list of pack ids (default all). platform: android or ios.
     buckets: comma list of buckets. lessons: add accepted reviewer lessons ('learned' variant)."""
     all_packs = load_packs()
-    tasks = load_tasks(packs=_split_arg(packs), platform=platform, split=split, buckets=_split_arg(buckets))
+    if context not in ("diff", "repo"):
+        raise ValueError("context must be 'diff' or 'repo'")
+    tasks = load_tasks(packs=_split_arg(packs), platform=platform, split=split, buckets=_split_arg(buckets), context=context)
+    if context == "repo":
+        tasks = [t for t in tasks if t["origin"] == "mined"]  # seeded tasks have no repository
     if not tasks:
         raise ValueError("no tasks match this selection")
     system = prompt.system_prompt(lessonfile.reviewer_tips() if lessons else None)
-    name = f"review-{packs or 'all'}-{platform or 'any'}-{split}" + ("-learned" if lessons else "")
+    name = f"review-{packs or 'all'}-{platform or 'any'}-{split}" + ("-learned" if lessons else "") + ("-repo" if context == "repo" else "")
     return Task(
-        dataset=MemoryDataset([_sample(t, system, all_packs) for t in tasks], name=name.replace(",", "+")),
-        solver=[generate()],
+        dataset=MemoryDataset([_sample(t, system, all_packs, context) for t in tasks], name=name.replace(",", "+")),
+        solver=[context_review()] if context == "repo" else [generate()],
         scorer=review_scorer(),
-        metadata={"variant": "learned" if lessons else "base", "packs": packs, "platform": platform, "split": split, "buckets": buckets},
+        metadata={"variant": "learned" if lessons else "base", "packs": packs, "platform": platform, "split": split,
+                  "buckets": buckets, "context": context},
     )

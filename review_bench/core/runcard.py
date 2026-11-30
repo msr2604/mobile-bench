@@ -85,7 +85,8 @@ def build_card(meta: dict, results: list[dict]) -> dict:
     model_slug = str(meta.get("model", "unknown")).replace("/", "_")
     return {
         "schema": SCHEMA,
-        "run_id": f"{now:%Y%m%dT%H%M%SZ}-{model_slug}-{meta.get('variant', 'base')}",
+        "run_id": f"{now:%Y%m%dT%H%M%SZ}-{model_slug}-{meta.get('variant', 'base')}"
+                  + ("-repo" if (meta.get("selection") or {}).get("context") == "repo" else ""),
         "created": now.isoformat(timespec="seconds"),
         "bench_version": __version__,
         "model": meta.get("model"),
@@ -105,6 +106,10 @@ def build_card(meta: dict, results: list[dict]) -> dict:
             "false_positives_per_task": _rate(sum(r["false_positives"] for r in results), len(results)),
             "also_valid_per_task": _rate(sum(r.get("also_valid_found") or 0 for r in results), len(results)),
             "parse_failures": sum(1 for r in results if not r["parsed_ok"]),
+            "clean_tasks": len({r["task_id"] for r in results if not r["expected_buckets"]}),
+            "clean_pass_rate": _rate(sum(1 for r in results if r.get("clean_pass")), sum(1 for r in results if not r["expected_buckets"])),
+            "noise_per_clean_task": _rate(sum(r["false_positives"] for r in results if not r["expected_buckets"]),
+                                          sum(1 for r in results if not r["expected_buckets"])),
         },
         "per_pack": _group(results, lambda r: [r["pack"]]),
         "per_split": _group(results, lambda r: [r["split"]]),

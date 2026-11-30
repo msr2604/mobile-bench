@@ -109,7 +109,6 @@
       "properties": {
         "defects": {
           "type": "array",
-          "minItems": 1,
           "items": {
             "type": "object",
             "required": [
@@ -277,6 +276,10 @@
               }
             }
           }
+        },
+        "clean": {
+          "type": "boolean",
+          "description": "A task with no known defect (a merged PR whose lines survived). The reviewer passes by raising nothing outside also_valid."
         }
       }
     },
@@ -343,6 +346,10 @@
           "type": "string"
         }
       }
+    },
+    "needs_context": {
+      "type": "boolean",
+      "description": "The bug cannot be seen from the diff alone; only run in repo-context mode, where the reviewer can read the repository at the PR commit."
     }
   }
 }

@@ -95,6 +95,15 @@ class Prompt(unittest.TestCase):
         self.assertTrue(lines[5].strip().startswith("-old"))
 
 
+class Diffs(unittest.TestCase):
+    def test_paths_with_spaces(self):
+        from review_bench.core.diffs import changed_files, new_file_lines
+
+        diff = "diff --git a/WMF Framework/A.swift b/WMF Framework/A.swift\n--- a/WMF Framework/A.swift\t\n+++ b/WMF Framework/A.swift\t\n@@ -1,1 +1,2 @@\n ctx\n+new"
+        self.assertEqual(changed_files(diff), ["WMF Framework/A.swift"])
+        self.assertEqual(new_file_lines(diff)[("WMF Framework/A.swift", 2)], "+new")
+
+
 class AICheck(unittest.TestCase):
     def test_verdict_and_parse(self):
         from review_bench.label import aicheck
@@ -105,6 +114,13 @@ class AICheck(unittest.TestCase):
         data["defects"][0]["visible_in_diff"] = False
         self.assertEqual(aicheck.verdict(data), "disagree")
         self.assertIsNone(aicheck.parse(good, 2))  # wrong number of defects
+
+    def test_clean_verdict(self):
+        from review_bench.label import aicheck
+
+        self.assertEqual(aicheck.clean_verdict({"defects_found": [{"severity": "low"}]}), "agree")
+        self.assertEqual(aicheck.clean_verdict({"defects_found": [{"severity": "high"}]}), "disagree")
+        self.assertIsNone(aicheck.parse_clean("no json"))
 
     def test_seeded_task_prompt_uses_the_seeding_note(self):
         from review_bench.label import aicheck
@@ -125,6 +141,17 @@ class Files(unittest.TestCase):
             runcard.write_card(card, Path(d))
             self.assertEqual(runcard.load_cards(Path(d))[0]["totals"]["recall"], 0.0)
         self.assertNotIn("why", json.dumps(card))  # no reviewer text in cards
+
+    def test_clean_task_scoring_and_card(self):
+        quiet = scoring.score([], [])
+        noisy = scoring.score([], [{"category": "correctness", "file": "Row.kt", "line": 5}])
+        excused = scoring.score([], [{"category": "correctness", "file": "Row.kt", "line": 5}],
+                                also_valid=[{"file": "app/Row.kt", "line": 5, "note": "minor"}])
+        self.assertEqual((quiet["clean_pass"], noisy["clean_pass"], excused["clean_pass"]), (True, False, True))
+        rows = [{"task_id": "c1", "repeat": i, "pack": "compose", "split": "test", "origin": "mined",
+                 "expected_buckets": [], "expected_severities": [], **r} for i, r in enumerate([quiet, noisy], 1)]
+        t = runcard.build_card({"model": "m"}, rows)["totals"]
+        self.assertEqual((t["clean_tasks"], t["clean_pass_rate"], t["noise_per_clean_task"]), (1, 0.5, 0.5))
 
     def test_repeats_show_unstable_tasks(self):
         def attempt(repeat, findings):
