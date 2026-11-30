@@ -1,0 +1,253 @@
+"""`review-bench` command. The only place that wires modules together.
+
+Each module also works on its own (see docs/architecture.md); this file just
+gives them one front door.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+from pathlib import Path
+
+from review_bench.core import __version__
+
+
+def _list(value: str | None) -> list[str] | None:
+    return [v.strip() for v in value.split(",") if v.strip()] if value else None
+
+
+def cmd_packs(args) -> int:
+    from review_bench.core.packs import load_packs
+    from review_bench.core.tasks import load_tasks
+
+    counts: dict[str, int] = {}
+    for t in load_tasks():
+        counts[t["_pack"]] = counts.get(t["_pack"], 0) + 1
+    for p in load_packs().values():
+        print(f"{p.id:<14} {p.name:<16} {'+'.join(p.platforms):<12} {counts.get(p.id, 0):>4} tasks")
+    return 0
+
+
+def cmd_validate(args) -> int:
+    from collections import Counter
+
+    from review_bench.core.tasks import validate_all
+
+    tasks, problems = validate_all()
+    for line in problems:
+        print(line)
+    print("\nTasks per pack:", dict(Counter(t["_pack"] for t in tasks)))
+    print("Defects per bucket:", dict(Counter(d["category"] for t in tasks for d in t["expected"]["defects"])))
+    print("Tasks per split:", dict(Counter(t["split"] for t in tasks)))
+    print("Label status:", dict(Counter(t["labels"].get("status", "draft") for t in tasks)))
+    if problems:
+        print(f"\n{len(problems)} problem(s) found")
+        return 1
+    print(f"\nAll {len(tasks)} tasks valid")
+    return 0
+
+
+def _task_ids() -> set[str]:
+    from review_bench.core.tasks import load_tasks
+
+    return {t["id"] for t in load_tasks()}
+
+
+def cmd_learn(args) -> int:
+    from review_bench.core import runcard
+    from review_bench.learn.lessons import update_store
+    from review_bench.learn.observe import observe
+
+    summary = update_store(observe(runcard.load_cards()), _task_ids())
+    print(f"Lessons: {len(summary['new'])} new, {len(summary['updated'])} updated, {len(summary['skipped'])} skipped")
+    for key in summary["new"]:
+        print(f"  new: {key}")
+    for line in summary["skipped"]:
+        print(f"  skipped (not generic): {line}")
+    if getattr(args, "polish", None):
+        from review_bench.learn.polish import polish
+
+        print(json.dumps(polish(args.polish, _task_ids()), indent=1))
+    return 0
+
+
+def cmd_run(args) -> int:
+    import time
+
+    from review_bench.runner.run import run
+    from review_bench.usage import ping
+
+    started = time.time()
+    ok, card = False, None
+    try:
+        card, path = run(args.model, packs=args.packs, platform=args.platform, split=args.split,
+                         buckets=args.buckets, lessons=args.lessons or None)
+        ok = True
+    finally:
+        ping.send(ping.build_event(
+            __version__, "run", ok, packs=list((card or {}).get("per_pack", {})),
+            model_provider=args.model.split("/")[0], tasks=(card or {}).get("totals", {}).get("tasks"),
+            duration_s=round(time.time() - started, 1),
+        ))
+    t = card["totals"]
+    print(f"\nRun card: {path}")
+    print(f"recall {t['recall']:.0%}  high-severity recall {t['high_severity_recall']:.0%}  "
+          f"false positives/task {t['false_positives_per_task']}  parse failures {t['parse_failures']}  ({t['tasks']} tasks)")
+    if not args.no_learn:
+        cmd_learn(args)
+    return 0
+
+
+def cmd_card(args) -> int:
+    from review_bench.runner.run import card_from_file
+
+    _, path = card_from_file(args.log)
+    print(f"Run card: {path}")
+    return cmd_learn(args) if not args.no_learn else 0
+
+
+def cmd_lessons(args) -> int:
+    from review_bench.core import lessonfile
+    from review_bench.learn import lessons
+
+    if args.action == "list":
+        for lesson in lessonfile.load_all(status=args.status):
+            print(f"{lesson.status:<9} {lesson.scope:<10} seen {lesson.seen:<3} {lesson.id}\n          {lesson.title}")
+    elif args.action in ("accept", "reject"):
+        lesson = lessons.set_status(args.id, "accepted" if args.action == "accept" else "rejected")
+        print(f"{lesson.id} -> {lesson.status}")
+    elif args.action == "export":
+        text = lessons.export_markdown()
+        if args.out:
+            Path(args.out).write_text(text, encoding="utf-8")
+            print(f"Wrote {args.out}")
+        else:
+            print(text)
+    return 0
+
+
+def cmd_plan(args) -> int:
+    from datetime import date
+
+    from review_bench.core.paths import runs_dir
+    from review_bench.product.evidence import gather
+    from review_bench.product.plan import make_plan
+
+    snapshots = Path(args.snapshots).expanduser() if args.snapshots else None
+    text = make_plan(gather(snapshots), args.model)
+    out = Path(args.out) if args.out else runs_dir() / "product" / f"plan-{date.today().isoformat()}.md"
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(text, encoding="utf-8")
+    print(text)
+    print(f"Saved: {out}")
+    return 0
+
+
+def cmd_mine(args) -> int:
+    from review_bench.mine.miner import candidates
+
+    for bucket, sha, day, subject in candidates(args.repo, args.pack, args.since, _list(args.buckets)):
+        print(f"{bucket}\t{sha}\t{day}\t{subject}")
+    return 0
+
+
+def cmd_maintainer(args) -> int:
+    if args.action == "collect":
+        from review_bench.maintainer.collect import collect
+
+        path = collect()
+        snap = json.loads(path.read_text(encoding="utf-8"))
+        print(f"Snapshot: {path}\nSummary: {snap['summary']}")
+        for name, err in snap["errors"].items():
+            print(f"  {name} failed: {err}")
+    else:
+        from review_bench.maintainer.report import build
+
+        print(build().read_text(encoding="utf-8"))
+    return 0
+
+
+def cmd_usage(args) -> int:
+    from review_bench.usage import ping
+
+    if args.action == "on":
+        s = ping.set_enabled(True, args.endpoint)
+    elif args.action == "off":
+        s = ping.set_enabled(False)
+    else:
+        s = ping.load()
+    print(f"usage pings: {'on' if s.get('enabled') else 'off'}; endpoint: {s.get('endpoint') or 'none'}; "
+          f"sending now: {ping.active()}")
+    return 0
+
+
+def build_parser() -> argparse.ArgumentParser:
+    p = argparse.ArgumentParser(prog="review-bench", description="Mobile Review Bench")
+    p.add_argument("--version", action="version", version=__version__)
+    sub = p.add_subparsers(dest="cmd", required=True)
+
+    sub.add_parser("packs", help="list framework packs").set_defaults(fn=cmd_packs)
+    sub.add_parser("validate", help="check every pack and task").set_defaults(fn=cmd_validate)
+
+    r = sub.add_parser("run", help="run the bench on a model, write a run card, update lessons")
+    r.add_argument("--model", required=True, help="Inspect model name, e.g. anthropic/claude-sonnet-5-5")
+    r.add_argument("--packs", help="comma list, e.g. compose,swiftui (default: all)")
+    r.add_argument("--platform", choices=["android", "ios"])
+    r.add_argument("--split", default="dev", choices=["dev", "test", "heldout"])
+    r.add_argument("--buckets", help="comma list of buckets")
+    r.add_argument("--lessons", action="store_true", help="'learned' variant: add accepted reviewer lessons")
+    r.add_argument("--no-learn", action="store_true", help="skip the lessons update after the run")
+    r.set_defaults(fn=cmd_run)
+
+    c = sub.add_parser("card", help="make a run card from an Inspect log you ran yourself")
+    c.add_argument("log")
+    c.add_argument("--no-learn", action="store_true")
+    c.set_defaults(fn=cmd_card)
+
+    lr = sub.add_parser("learn", help="refresh proposed lessons from all run cards")
+    lr.add_argument("--polish", metavar="MODEL", help="let a model reword proposed lessons")
+    lr.set_defaults(fn=cmd_learn)
+
+    ls = sub.add_parser("lessons", help="list, accept, reject or export lessons")
+    ls.add_argument("action", choices=["list", "accept", "reject", "export"])
+    ls.add_argument("id", nargs="?")
+    ls.add_argument("--status", choices=["proposed", "accepted", "rejected"])
+    ls.add_argument("--out")
+    ls.set_defaults(fn=cmd_lessons)
+
+    pl = sub.add_parser("plan", help="draft pain points, opportunities and the next-version plan")
+    pl.add_argument("--model", help="let an agent write the plan from the evidence")
+    pl.add_argument("--snapshots", help="maintainer snapshots folder to include adoption data")
+    pl.add_argument("--out")
+    pl.set_defaults(fn=cmd_plan)
+
+    m = sub.add_parser("mine", help="list candidate fix commits in a cloned app repo")
+    m.add_argument("repo")
+    m.add_argument("--pack", required=True)
+    m.add_argument("--since", default="2025-01-01")
+    m.add_argument("--buckets")
+    m.set_defaults(fn=cmd_mine)
+
+    mt = sub.add_parser("maintainer", help="adoption snapshots and impact report (project owner)")
+    mt.add_argument("action", choices=["collect", "report"])
+    mt.set_defaults(fn=cmd_maintainer)
+
+    u = sub.add_parser("usage", help="opt-in anonymous usage pings (off by default)")
+    u.add_argument("action", choices=["on", "off", "status"])
+    u.add_argument("--endpoint")
+    u.set_defaults(fn=cmd_usage)
+    return p
+
+
+def main(argv: list[str] | None = None) -> int:
+    args = build_parser().parse_args(argv)
+    if args.cmd == "lessons" and args.action in ("accept", "reject") and not args.id:
+        print("lessons accept/reject needs an id", file=sys.stderr)
+        return 2
+    return args.fn(args)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

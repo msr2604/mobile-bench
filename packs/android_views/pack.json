@@ -1,0 +1,45 @@
+{
+  "id": "android_views",
+  "name": "Android Views",
+  "platforms": [
+    "android"
+  ],
+  "languages": [
+    "kotlin",
+    "java",
+    "xml"
+  ],
+  "file_globs": [
+    "*.kt",
+    "*.java",
+    "*.xml"
+  ],
+  "reviewer_context": "Android app using the View system: XML layouts, Activities and Fragments (Kotlin or Java).",
+  "miner_signals": {
+    "accessibility": [
+      "android:contentDescription",
+      "importantForAccessibility"
+    ],
+    "localization": [
+      "@string/",
+      "getString("
+    ],
+    "lifecycle_concurrency": [
+      "onSaveInstanceState",
+      "viewLifecycleOwner",
+      "Dispatchers.IO"
+    ],
+    "performance_resources": [
+      "DiffUtil",
+      "setHasFixedSize"
+    ],
+    "network_offline_data": [
+      "Migration(",
+      "ConnectivityManager"
+    ],
+    "compatibility": [
+      "Build.VERSION.SDK_INT",
+      "shouldShowRequestPermissionRationale"
+    ]
+  }
+}

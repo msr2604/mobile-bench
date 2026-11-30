@@ -5,7 +5,7 @@
 **Mined (real history).** A PR that shipped a problem, paired with the later commit that fixed it.
 
 1. Clone a [candidate repo](candidate-repos.md) into `work/` (git-ignored).
-2. Run `scripts/mine_fix_commits.py work/<repo> --framework <fw> --since <date>` to list likely fix commits.
+2. Run `review-bench mine work/<repo> --pack <pack> --since <date>` to list likely fix commits. Search strings live in `packs/<pack>/pack.json` (`miner_signals`).
 3. For each, find the commit that introduced the problem (`git blame` / `git log -L` on the fixed lines).
 4. Keep it only if the problem is visible in that commit's diff alone, and a reviewer could reasonably have caught it.
 5. Trim the diff to the files that matter (keep it under ~400 lines), record `pr_commit`, `fix_commit`, repo and licence.

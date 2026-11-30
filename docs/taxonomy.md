@@ -1,6 +1,6 @@
 # Taxonomy
 
-Each defect has one **bucket** (the task's `category`, scored and shown on the leaderboard) and 1–3 **tags** from that bucket (for analysis). The source of truth is [`review_bench/taxonomy.py`](../review_bench/taxonomy.py); the validator rejects unknown tags and tags from the wrong bucket.
+Each defect has one **bucket** (the task's `category`, scored and shown on the leaderboard) and 1–3 **tags** from that bucket (for analysis). The source of truth is [`review_bench/core/taxonomy.py`](../review_bench/core/taxonomy.py); the validator rejects unknown tags and tags from the wrong bucket.
 
 ## Why two levels
 

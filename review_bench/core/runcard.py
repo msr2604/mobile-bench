@@ -1,0 +1,111 @@
+"""Run cards: one JSON file per run, the contract between the runner and everything that learns from runs.
+
+A card holds scores and counts only, never reviewer text or task content, so it is
+safe to share (for example as a leaderboard submission).
+"""
+
+from __future__ import annotations
+
+import json
+from collections import defaultdict
+from datetime import datetime, timezone
+from pathlib import Path
+
+from review_bench.core import __version__
+from review_bench.core.paths import runs_dir
+
+SCHEMA = "review-bench/run-card@1"
+
+
+def _rate(num: float, den: float) -> float:
+    return round(num / den, 4) if den else 0.0
+
+
+def _group(results: list[dict], key) -> dict:
+    groups: dict[str, list[dict]] = defaultdict(list)
+    for r in results:
+        for k in key(r):
+            groups[k].append(r)
+    out = {}
+    for k, rs in sorted(groups.items()):
+        total = sum(len(r["expected_buckets"]) for r in rs)
+        found = sum(len(r["found"]) for r in rs)
+        out[k] = {
+            "tasks": len(rs),
+            "defects": total,
+            "recall": _rate(found, total),
+            "false_positives_per_task": _rate(sum(r["false_positives"] for r in rs), len(rs)),
+        }
+    return out
+
+
+def per_bucket(results: list[dict]) -> dict:
+    """Recall per bucket counts each expected defect in its own bucket."""
+    found: dict[str, int] = defaultdict(int)
+    total: dict[str, int] = defaultdict(int)
+    for r in results:
+        for i, b in enumerate(r["expected_buckets"]):
+            total[b] += 1
+            found[b] += 1 if i in r["found"] else 0
+    return {b: {"defects": total[b], "recall": _rate(found[b], total[b])} for b in sorted(total)}
+
+
+def build_card(meta: dict, results: list[dict]) -> dict:
+    """meta: model, variant, selection, started, duration_s, tokens (optional).
+
+    results: one dict per task with task_id, pack, split, expected_buckets,
+    expected_severities, plus the fields from core.scoring.score().
+    """
+    defects = sum(len(r["expected_buckets"]) for r in results)
+    high_total = sum(r["high_total"] for r in results)
+    now = datetime.now(timezone.utc)
+    model_slug = str(meta.get("model", "unknown")).replace("/", "_")
+    return {
+        "schema": SCHEMA,
+        "run_id": f"{now:%Y%m%dT%H%M%SZ}-{model_slug}-{meta.get('variant', 'base')}",
+        "created": now.isoformat(timespec="seconds"),
+        "bench_version": __version__,
+        "model": meta.get("model"),
+        "variant": meta.get("variant", "base"),
+        "eval_id": meta.get("eval_id"),
+        "selection": meta.get("selection", {}),
+        "duration_s": meta.get("duration_s"),
+        "tokens": meta.get("tokens"),
+        "totals": {
+            "tasks": len(results),
+            "defects": defects,
+            "recall": _rate(sum(len(r["found"]) for r in results), defects),
+            "high_severity_recall": _rate(sum(r["high_found"] for r in results), high_total),
+            "false_positives_per_task": _rate(sum(r["false_positives"] for r in results), len(results)),
+            "parse_failures": sum(1 for r in results if not r["parsed_ok"]),
+        },
+        "per_pack": _group(results, lambda r: [r["pack"]]),
+        "per_split": _group(results, lambda r: [r["split"]]),
+        "per_bucket": per_bucket(results),
+        "results": results,
+    }
+
+
+def write_card(card: dict, directory: Path | None = None) -> Path:
+    directory = directory or runs_dir()
+    directory.mkdir(parents=True, exist_ok=True)
+    path = directory / f"{card['run_id']}.json"
+    path.write_text(json.dumps(card, indent=2) + "\n", encoding="utf-8")
+    return path
+
+
+def load_cards(directory: Path | None = None) -> list[dict]:
+    directory = directory or runs_dir()
+    cards, seen = [], set()
+    for path in sorted(directory.glob("*.json")):
+        try:
+            card = json.loads(path.read_text(encoding="utf-8"))
+        except json.JSONDecodeError:
+            continue
+        if card.get("schema") != SCHEMA:
+            continue
+        if card.get("eval_id") and card["eval_id"] in seen:
+            continue  # the same eval turned into a card twice
+        seen.add(card.get("eval_id"))
+        cards.append(card)
+    return cards

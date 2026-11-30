@@ -1,0 +1,95 @@
+"""Inspect AI task.
+
+    inspect eval review_bench/runner/inspect_task.py --model <model>
+    inspect eval review_bench/runner/inspect_task.py -T packs=compose,swiftui -T split=dev --model <model>
+    inspect eval review_bench/runner/inspect_task.py -T platform=ios --model <model>
+"""
+
+from __future__ import annotations
+
+import json
+
+from inspect_ai import Task, task
+from inspect_ai.dataset import MemoryDataset, Sample
+from inspect_ai.model import ChatMessageSystem, ChatMessageUser
+from inspect_ai.scorer import Metric, SampleScore, Score, Target, mean, metric, scorer
+from inspect_ai.solver import TaskState, generate
+
+from review_bench.core import lessonfile, prompt, scoring
+from review_bench.core.packs import load_packs
+from review_bench.core.tasks import load_tasks
+
+
+def _split_arg(value: str | list[str] | None) -> list[str] | None:
+    if value is None or isinstance(value, list):
+        return value
+    return [v.strip() for v in value.split(",") if v.strip()]
+
+
+def _sample(t: dict, system: str, packs: dict) -> Sample:
+    defects = t["expected"]["defects"]
+    return Sample(
+        id=t["id"],
+        input=[ChatMessageSystem(content=system), ChatMessageUser(content=prompt.task_prompt(t, packs[t["_pack"]]))],
+        target=json.dumps(defects),
+        metadata={
+            "pack": t["_pack"],
+            "split": t["split"],
+            "origin": t["origin"],
+            "expected_buckets": [d["category"] for d in defects],
+            "expected_severities": [d["severity"] for d in defects],
+        },
+    )
+
+
+@metric
+def false_positives() -> Metric:
+    def compute(scores: list[SampleScore]) -> float:
+        return sum((s.score.metadata or {}).get("false_positives", 0) for s in scores) / max(len(scores), 1)
+
+    return compute
+
+
+@metric
+def high_severity_recall() -> Metric:
+    def compute(scores: list[SampleScore]) -> float:
+        found = sum((s.score.metadata or {}).get("high_found", 0) for s in scores)
+        total = sum((s.score.metadata or {}).get("high_total", 0) for s in scores)
+        return found / total if total else 0.0
+
+    return compute
+
+
+@scorer(metrics=[mean(), false_positives(), high_severity_recall()])
+def review_scorer():
+    async def run(state: TaskState, target: Target) -> Score:
+        expected = json.loads(target.text)
+        findings, ok = scoring.parse_findings(state.output.completion)
+        result = scoring.score(expected, findings, ok)
+        return Score(value=result["recall"], answer=json.dumps(findings)[:800], metadata=result)
+
+    return run
+
+
+@task
+def review_bench(
+    packs: str | None = None,
+    platform: str | None = None,
+    split: str = "dev",
+    buckets: str | None = None,
+    lessons: bool = False,
+) -> Task:
+    """packs: comma list of pack ids (default all). platform: android or ios.
+    buckets: comma list of buckets. lessons: add accepted reviewer lessons ('learned' variant)."""
+    all_packs = load_packs()
+    tasks = load_tasks(packs=_split_arg(packs), platform=platform, split=split, buckets=_split_arg(buckets))
+    if not tasks:
+        raise ValueError("no tasks match this selection")
+    system = prompt.system_prompt(lessonfile.reviewer_tips() if lessons else None)
+    name = f"review-{packs or 'all'}-{platform or 'any'}-{split}" + ("-learned" if lessons else "")
+    return Task(
+        dataset=MemoryDataset([_sample(t, system, all_packs) for t in tasks], name=name.replace(",", "+")),
+        solver=[generate()],
+        scorer=review_scorer(),
+        metadata={"variant": "learned" if lessons else "base", "packs": packs, "platform": platform, "split": split, "buckets": buckets},
+    )

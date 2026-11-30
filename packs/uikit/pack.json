@@ -1,0 +1,41 @@
+{
+  "id": "uikit",
+  "name": "UIKit",
+  "platforms": [
+    "ios"
+  ],
+  "languages": [
+    "swift",
+    "objective-c"
+  ],
+  "file_globs": [
+    "*.swift",
+    "*.m"
+  ],
+  "reviewer_context": "iOS app using UIKit (Swift or Objective-C).",
+  "miner_signals": {
+    "accessibility": [
+      "accessibilityLabel =",
+      "isAccessibilityElement ="
+    ],
+    "localization": [
+      "NSLocalizedString("
+    ],
+    "security_privacy": [
+      "privacy: .private",
+      "kSecAttrAccessible"
+    ],
+    "lifecycle_concurrency": [
+      "DispatchQueue.main.async",
+      "[weak self]"
+    ],
+    "network_offline_data": [
+      "NWPathMonitor",
+      "timeoutInterval"
+    ],
+    "compatibility": [
+      "if #available(",
+      "@available("
+    ]
+  }
+}

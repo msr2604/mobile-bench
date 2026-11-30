@@ -33,38 +33,69 @@ Not scored: style, naming and architecture opinions. Comments like these count a
 
 | Framework | Android | iOS | Sample tasks today |
 | --- | --- | --- | --- |
-| `compose` | ✓ | | 4 |
-| `android_views` | ✓ | | 0 |
-| `swiftui` | | ✓ | 3 |
-| `uikit` | | ✓ | 1 |
-| `flutter` | ✓ | ✓ | 2 |
-| `react_native` | ✓ | ✓ | 2 |
+| `compose` | ✓ | | 5 |
+| `android_views` | ✓ | | 2 |
+| `swiftui` | | ✓ | 4 |
+| `uikit` | | ✓ | 2 |
+| `flutter` | ✓ | ✓ | 3 |
+| `react_native` | ✓ | ✓ | 3 |
 
 Version 1 target: **~50 tasks per framework (about 300)**, a mix of mined (real history) and seeded (planted) defects. Each answer comes from the real fix commit or the planted change, checked by an AI pass and a blind re-check a week later ([labelling protocol](docs/task-collection.md#labelling-protocol)).
-
-## Layout
-
-```
-tasks/<framework>.jsonl      # one task per line
-schema/task.schema.json      # task format
-review_bench/                # loader, validator, Inspect AI task + scorer
-scripts/validate_tasks.py    # run in CI
-scripts/mine_fix_commits.py  # find candidate "fix" commits in a cloned app repo
-docs/                        # plan, task collection + labelling, candidate repos, related work
-```
 
 ## Quick start
 
 ```bash
-python3 scripts/validate_tasks.py                      # no installs needed
+python3 -m review_bench packs        # list framework packs (no installs needed)
+python3 -m review_bench validate     # check every task (no installs needed)
+
 python3 -m venv .venv && source .venv/bin/activate && pip install -e .
-inspect eval review_bench/task.py --model anthropic/claude-sonnet-5-5
-inspect eval review_bench/task.py -T framework=flutter --model anthropic/claude-sonnet-5-5
+review-bench run --model anthropic/claude-sonnet-5-5                    # everything
+review-bench run --model anthropic/claude-sonnet-5-5 --packs compose     # one framework
+review-bench run --model anthropic/claude-sonnet-5-5 --platform ios      # SwiftUI, UIKit, Flutter, React Native on iOS
+review-bench run --model anthropic/claude-sonnet-5-5 --buckets accessibility,localization
+```
+
+Each run prints recall, high-severity recall, false positives per task and parse failures, writes a **run card** to `runs/`, and refreshes proposed **lessons**. Prefer plain Inspect? `inspect eval review_bench/runner/inspect_task.py -T packs=compose --model <model>`, then `review-bench card <log>`.
+
+## Use only what you need
+
+Each framework is a **pack**: a folder of data in `packs/<id>/` (`pack.json` + `tasks.jsonl`). Select packs with `--packs`, `--platform` or `--buckets`, or copy one folder to take a framework elsewhere. Adding a framework is adding a folder.
+
+The code is split into modules with strict boundaries that talk through files, not each other's code, so each can be split out on its own ([architecture](docs/architecture.md)):
+
+| Module | Does | Needs |
+| --- | --- | --- |
+| `core` | taxonomy, packs, tasks, scoring, prompt, run cards, lesson files | Python only |
+| `runner` | runs the bench, writes run cards | core, Inspect AI |
+| `mine` | finds candidate fix commits for new tasks | core, git |
+| `learn` | turns run cards into generic lessons | core |
+| `product` | finds pain points and opportunities, drafts the next-version plan | core |
+| `maintainer` | adoption snapshots and impact report | Python, `gh` |
+| `usage` | opt-in anonymous usage pings (off by default) | Python |
+
+## It learns from every run
+
+After each run the bench looks across all run cards for patterns (replies it could not parse, near misses, bucket mix-ups, defects nobody finds, noisy or weak buckets) and writes or refreshes **proposed lessons** in `lessons/`. Lessons are worded so they help anyone, never one run: a check rejects any that mention task ids, files, lines, repos or model names. A maintainer accepts or rejects them (`review-bench lessons list|accept|reject`). Reviewer tips are learned from the dev split only and used only in the separately reported `--lessons` ("learned") variant, so the leaderboard is never tuned on its own answers. Share yours upstream with `review-bench lessons export`. Details: [learning loop](docs/learning-loop.md).
+
+## It plans its own next version
+
+`review-bench plan` gathers coverage, runs, lessons, feedback notes (`feedback/*.md`) and adoption data, lists pain points, opportunities and ways to add value, and drafts the next version. Add `--model <model>` to have an agent write the plan from the same evidence. It is a draft for a person to decide on; it never changes the bench.
+
+## Layout
+
+```
+packs/<framework>/           # pack.json + tasks.jsonl, data only
+review_bench/<module>/       # core, runner, mine, learn, product, maintainer, usage
+review_bench/cli.py          # the review-bench command: the only file that wires modules together
+lessons/                     # proposed / accepted / rejected lessons (Markdown)
+schema/task.schema.json      # task format
+tests/                       # standard-library tests, incl. module boundary checks
+docs/                        # plan, taxonomy, architecture, learning loop, task collection, related work
 ```
 
 ## Status
 
-Early scaffold: schema, 12 seeded sample tasks, scorer, miner script and plan. No task has been run against a model yet. See [docs/plan.md](docs/plan.md).
+19 seeded sample tasks across all six frameworks (draft labels), runner, scorer, learning loop, planner and adoption tracking working end to end on Inspect's mock model. Not yet run against a real model. See [docs/plan.md](docs/plan.md).
 
 ## Rules
 

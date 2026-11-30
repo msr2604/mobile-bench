@@ -1,9 +1,12 @@
 [project]
 name = "mobile-review-bench"
-version = "0.1.0"
+version = "0.2.0"
 description = "Benchmark for AI code review of Android and iOS pull requests"
 requires-python = ">=3.10"
 dependencies = ["inspect-ai>=0.3"]
+
+[project.scripts]
+review-bench = "review_bench.cli:main"
 
 [build-system]
 requires = ["setuptools>=68"]

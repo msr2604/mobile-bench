@@ -1,0 +1,74 @@
+"""Run the bench and turn an Inspect log into a run card."""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+from review_bench.core import runcard
+
+
+def card_from_log(log) -> dict:
+    """Build a run card from an Inspect EvalLog (returned by eval() or read from disk)."""
+    results = []
+    for sample in log.samples or []:
+        if not sample.scores:
+            continue
+        score = next(iter(sample.scores.values()))
+        meta = sample.metadata or {}
+        detail = score.metadata or {}
+        results.append(
+            {
+                "task_id": str(sample.id),
+                "pack": meta.get("pack"),
+                "split": meta.get("split"),
+                "origin": meta.get("origin"),
+                "expected_buckets": meta.get("expected_buckets", []),
+                "expected_severities": meta.get("expected_severities", []),
+                **{k: detail.get(k) for k in (
+                    "found", "missed", "high_total", "high_found", "false_positives",
+                    "false_positive_buckets", "near_misses", "parsed_ok",
+                )},
+            }
+        )
+    task_meta = log.eval.task_args or {}
+    tokens = None
+    if log.stats and log.stats.model_usage:
+        tokens = {m: {"input": u.input_tokens, "output": u.output_tokens} for m, u in log.stats.model_usage.items()}
+    duration = None
+    if log.stats and log.stats.started_at and log.stats.completed_at:
+        from datetime import datetime
+
+        duration = round((datetime.fromisoformat(log.stats.completed_at) - datetime.fromisoformat(log.stats.started_at)).total_seconds(), 1)
+    meta = {
+        "model": log.eval.model,
+        "eval_id": log.eval.eval_id,
+        "variant": "learned" if task_meta.get("lessons") else "base",
+        "selection": {k: task_meta.get(k) for k in ("packs", "platform", "split", "buckets")},
+        "duration_s": duration,
+        "tokens": tokens,
+    }
+    return runcard.build_card(meta, results)
+
+
+def run(model: str, runs_dir: Path | None = None, log_dir: str | None = None, **task_args) -> tuple[dict, Path]:
+    """Run one eval. task_args: packs, platform, split, buckets, lessons."""
+    from inspect_ai import eval as inspect_eval
+
+    from review_bench.runner.inspect_task import review_bench
+
+    args = {k: v for k, v in task_args.items() if v is not None}
+    logs = inspect_eval(review_bench(**args), model=model, log_dir=log_dir, display="plain")
+    log = logs[0]
+    if log.status != "success":
+        raise RuntimeError(f"eval did not finish: {log.status} {log.error.message if log.error else ''}")
+    log.eval.task_args = {**(log.eval.task_args or {}), **args}
+    card = card_from_log(log)
+    return card, runcard.write_card(card, runs_dir)
+
+
+def card_from_file(path: str, runs_dir: Path | None = None) -> tuple[dict, Path]:
+    """For people who ran `inspect eval` themselves."""
+    from inspect_ai.log import read_eval_log
+
+    card = card_from_log(read_eval_log(path))
+    return card, runcard.write_card(card, runs_dir)

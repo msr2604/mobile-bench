@@ -1,0 +1,51 @@
+{
+  "id": "compose",
+  "name": "Jetpack Compose",
+  "platforms": [
+    "android"
+  ],
+  "languages": [
+    "kotlin"
+  ],
+  "file_globs": [
+    "*.kt"
+  ],
+  "reviewer_context": "Android app using Jetpack Compose (Kotlin).",
+  "miner_signals": {
+    "accessibility": [
+      "contentDescription =",
+      "semantics {",
+      "Modifier.clearAndSetSemantics"
+    ],
+    "localization": [
+      "stringResource(",
+      "pluralStringResource("
+    ],
+    "security_privacy": [
+      "Timber.d(\"[REDACTED",
+      "redact(",
+      "EncryptedSharedPreferences"
+    ],
+    "performance_resources": [
+      "derivedStateOf",
+      "key = {",
+      "@Stable"
+    ],
+    "lifecycle_concurrency": [
+      "rememberSaveable",
+      "SavedStateHandle",
+      "Dispatchers.IO",
+      "collectAsStateWithLifecycle"
+    ],
+    "network_offline_data": [
+      "Migration(",
+      "ConnectivityManager",
+      "retryWhen"
+    ],
+    "compatibility": [
+      "Build.VERSION.SDK_INT",
+      "WindowSizeClass",
+      "rememberLauncherForActivityResult"
+    ]
+  }
+}

@@ -1,0 +1,92 @@
+import json
+import tempfile
+import unittest
+from pathlib import Path
+
+from review_bench.core import lessonfile, prompt, runcard, scoring
+from review_bench.core.packs import load_packs, select_packs
+from review_bench.core.tasks import load_tasks, validate_all
+
+EXPECTED = [{"category": "accessibility", "tags": ["missing_label"], "file": "app/src/Row.kt", "line": 20, "severity": "high"}]
+
+
+class Packs(unittest.TestCase):
+    def test_all_frameworks_present(self):
+        self.assertEqual(set(load_packs()), {"compose", "android_views", "swiftui", "uikit", "flutter", "react_native"})
+
+    def test_select_by_platform(self):
+        ios = {p.id for p in select_packs(platform="ios")}
+        self.assertEqual(ios, {"swiftui", "uikit", "flutter", "react_native"})
+
+    def test_unknown_pack_fails(self):
+        with self.assertRaises(ValueError):
+            select_packs(["kmp"])
+
+    def test_every_pack_has_tasks_and_all_valid(self):
+        tasks, problems = validate_all()
+        self.assertEqual(problems, [])
+        self.assertEqual({t["_pack"] for t in tasks}, set(load_packs()))
+
+    def test_one_pack_only(self):
+        tasks = load_tasks(packs=["uikit"])
+        self.assertTrue(tasks)
+        self.assertEqual({t["framework"] for t in tasks}, {"uikit"})
+
+    def test_bucket_filter(self):
+        tasks = load_tasks(buckets=["localization"])
+        self.assertTrue(tasks)
+        for t in tasks:
+            self.assertIn("localization", [d["category"] for d in t["expected"]["defects"]])
+
+
+class Scoring(unittest.TestCase):
+    def test_parse(self):
+        self.assertEqual(scoring.parse_findings("```json\n[]\n```"), ([], True))
+        self.assertEqual(scoring.parse_findings("no idea"), ([], False))
+
+    def test_hit_and_noise(self):
+        findings = [{"category": "accessibility", "file": "Row.kt", "line": 21}, {"category": "correctness", "file": "x.kt", "line": 1}]
+        s = scoring.score(EXPECTED, findings)
+        self.assertEqual((s["recall"], s["false_positives"], s["high_found"]), (1.0, 1, 1))
+
+    def test_near_misses(self):
+        s = scoring.score(EXPECTED, [{"category": "accessibility", "file": "Row.kt", "line": 25}])
+        self.assertEqual(s["near_misses"][0]["kind"], "line_off")
+        s = scoring.score(EXPECTED, [{"category": "localization", "file": "Row.kt", "line": 20}])
+        self.assertEqual(s["near_misses"][0]["kind"], "wrong_bucket")
+        self.assertEqual(s["recall"], 0.0)
+
+
+class Prompt(unittest.TestCase):
+    def test_prompt_has_buckets_and_lessons(self):
+        text = prompt.system_prompt(["Check lifecycle."])
+        self.assertIn("lifecycle_concurrency", text)
+        self.assertIn("Check lifecycle.", text)
+        task = load_tasks(packs=["flutter"])[0]
+        self.assertIn("Flutter", prompt.task_prompt(task, load_packs()["flutter"]))
+
+
+class Files(unittest.TestCase):
+    def test_run_card_roundtrip(self):
+        result = {"task_id": "t1", "pack": "compose", "split": "dev", "origin": "seeded",
+                  "expected_buckets": ["accessibility"], "expected_severities": ["high"],
+                  **scoring.score(EXPECTED, [])}
+        card = runcard.build_card({"model": "mockllm/model"}, [result])
+        with tempfile.TemporaryDirectory() as d:
+            runcard.write_card(card, Path(d))
+            self.assertEqual(runcard.load_cards(Path(d))[0]["totals"]["recall"], 0.0)
+        self.assertNotIn("why", json.dumps(card))  # no reviewer text in cards
+
+    def test_lesson_roundtrip_and_reviewer_tips(self):
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            ok = lessonfile.Lesson(id="a", title="A", scope="reviewer", status="accepted", lesson="Check X.", source_splits=["dev"])
+            leak = lessonfile.Lesson(id="b", title="B", scope="reviewer", status="accepted", lesson="Check Y.", source_splits=["test"])
+            lessonfile.save(ok, root)
+            lessonfile.save(leak, root)
+            self.assertEqual(lessonfile.load_all(root, "accepted")[0].lesson, "Check X.")
+            self.assertEqual(lessonfile.reviewer_tips(root), ["Check X."])
+
+
+if __name__ == "__main__":
+    unittest.main()

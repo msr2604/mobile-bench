@@ -1,24 +1,13 @@
-"""Load and validate tasks. Standard library only, so CI needs no installs."""
+"""Load, select and validate tasks. A task lives in its pack's `tasks.jsonl`, one per line."""
 
 from __future__ import annotations
 
 import json
 from pathlib import Path
 
-from review_bench.taxonomy import BUCKETS, TAGS
+from review_bench.core.packs import Pack, select_packs
+from review_bench.core.taxonomy import BUCKETS, TAGS
 
-ROOT = Path(__file__).resolve().parent.parent
-TASKS_DIR = ROOT / "tasks"
-
-FRAMEWORKS = {
-    "compose": {"android"},
-    "android_views": {"android"},
-    "swiftui": {"ios"},
-    "uikit": {"ios"},
-    "flutter": {"android", "ios"},
-    "react_native": {"android", "ios"},
-}
-CATEGORIES = set(BUCKETS)
 SEVERITIES = {"low", "medium", "high"}
 SPLITS = {"dev", "test", "heldout"}
 ORIGINS = {"seeded", "mined"}
@@ -26,20 +15,35 @@ STATUSES = {"draft", "accepted"}
 REQUIRED = ("id", "track", "framework", "platforms", "origin", "split", "source", "input", "expected", "labels")
 
 
-def load_tasks(framework: str | None = None, split: str | None = None) -> list[dict]:
-    files = [TASKS_DIR / f"{framework}.jsonl"] if framework else sorted(TASKS_DIR.glob("*.jsonl"))
+def load_tasks(
+    packs: list[str] | None = None,
+    platform: str | None = None,
+    split: str | None = None,
+    buckets: list[str] | None = None,
+    root: Path | None = None,
+) -> list[dict]:
+    """Tasks from the chosen packs. Private keys `_pack`, `_file`, `_line` are added."""
+    if buckets:
+        unknown = set(buckets) - set(BUCKETS)
+        if unknown:
+            raise ValueError(f"unknown bucket(s) {sorted(unknown)}; available: {list(BUCKETS)}")
     tasks = []
-    for path in files:
-        if not path.exists():
+    for pack in select_packs(packs, platform, root):
+        if not pack.tasks_file.exists():
             continue
-        with path.open(encoding="utf-8") as f:
+        with pack.tasks_file.open(encoding="utf-8") as f:
             for line_no, line in enumerate(f, start=1):
                 if not line.strip():
                     continue
                 task = json.loads(line)
-                task["_file"], task["_line"] = path.name, line_no
-                if split is None or task.get("split") == split:
-                    tasks.append(task)
+                task["_pack"], task["_file"], task["_line"] = pack.id, str(pack.tasks_file), line_no
+                if split and task.get("split") != split:
+                    continue
+                if platform and platform not in task.get("platforms", []):
+                    continue
+                if buckets and not any(d.get("category") in buckets for d in task["expected"]["defects"]):
+                    continue
+                tasks.append(task)
     return tasks
 
 
@@ -65,21 +69,17 @@ def _label_problems(labels: dict) -> list[str]:
     return problems
 
 
-def validate_task(task: dict) -> list[str]:
+def validate_task(task: dict, pack: Pack) -> list[str]:
     problems = [f"missing '{k}'" for k in REQUIRED if k not in task]
     if problems:
         return problems
     if task["track"] != "review":
         problems.append("track must be 'review'")
-    fw = task["framework"]
-    if fw not in FRAMEWORKS:
-        problems.append(f"unknown framework '{fw}'")
-    else:
-        if Path(task["_file"]).stem != fw:
-            problems.append(f"task is in {task['_file']} but framework is '{fw}'")
-        bad = set(task["platforms"]) - FRAMEWORKS[fw]
-        if bad:
-            problems.append(f"platforms {sorted(bad)} not valid for {fw}")
+    if task["framework"] != pack.id:
+        problems.append(f"task is in pack '{pack.id}' but framework is '{task['framework']}'")
+    bad = set(task["platforms"]) - set(pack.platforms)
+    if bad or not task["platforms"]:
+        problems.append(f"platforms {sorted(bad)} not valid for {pack.id}")
     if task["origin"] not in ORIGINS:
         problems.append(f"unknown origin '{task['origin']}'")
     if task["split"] not in SPLITS:
@@ -91,11 +91,13 @@ def validate_task(task: dict) -> list[str]:
         problems.append("mined tasks need source.pr_commit and source.fix_commit")
     problems += _label_problems(task["labels"])
     diff = task["input"].get("diff", "")
+    if not task["input"].get("title") or not diff:
+        problems.append("input.title and input.diff are required")
     defects = task["expected"].get("defects") or []
     if not defects:
         problems.append("expected.defects is empty")
     for d in defects:
-        if d.get("category") not in CATEGORIES:
+        if d.get("category") not in BUCKETS:
             problems.append(f"unknown category '{d.get('category')}'")
         tags = d.get("tags")
         if not isinstance(tags, list) or not 1 <= len(tags) <= 3:
@@ -113,3 +115,19 @@ def validate_task(task: dict) -> list[str]:
         if d.get("file") and f"+++ b/{d['file']}" not in diff:
             problems.append(f"defect file '{d.get('file')}' is not a changed file in the diff")
     return problems
+
+
+def validate_all(root: Path | None = None) -> tuple[list[dict], list[str]]:
+    """Every task in every pack. Returns (tasks, problem lines)."""
+    from review_bench.core.packs import load_packs
+
+    packs = load_packs(root)
+    tasks = load_tasks(root=root)
+    problems, seen = [], set()
+    for t in tasks:
+        found = validate_task(t, packs[t["_pack"]])
+        if t.get("id") in seen:
+            found.append(f"duplicate id '{t.get('id')}'")
+        seen.add(t.get("id"))
+        problems += [f"packs/{t['_pack']}/tasks.jsonl:{t['_line']} [{t.get('id')}] {p}" for p in found]
+    return tasks, problems

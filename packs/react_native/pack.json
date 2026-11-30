@@ -1,0 +1,54 @@
+{
+  "id": "react_native",
+  "name": "React Native",
+  "platforms": [
+    "android",
+    "ios"
+  ],
+  "languages": [
+    "typescript",
+    "javascript"
+  ],
+  "file_globs": [
+    "*.tsx",
+    "*.ts",
+    "*.jsx",
+    "*.js"
+  ],
+  "reviewer_context": "React Native app (TypeScript or JavaScript) shipped on Android and iOS.",
+  "miner_signals": {
+    "accessibility": [
+      "accessibilityLabel=",
+      "accessibilityRole=",
+      "aria-label="
+    ],
+    "localization": [
+      "t('",
+      "t(\"",
+      "<Trans"
+    ],
+    "security_privacy": [
+      "redact(",
+      "sanitize(",
+      "EncryptedStorage"
+    ],
+    "lifecycle_concurrency": [
+      "AppState.addEventListener",
+      "isMounted",
+      "AbortController"
+    ],
+    "performance_resources": [
+      "useMemo(",
+      "useCallback(",
+      "keyExtractor="
+    ],
+    "network_offline_data": [
+      "NetInfo",
+      "timeout:"
+    ],
+    "compatibility": [
+      "Platform.Version",
+      "PermissionsAndroid"
+    ]
+  }
+}

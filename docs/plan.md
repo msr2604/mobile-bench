@@ -17,6 +17,7 @@ An open benchmark that tells mobile teams how well AI reviewers catch real probl
 | Phase | Work | Done when | Rough effort (part-time) |
 | --- | --- | --- | --- |
 | 0 | Scaffold: schema, scorer, miner, seeded samples (this repo) | CI green | Done |
+| 0b | Modules with strict boundaries, packs for all six frameworks, learning loop, next-version planner, adoption tracking | Works end to end on a mock model; tests green | Done |
 | 1 | Mine + seed 20 tasks per framework; labelling protocol tested | 120 accepted tasks | 3–4 weeks |
 | 2 | Reach ~50 per framework; first baselines | 300 tasks; baseline table | 3–4 weeks |
 | 3 | Baselines across tools (Claude Code, Codex, CodeRabbit-style prompt, open-source agent); per-framework and per-bucket results | Results write-up | 2 weeks |

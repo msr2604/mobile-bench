@@ -1,0 +1,39 @@
+{
+  "id": "flutter",
+  "name": "Flutter",
+  "platforms": [
+    "android",
+    "ios"
+  ],
+  "languages": [
+    "dart"
+  ],
+  "file_globs": [
+    "*.dart"
+  ],
+  "reviewer_context": "Flutter app (Dart) shipped on Android and iOS.",
+  "miner_signals": {
+    "accessibility": [
+      "Semantics(",
+      "semanticsLabel:",
+      "tooltip:"
+    ],
+    "localization": [
+      "AppLocalizations.of(",
+      ".l10n."
+    ],
+    "lifecycle_concurrency": [
+      "if (!mounted)",
+      "context.mounted",
+      "dispose()"
+    ],
+    "performance_resources": [
+      "const ",
+      "ListView.builder("
+    ],
+    "network_offline_data": [
+      "Connectivity()",
+      ".timeout("
+    ]
+  }
+}

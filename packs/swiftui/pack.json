@@ -1,0 +1,43 @@
+{
+  "id": "swiftui",
+  "name": "SwiftUI",
+  "platforms": [
+    "ios"
+  ],
+  "languages": [
+    "swift"
+  ],
+  "file_globs": [
+    "*.swift"
+  ],
+  "reviewer_context": "iOS app using SwiftUI (Swift).",
+  "miner_signals": {
+    "accessibility": [
+      ".accessibilityLabel(",
+      ".accessibilityHint(",
+      ".accessibilityElement("
+    ],
+    "localization": [
+      "String(localized:",
+      "LocalizedStringKey"
+    ],
+    "security_privacy": [
+      "privacy: .private",
+      ".redacted(",
+      "kSecAttrAccessible"
+    ],
+    "lifecycle_concurrency": [
+      "@MainActor",
+      "@SceneStorage",
+      ".task {"
+    ],
+    "network_offline_data": [
+      "NWPathMonitor",
+      "timeoutInterval"
+    ],
+    "compatibility": [
+      "if #available(",
+      "@available("
+    ]
+  }
+}

@@ -6,12 +6,12 @@ on:
     branches: [main]
 
 jobs:
-  validate:
+  check:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - run: python scripts/validate_tasks.py
-      - run: python -m py_compile review_bench/*.py scripts/*.py
+      - run: python -m review_bench validate
+      - run: python -m unittest discover -s tests -t . -v
