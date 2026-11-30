@@ -19,6 +19,7 @@ def card_from_log(log) -> dict:
         results.append(
             {
                 "task_id": str(sample.id),
+                "repeat": getattr(sample, "epoch", 1) or 1,
                 "pack": meta.get("pack"),
                 "split": meta.get("split"),
                 "origin": meta.get("origin"),
@@ -46,19 +47,21 @@ def card_from_log(log) -> dict:
         "selection": {k: task_meta.get(k) for k in ("packs", "platform", "split", "buckets")},
         "duration_s": duration,
         "tokens": tokens,
+        "repeats": (log.eval.config.epochs if log.eval.config and log.eval.config.epochs else 1),
     }
     return runcard.build_card(meta, results)
 
 
-def run(model: str, runs_dir: Path | None = None, log_dir: str | None = None, **task_args) -> tuple[dict, Path]:
-    """Run one eval. task_args: packs, platform, split, buckets, lessons."""
+def run(model: str, runs_dir: Path | None = None, log_dir: str | None = None, repeats: int = 3,
+        **task_args) -> tuple[dict, Path]:
+    """Run one eval; every task is attempted `repeats` times. task_args: packs, platform, split, buckets, lessons."""
     from inspect_ai import eval as inspect_eval
 
     from review_bench.runner import claude_code  # noqa: F401  registers the claudecode/ model provider
     from review_bench.runner.inspect_task import review_bench
 
     args = {k: v for k, v in task_args.items() if v is not None}
-    logs = inspect_eval(review_bench(**args), model=model, log_dir=log_dir, display="plain")
+    logs = inspect_eval(review_bench(**args), model=model, log_dir=log_dir, display="plain", epochs=repeats)
     log = logs[0]
     if log.status != "success":
         raise RuntimeError(f"eval did not finish: {log.status} {log.error.message if log.error else ''}")

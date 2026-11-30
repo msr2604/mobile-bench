@@ -78,13 +78,18 @@ def cmd_run(args) -> int:
 
     args.event = {"packs": _list(args.packs) or [], "model_provider": args.model.split("/")[0]}
     card, path = run(args.model, packs=args.packs, platform=args.platform, split=args.split,
-                     buckets=args.buckets, lessons=args.lessons or None)
+                     buckets=args.buckets, lessons=args.lessons or None, repeats=args.repeats)
     args.event = {"packs": list(card.get("per_pack", {})), "model_provider": args.model.split("/")[0],
                   "tasks": card["totals"]["tasks"]}
     t = card["totals"]
     print(f"\nRun card: {path}")
     print(f"recall {t['recall']:.0%}  high-severity recall {t['high_severity_recall']:.0%}  bucket agreement {t['bucket_agreement']:.0%}  "
-          f"false positives/task {t['false_positives_per_task']}  parse failures {t['parse_failures']}  ({t['tasks']} tasks)")
+          f"false positives/task {t['false_positives_per_task']}  parse failures {t['parse_failures']}  "
+          f"({t['tasks']} tasks x {card['repeats']} repeats)")
+    st = card["stability"]
+    if card["repeats"] > 1:
+        print(f"recall per repeat {', '.join(f'{x:.0%}' for x in st['recall_by_repeat'])}; "
+              f"unstable tasks: {', '.join(st['unstable_tasks']) or 'none'}")
     if not args.no_learn:
         cmd_learn(args)
     return 0
@@ -185,6 +190,7 @@ def build_parser() -> argparse.ArgumentParser:
     r.add_argument("--platform", choices=["android", "ios"])
     r.add_argument("--split", default="dev", choices=["dev", "test", "heldout"])
     r.add_argument("--buckets", help="comma list of buckets")
+    r.add_argument("--repeats", type=int, default=3, help="attempts per task, averaged (default 3)")
     r.add_argument("--lessons", action="store_true", help="'learned' variant: add accepted reviewer lessons")
     r.add_argument("--no-learn", action="store_true", help="skip the lessons update after the run")
     r.set_defaults(fn=cmd_run)

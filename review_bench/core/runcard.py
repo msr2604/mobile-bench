@@ -31,7 +31,8 @@ def _group(results: list[dict], key) -> dict:
         total = sum(len(r["expected_buckets"]) for r in rs)
         found = sum(len(r["found"]) for r in rs)
         out[k] = {
-            "tasks": len(rs),
+            "tasks": len({r["task_id"] for r in rs}),
+            "attempts": len(rs),
             "defects": total,
             "recall": _rate(found, total),
             "false_positives_per_task": _rate(sum(r["false_positives"] for r in rs), len(rs)),
@@ -48,6 +49,28 @@ def per_bucket(results: list[dict]) -> dict:
             total[b] += 1
             found[b] += 1 if i in r["found"] else 0
     return {b: {"defects": total[b], "recall": _rate(found[b], total[b])} for b in sorted(total)}
+
+
+def repeat_stats(results: list[dict]) -> dict:
+    """How stable a reviewer is when it sees the same task again.
+
+    recall_by_repeat: pooled recall of each repeat (1st attempt of every task, 2nd, ...).
+    unstable_tasks: tasks where some attempts found a defect that other attempts missed.
+    """
+    by_repeat: dict[int, list[dict]] = defaultdict(list)
+    by_task: dict[str, list[dict]] = defaultdict(list)
+    for r in results:
+        by_repeat[r.get("repeat", 1)].append(r)
+        by_task[r["task_id"]].append(r)
+    recall_by_repeat = []
+    for _, rs in sorted(by_repeat.items()):
+        total = sum(len(r["expected_buckets"]) for r in rs)
+        recall_by_repeat.append(_rate(sum(len(r["found"]) for r in rs), total))
+    unstable = sorted(t for t, rs in by_task.items() if len({tuple(sorted(r["found"])) for r in rs}) > 1)
+    task_found_rate = {
+        t: _rate(sum(len(r["found"]) for r in rs), sum(len(r["expected_buckets"]) for r in rs)) for t, rs in sorted(by_task.items())
+    }
+    return {"recall_by_repeat": recall_by_repeat, "unstable_tasks": unstable, "task_found_rate": task_found_rate}
 
 
 def build_card(meta: dict, results: list[dict]) -> dict:
@@ -69,10 +92,12 @@ def build_card(meta: dict, results: list[dict]) -> dict:
         "variant": meta.get("variant", "base"),
         "eval_id": meta.get("eval_id"),
         "selection": meta.get("selection", {}),
+        "repeats": meta.get("repeats", 1),
         "duration_s": meta.get("duration_s"),
         "tokens": meta.get("tokens"),
         "totals": {
-            "tasks": len(results),
+            "tasks": len({r["task_id"] for r in results}),
+            "attempts": len(results),
             "defects": defects,
             "recall": _rate(sum(len(r["found"]) for r in results), defects),
             "high_severity_recall": _rate(sum(r["high_found"] for r in results), high_total),
@@ -84,6 +109,7 @@ def build_card(meta: dict, results: list[dict]) -> dict:
         "per_pack": _group(results, lambda r: [r["pack"]]),
         "per_split": _group(results, lambda r: [r["split"]]),
         "per_bucket": per_bucket(results),
+        "stability": repeat_stats(results),
         "results": results,
     }
 

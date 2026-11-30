@@ -67,7 +67,7 @@ def quality(cards: list[dict]) -> dict:
             bucket_total[b] += v["defects"]
             bucket_found[b] += v["recall"] * v["defects"]
     parse = sum(c["totals"]["parse_failures"] for c in latest.values())
-    attempts = sum(c["totals"]["tasks"] for c in latest.values())
+    attempts = sum(c["totals"].get("attempts", c["totals"]["tasks"]) for c in latest.values())
     return {
         "latest_per_model": {m: c["totals"] for m, c in latest.items()},
         "bucket_recall": {b: round(bucket_found[b] / bucket_total[b], 3) for b in bucket_total if bucket_total[b]},

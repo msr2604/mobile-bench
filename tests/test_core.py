@@ -96,6 +96,17 @@ class Files(unittest.TestCase):
             self.assertEqual(runcard.load_cards(Path(d))[0]["totals"]["recall"], 0.0)
         self.assertNotIn("why", json.dumps(card))  # no reviewer text in cards
 
+    def test_repeats_show_unstable_tasks(self):
+        def attempt(repeat, findings):
+            return {"task_id": "t1", "repeat": repeat, "pack": "compose", "split": "test", "origin": "mined",
+                    "expected_buckets": ["accessibility"], "expected_severities": ["high"], **scoring.score(EXPECTED, findings)}
+        hit = [{"category": "accessibility", "file": "Row.kt", "line": 20}]
+        card = runcard.build_card({"model": "m", "repeats": 3}, [attempt(1, hit), attempt(2, []), attempt(3, hit)])
+        self.assertEqual((card["totals"]["tasks"], card["totals"]["attempts"]), (1, 3))
+        self.assertAlmostEqual(card["totals"]["recall"], 0.6667, places=3)
+        self.assertEqual(card["stability"]["recall_by_repeat"], [1.0, 0.0, 1.0])
+        self.assertEqual(card["stability"]["unstable_tasks"], ["t1"])
+
     def test_lesson_roundtrip_and_reviewer_tips(self):
         with tempfile.TemporaryDirectory() as d:
             root = Path(d)
