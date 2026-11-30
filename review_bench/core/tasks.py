@@ -112,6 +112,9 @@ def validate_task(task: dict, pack: Pack) -> list[str]:
             problems.append(f"unknown severity '{d.get('severity')}'")
         if not isinstance(d.get("line"), int) or d["line"] < 1:
             problems.append("defect line must be a positive integer")
+        alt = d.get("alt_lines", [])
+        if not isinstance(alt, list) or not all(isinstance(n, int) and n > 0 for n in alt):
+            problems.append("alt_lines must be a list of positive integers")
         if d.get("file") and f"+++ b/{d['file']}" not in diff:
             problems.append(f"defect file '{d.get('file')}' is not a changed file in the diff")
     for a in task["expected"].get("also_valid") or []:

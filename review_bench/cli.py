@@ -148,6 +148,22 @@ def cmd_mine(args) -> int:
     return 0
 
 
+def cmd_build_task(args) -> int:
+    from review_bench.core.packs import load_packs
+    from review_bench.mine.build import append, build
+
+    spec = json.loads(Path(args.spec).read_text(encoding="utf-8"))
+    task, report = build(spec)
+    print("\n".join(report))
+    if args.check:
+        print("Checked only; nothing written.")
+        return 0
+    out = Path(args.out) if args.out else load_packs()[task["framework"]].tasks_file
+    append(task, out)
+    print(f"Added to {out}")
+    return 0
+
+
 def cmd_maintainer(args) -> int:
     if args.action == "collect":
         from review_bench.maintainer.collect import collect
@@ -223,6 +239,12 @@ def build_parser() -> argparse.ArgumentParser:
     m.add_argument("--since", default="2025-01-01")
     m.add_argument("--buckets")
     m.set_defaults(fn=cmd_mine)
+
+    bt = sub.add_parser("build-task", help="build a mined task from a commit spec and show the labelled lines")
+    bt.add_argument("spec", help="JSON spec; see review_bench/mine/build.py")
+    bt.add_argument("--out", help="write here instead of the pack's tasks.jsonl")
+    bt.add_argument("--check", action="store_true", help="validate and show lines without writing")
+    bt.set_defaults(fn=cmd_build_task)
 
     mt = sub.add_parser("maintainer", help="adoption snapshots and impact report (project owner)")
     mt.add_argument("action", choices=["collect", "report"])

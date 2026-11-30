@@ -7,7 +7,7 @@ seen: 6
 first_seen: "2026-11-30"
 last_seen: "2026-11-30"
 source_splits: ["test"]
-evidence: ["20261130T214352Z-claudecode_sonnet-base:views-wikipedia-dim-cache-key", "20261130T214425Z-claudecode_opus-base:views-wikipedia-dim-cache-key"]
+evidence: ["20261130T220459Z-claudecode_sonnet-base:views-wikipedia-dim-cache-key", "20261130T220530Z-claudecode_opus-base:views-wikipedia-dim-cache-key"]
 ---
 
 ## Lesson

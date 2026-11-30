@@ -210,6 +210,14 @@
                   "medium",
                   "high"
                 ]
+              },
+              "alt_lines": {
+                "type": "array",
+                "items": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "description": "Other lines of the same multi-line construct that also count as a hit (e.g. the opening line of a block whose closing line the fix changes)."
               }
             }
           }
