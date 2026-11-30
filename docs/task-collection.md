@@ -20,10 +20,16 @@ Use commits after the training cutoff of the models being tested where possible 
 
 ## Labelling protocol
 
-1. **Labeller** writes the task: bucket (`category`), 1–3 tags from that bucket ([taxonomy](taxonomy.md)), file, line (in the new file), severity.
-2. **Reviewer** (a second person) checks it without seeing the labeller's notes, then compares. Disagreements go to a third person.
-3. A task is accepted only when both agree on bucket and file, and lines are within 2.
-4. Track time per task. Expect 15–30 minutes.
+One person labels every task. Trust comes from evidence, not from a second rater: the answer key is what the code history proves, and each label is checked twice more before it counts.
+
+1. **Answer key from evidence.** Mined: the defect is what the later fix commit changed. Seeded: the defect is the planted change. Label only what that evidence shows; never add a defect from opinion. Write the evidence in `labels.evidence` (for example "fix_commit abc123 adds contentDescription at line 76").
+2. **Label.** Bucket (`category`), 1–3 tags from that bucket ([taxonomy](taxonomy.md)), file, line (in the new file), severity. Status `draft`.
+3. **AI check.** Give a model the diff, the fix (or seeding note) and the label, and ask whether the label matches the evidence. Use a model family not under test on that split where possible. Record `labels.ai_check` (model, verdict, date). On `disagree`, re-read the evidence and fix the label or write why the model is wrong in `labels.notes`.
+4. **Cool-off re-check.** At least 7 days later, label the task again from the diff and fix only, without looking at the first label. Record `labels.recheck` (date, match). It matches when bucket and file agree and lines are within 2. If not, resolve it, note why, and re-check again later.
+5. **Accept.** Set status `accepted` only when the AI check agrees (or the disagreement is explained) and the re-check matches. The validator enforces this.
+6. **Report it honestly.** Publish the self-agreement rate from step 4, the AI-check agreement rate, and how many labels changed. After release, take corrections through GitHub issues and keep an errata log.
+
+Track time per task. Expect 15–30 minutes, plus ~5 minutes for the re-check.
 
 ## Severity
 

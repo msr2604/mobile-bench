@@ -9,7 +9,7 @@ An open benchmark that tells mobile teams how well AI reviewers catch real probl
 - 6 frameworks: Compose, Android Views, SwiftUI, UIKit, Flutter, React Native.
 - 8 scored buckets with ~55 tags underneath ([taxonomy](taxonomy.md)): correctness, lifecycle and concurrency, performance and resources, network/offline/data, compatibility, security and privacy, accessibility, localization.
 - Leaderboard reports per bucket and per framework separately (not every combination: ~6 tasks per cell at 300 tasks). Grow toward ~400 if cells are too thin.
-- ~50 tasks per framework (~300), ~60% mined, ~40% seeded, every task double-labelled.
+- ~50 tasks per framework (~300), ~60% mined, ~40% seeded, every answer backed by a fix commit or planted change, then an AI check and a blind self re-check after 7+ days.
 - Text-only: the reviewer reads the diff. No build or device needed, so anyone can run it cheaply.
 
 ## Phases
@@ -36,7 +36,7 @@ Total to public v1: about 10–14 weeks part-time.
 
 | Risk | Mitigation |
 | --- | --- |
-| Labels are subjective | Two labellers + tie-breaker; publish agreement rate |
+| Labels are subjective | Answer key from fix commits / planted changes only; AI check; blind self re-check after 7+ days; publish both agreement rates; public errata after release |
 | Mined tasks are rare for some buckets (security_privacy, network_offline_data, compatibility) | Seed those buckets |
 | Models have seen the code in training | Prefer recent commits; private held-out split |
 | Licences (AGPL, MPL) | Keep excerpts small, keep licence + attribution per task, get a licensing check before release |

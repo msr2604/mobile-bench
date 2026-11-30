@@ -40,7 +40,7 @@ Not scored: style, naming and architecture opinions. Comments like these count a
 | `flutter` | ✓ | ✓ | 2 |
 | `react_native` | ✓ | ✓ | 2 |
 
-Version 1 target: **~50 tasks per framework (about 300)**, a mix of mined (real history) and seeded (planted) defects, each labelled by two people.
+Version 1 target: **~50 tasks per framework (about 300)**, a mix of mined (real history) and seeded (planted) defects. Each answer comes from the real fix commit or the planted change, checked by an AI pass and a blind re-check a week later ([labelling protocol](docs/task-collection.md#labelling-protocol)).
 
 ## Layout
 

@@ -225,8 +225,55 @@
         "labelled_by": {
           "type": "string"
         },
-        "reviewed_by": {
-          "type": "string"
+        "status": {
+          "enum": [
+            "draft",
+            "accepted"
+          ],
+          "description": "Missing means draft"
+        },
+        "evidence": {
+          "type": "string",
+          "description": "What proves the defect: fix commit lines or the planted change"
+        },
+        "ai_check": {
+          "type": "object",
+          "required": [
+            "model",
+            "verdict",
+            "date"
+          ],
+          "properties": {
+            "model": {
+              "type": "string"
+            },
+            "verdict": {
+              "enum": [
+                "agree",
+                "disagree"
+              ]
+            },
+            "date": {
+              "type": "string",
+              "format": "date"
+            }
+          }
+        },
+        "recheck": {
+          "type": "object",
+          "required": [
+            "date",
+            "match"
+          ],
+          "properties": {
+            "date": {
+              "type": "string",
+              "format": "date"
+            },
+            "match": {
+              "type": "boolean"
+            }
+          }
         },
         "notes": {
           "type": "string"

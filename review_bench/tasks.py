@@ -22,6 +22,7 @@ CATEGORIES = set(BUCKETS)
 SEVERITIES = {"low", "medium", "high"}
 SPLITS = {"dev", "test", "heldout"}
 ORIGINS = {"seeded", "mined"}
+STATUSES = {"draft", "accepted"}
 REQUIRED = ("id", "track", "framework", "platforms", "origin", "split", "source", "input", "expected", "labels")
 
 
@@ -40,6 +41,28 @@ def load_tasks(framework: str | None = None, split: str | None = None) -> list[d
                 if split is None or task.get("split") == split:
                     tasks.append(task)
     return tasks
+
+
+def _label_problems(labels: dict) -> list[str]:
+    problems = []
+    if not labels.get("labelled_by"):
+        problems.append("labels.labelled_by is empty")
+    status = labels.get("status", "draft")
+    if status not in STATUSES:
+        problems.append(f"unknown labels.status '{status}'")
+    if status != "accepted":
+        return problems
+    if not labels.get("evidence"):
+        problems.append("accepted task needs labels.evidence")
+    ai = labels.get("ai_check") or {}
+    if ai.get("verdict") not in {"agree", "disagree"} or not ai.get("model") or not ai.get("date"):
+        problems.append("accepted task needs labels.ai_check with model, verdict, date")
+    elif ai["verdict"] == "disagree" and not labels.get("notes"):
+        problems.append("ai_check disagreed: explain in labels.notes")
+    recheck = labels.get("recheck") or {}
+    if recheck.get("match") is not True or not recheck.get("date"):
+        problems.append("accepted task needs a matching labels.recheck")
+    return problems
 
 
 def validate_task(task: dict) -> list[str]:
@@ -66,8 +89,7 @@ def validate_task(task: dict) -> list[str]:
         problems.append("source.repo and source.license are required")
     if task["origin"] == "mined" and not (src.get("pr_commit") and src.get("fix_commit")):
         problems.append("mined tasks need source.pr_commit and source.fix_commit")
-    if not task["labels"].get("labelled_by"):
-        problems.append("labels.labelled_by is empty")
+    problems += _label_problems(task["labels"])
     diff = task["input"].get("diff", "")
     defects = task["expected"].get("defects") or []
     if not defects:

@@ -29,9 +29,11 @@ def main() -> int:
     by_fw = Counter(t.get("framework") for t in tasks)
     by_cat = Counter(d["category"] for t in tasks for d in t.get("expected", {}).get("defects", []))
     by_split = Counter(t.get("split") for t in tasks)
+    by_status = Counter(t.get("labels", {}).get("status", "draft") for t in tasks)
     print("\nTasks per framework:", {fw: by_fw.get(fw, 0) for fw in FRAMEWORKS})
     print("Defects per category:", dict(by_cat))
     print("Tasks per split:", dict(by_split))
+    print("Label status:", dict(by_status))
     if failures:
         print(f"\n{failures} problem(s) found")
         return 1
