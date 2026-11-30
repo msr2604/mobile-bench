@@ -52,15 +52,20 @@ class Scoring(unittest.TestCase):
     def test_near_misses(self):
         s = scoring.score(EXPECTED, [{"category": "accessibility", "file": "Row.kt", "line": 25}])
         self.assertEqual(s["near_misses"][0]["kind"], "line_off")
+
+    def test_hit_ignores_bucket_but_reports_agreement(self):
         s = scoring.score(EXPECTED, [{"category": "localization", "file": "Row.kt", "line": 20}])
-        self.assertEqual(s["near_misses"][0]["kind"], "wrong_bucket")
-        self.assertEqual(s["recall"], 0.0)
+        self.assertEqual((s["recall"], s["bucket_agreed"]), (1.0, []))
+        self.assertEqual(s["bucket_mismatches"][0]["given_bucket"], "localization")
+        s = scoring.score(EXPECTED, [{"category": "localization", "file": "Row.kt", "line": 20},
+                                     {"category": "accessibility", "file": "Row.kt", "line": 21}])
+        self.assertEqual((s["bucket_agreed"], s["bucket_mismatches"], s["false_positives"]), ([0], [], 0))
 
 
     def test_also_valid_is_not_noise(self):
         also = [{"file": "app/src/Row.kt", "line": 30, "note": "no error state"}]
         findings = [{"category": "correctness", "file": "Row.kt", "line": 31}, {"category": "correctness", "file": "Row.kt", "line": 60}]
-        s = scoring.score(EXPECTED, findings, also_valid=also)
+        s = scoring.score(EXPECTED, findings, also_valid=also)  # line 20 is the key; 31 is also valid; 60 is noise
         self.assertEqual((s["recall"], s["also_valid_found"], s["false_positives"]), (0.0, 1, 1))
 
 
@@ -71,6 +76,13 @@ class Prompt(unittest.TestCase):
         self.assertIn("Check lifecycle.", text)
         task = load_tasks(packs=["flutter"])[0]
         self.assertIn("Flutter", prompt.task_prompt(task, load_packs()["flutter"]))
+
+
+    def test_diff_gets_new_file_line_numbers(self):
+        diff = "diff --git a/x b/x\n--- a/x\n+++ b/x\n@@ -5,2 +7,3 @@\n ctx\n-old\n+new\n+more"
+        lines = prompt.number_diff(diff).splitlines()
+        self.assertEqual([ln.split()[0] for ln in lines[4:] if ln.split()[0].isdigit()], ["7", "8", "9"])
+        self.assertTrue(lines[5].strip().startswith("-old"))
 
 
 class Files(unittest.TestCase):

@@ -1,4 +1,4 @@
-"""Defect taxonomy: 8 buckets (scored, shown on the leaderboard) and tags (for analysis).
+"""Defect taxonomy: 8 buckets (recall per bucket and bucket agreement are reported) and tags (for analysis).
 
 Each defect has one bucket (`category`) and 1-3 tags from that bucket.
 Tags point to an outside standard where one exists, so the taxonomy is not just our opinion.

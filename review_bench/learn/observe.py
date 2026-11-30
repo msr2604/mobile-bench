@@ -42,8 +42,8 @@ def observe(cards: list[dict]) -> list[Observation]:
         for n in r.get("near_misses") or []:
             if n["kind"] == "line_off":
                 line_off[n["expected_bucket"]].append((c, r, n))
-            elif n["kind"] == "wrong_bucket":
-                wrong[(n["expected_bucket"], str(n["given_bucket"]))].append((c, r, n))
+        for n in r.get("bucket_mismatches") or []:  # found at the right line, filed under another bucket
+            wrong[(n["expected_bucket"], str(n["given_bucket"]))].append((c, r, n))
     for bucket, hits in line_off.items():
         if len(hits) >= MIN_REPEAT:
             deltas = [n["delta"] for _, _, n in hits]
@@ -67,11 +67,7 @@ def observe(cards: list[dict]) -> list[Observation]:
     hard = []
     for task_id, runs in by_task.items():
         models = {c.get("model") for c, _ in runs}
-        missed_everywhere = all(
-            not r.get("found") and r.get("parsed_ok")
-            and not any(n["kind"] == "wrong_bucket" for n in r.get("near_misses") or [])  # found, just filed elsewhere
-            for _, r in runs
-        )
+        missed_everywhere = all(not r.get("found") and r.get("parsed_ok") for _, r in runs)
         if len(models) >= 2 and missed_everywhere:
             hard.append((task_id, runs))
     if len(hard) >= 1:

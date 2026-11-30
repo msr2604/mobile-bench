@@ -83,7 +83,7 @@ def cmd_run(args) -> int:
                   "tasks": card["totals"]["tasks"]}
     t = card["totals"]
     print(f"\nRun card: {path}")
-    print(f"recall {t['recall']:.0%}  high-severity recall {t['high_severity_recall']:.0%}  "
+    print(f"recall {t['recall']:.0%}  high-severity recall {t['high_severity_recall']:.0%}  bucket agreement {t['bucket_agreement']:.0%}  "
           f"false positives/task {t['false_positives_per_task']}  parse failures {t['parse_failures']}  ({t['tasks']} tasks)")
     if not args.no_learn:
         cmd_learn(args)

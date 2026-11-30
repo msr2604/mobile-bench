@@ -16,8 +16,8 @@ Found by `learn/observe.py` across all run cards. Deterministic: the same cards 
 | Pattern | Scope | Meaning |
 | --- | --- | --- |
 | Replies that cannot be parsed | tooling | A formatting slip is being counted as a miss |
-| Right bucket, line just outside tolerance | scoring | Labels or tolerance may be too strict for this bucket |
-| Right file and line, other bucket | authoring | The boundary between two buckets is unclear |
+| Line just outside tolerance | scoring | Labels or tolerance may be too strict for this bucket |
+| Found at the right line, filed under another bucket | authoring | The boundary between two buckets is unclear (lowers bucket agreement, not recall) |
 | Defect missed by every model | authoring | The task may be unfair, or is genuinely hard |
 | Many findings outside the key in one bucket (dev) | reviewer | Reviewer noise, or real defects missing from the key |
 | Low recall in one bucket (dev) | reviewer | Reviewers skip this kind of problem |

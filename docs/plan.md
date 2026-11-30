@@ -7,7 +7,7 @@ An open benchmark that tells mobile teams how well AI reviewers catch real probl
 ## v1 scope
 
 - 6 frameworks: Compose, Android Views, SwiftUI, UIKit, Flutter, React Native.
-- 8 scored buckets with ~55 tags underneath ([taxonomy](taxonomy.md)): correctness, lifecycle and concurrency, performance and resources, network/offline/data, compatibility, security and privacy, accessibility, localization.
+- 8 buckets with ~55 tags underneath ([taxonomy](taxonomy.md)): correctness, lifecycle and concurrency, performance and resources, network/offline/data, compatibility, security and privacy, accessibility, localization.
 - Leaderboard reports per bucket and per framework separately (not every combination: ~6 tasks per cell at 300 tasks). Grow toward ~400 if cells are too thin.
 - ~50 tasks per framework (~300), ~60% mined, ~40% seeded, every answer backed by a fix commit or planted change, then an AI check and a blind self re-check after 7+ days.
 - Text-only: the reviewer reads the diff. No build or device needed, so anyone can run it cheaply.
@@ -28,7 +28,8 @@ Total to public v1: about 10–14 weeks part-time.
 
 ## Metrics
 
-- **Recall** (main score): share of labelled defects found at the right bucket, file and line (±2).
+- **Recall** (main score): share of labelled defects found at the right file and line (±2), whatever bucket the reviewer gives. Changed on 30 Nov 2026 after the first real runs: Sonnet and Opus found every mined bug at the right line but filed two under other reasonable buckets (a leak as memory rather than lifecycle).
+- **Bucket agreement**: share of found defects where the reviewer's bucket matches the key.
 - **High-severity recall**: same, high-severity only.
 - **False positives per PR**: noise. Reported next to recall, never hidden.
 - Reported per framework, per bucket and per origin (mined vs seeded); tags used in the paper to explain misses.

@@ -14,7 +14,7 @@ Existing mobile benchmarks test either agents that **use** a phone (Mobile-Bench
 
 ## What a reviewer is tested on
 
-Each defect has one **bucket** (scored, shown on the leaderboard) and 1–3 **tags** (for analysis). Tags point to outside standards where one exists: Android vitals, OWASP MASVS, WCAG 2.2. Full list: [docs/taxonomy.md](docs/taxonomy.md).
+Each defect has one **bucket** and 1–3 **tags**. A defect counts as found when a finding hits its file and line, whatever bucket the reviewer gave it; recall per bucket and **bucket agreement** (how often the reviewer's bucket matches the key) are reported separately. Tags point to outside standards where one exists: Android vitals, OWASP MASVS, WCAG 2.2. Full list: [docs/taxonomy.md](docs/taxonomy.md).
 
 | Bucket | Example problem |
 | --- | --- |

@@ -36,33 +36,36 @@ def _same_file(finding: dict, expected: dict) -> bool:
 
 
 def is_hit(finding: dict, expected: dict, tolerance: int = LINE_TOLERANCE) -> bool:
+    """Found = right file and line. The bucket does not decide a hit: reasonable reviewers file the
+    same bug differently (a leak as lifecycle or as memory). Bucket agreement is reported on its own."""
     line = _line(finding)
-    return (
-        line is not None
-        and finding.get("category") == expected["category"]
-        and _same_file(finding, expected)
-        and abs(line - expected["line"]) <= tolerance
-    )
+    return line is not None and _same_file(finding, expected) and abs(line - expected["line"]) <= tolerance
 
 
 def is_also_valid(finding: dict, item: dict, tolerance: int = LINE_TOLERANCE) -> bool:
-    """A real problem the key accepts but does not require. Any bucket counts: only file and line must match."""
-    line = _line(finding)
-    return line is not None and _same_file(finding, item) and abs(line - item["line"]) <= tolerance
+    """A real problem the key accepts but does not require."""
+    return is_hit(finding, item, tolerance)
 
 
 def score(expected: list[dict], findings: list[dict], parsed_ok: bool = True, tolerance: int = LINE_TOLERANCE,
           also_valid: list[dict] | None = None) -> dict:
-    """Recall, noise and near misses for one task.
+    """Recall, bucket agreement, noise and near misses for one task.
 
     also_valid: real problems that are not the point of the task. A finding that matches
     one is neither a hit nor noise, so careful reviewers are not punished for extra catches.
 
-    near_misses explain *why* a defect was missed, for the learning loop:
-    - wrong_bucket: right file and line, different bucket
-    - line_off: right file and bucket, line just outside tolerance
+    bucket_mismatches: defects found at the right line but filed under another bucket (feeds
+    the learning loop's bucket-boundary lessons).
+    near_misses: defects missed with a finding just outside the line tolerance (kind line_off).
     """
     found = [i for i, e in enumerate(expected) if any(is_hit(f, e, tolerance) for f in findings)]
+    agree, mismatches = [], []
+    for i in found:
+        cats = [f.get("category") for f in findings if is_hit(f, expected[i], tolerance)]
+        if expected[i]["category"] in cats:
+            agree.append(i)
+        else:
+            mismatches.append({"expected": i, "expected_bucket": expected[i]["category"], "given_bucket": str(cats[0])})
     unmatched = [f for f in findings if not any(is_hit(f, e, tolerance) for e in expected)]
     extra = [f for f in unmatched if any(is_also_valid(f, a, tolerance) for a in also_valid or [])]
     noise = [f for f in unmatched if f not in extra]
@@ -72,18 +75,15 @@ def score(expected: list[dict], findings: list[dict], parsed_ok: bool = True, to
             continue
         for f in findings:
             line = _line(f)
-            if line is None or not _same_file(f, e):
-                continue
-            delta = line - e["line"]
-            if abs(delta) <= tolerance and f.get("category") != e["category"]:
-                near.append({"expected": i, "kind": "wrong_bucket", "expected_bucket": e["category"], "given_bucket": f.get("category")})
-            elif tolerance < abs(delta) <= NEAR_LINE and f.get("category") == e["category"]:
-                near.append({"expected": i, "kind": "line_off", "delta": delta, "expected_bucket": e["category"]})
+            if line is not None and _same_file(f, e) and tolerance < abs(line - e["line"]) <= NEAR_LINE:
+                near.append({"expected": i, "kind": "line_off", "delta": line - e["line"], "expected_bucket": e["category"]})
     high = [i for i, e in enumerate(expected) if e.get("severity") == "high"]
     return {
         "recall": len(found) / len(expected) if expected else 0.0,
         "found": found,
         "missed": [i for i in range(len(expected)) if i not in found],
+        "bucket_agreed": agree,
+        "bucket_mismatches": mismatches,
         "high_total": len(high),
         "high_found": sum(1 for i in high if i in found),
         "false_positives": len(noise),

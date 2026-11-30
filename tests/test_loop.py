@@ -31,6 +31,7 @@ def cards():
             result("t-a11y", [A11Y], [{"category": "accessibility", "file": "Row.kt", "line": 26}]),  # line_off
             result("t-life", [LIFE], [{"category": "correctness", "file": "Screen.kt", "line": 10}]),  # wrong_bucket
             result("t-life2", [LIFE], []),
+            result("t-life4", [LIFE], [{"category": "lifecycle_concurrency", "file": "Other.kt", "line": 3}]),
             result("t-life3", [LIFE], [], parsed=False),
         ]
         out.append(runcard.build_card({"model": model}, rs))
@@ -45,7 +46,7 @@ class Loop(unittest.TestCase):
     def test_lessons_are_generic_and_idempotent(self):
         with tempfile.TemporaryDirectory() as d:
             root = Path(d)
-            ids = {"t-a11y", "t-life", "t-life2", "t-life3"}
+            ids = {"t-a11y", "t-life", "t-life2", "t-life3", "t-life4"}
             first = lessons.update_store(observe(cards()), ids, root)
             self.assertTrue(first["new"])
             self.assertEqual(first["skipped"], [])

@@ -61,7 +61,17 @@ def high_severity_recall() -> Metric:
     return compute
 
 
-@scorer(metrics=[mean(), false_positives(), high_severity_recall()])
+@metric
+def bucket_agreement() -> Metric:
+    def compute(scores: list[SampleScore]) -> float:
+        agreed = sum(len((s.score.metadata or {}).get("bucket_agreed", [])) for s in scores)
+        found = sum(len((s.score.metadata or {}).get("found", [])) for s in scores)
+        return agreed / found if found else 0.0
+
+    return compute
+
+
+@scorer(metrics=[mean(), false_positives(), high_severity_recall(), bucket_agreement()])
 def review_scorer():
     async def run(state: TaskState, target: Target) -> Score:
         key = json.loads(target.text)

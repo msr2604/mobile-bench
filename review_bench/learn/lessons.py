@@ -64,7 +64,7 @@ def draft(o: Observation) -> Lesson:
         title = f"Boundary between {a} and {g} is unclear"
         text = (f"Reviewers put defects that the answer key files under {a} into {g}. "
                 f"Make the bucket definitions say which bucket owns this kind of defect, and pick tags that make the choice obvious.")
-        why = f"Seen {o.count} times at the right file and line but in the other bucket, so a real catch scored as a miss."
+        why = f"Seen {o.count} times: the reviewer found the defect at the right line but filed it under the other bucket, which lowers bucket agreement."
         how = "Taxonomy docs and labelling: add a one-line rule for this boundary; re-check tasks on the boundary."
     elif o.kind == "always_missed":
         title = "Some defects are missed by every reviewer"
