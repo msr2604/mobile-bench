@@ -14,15 +14,20 @@ Existing mobile benchmarks test either agents that **use** a phone (Mobile-Bench
 
 ## What a reviewer is tested on
 
-| Category | Example problem |
+Each defect has one **bucket** (scored, shown on the leaderboard) and 1–3 **tags** (for analysis). Tags point to outside standards where one exists: Android vitals, OWASP MASVS, WCAG 2.2. Full list: [docs/taxonomy.md](docs/taxonomy.md).
+
+| Bucket | Example problem |
 | --- | --- |
-| `accessibility` | Icon button with no label; text that clips at large font sizes |
-| `privacy` | Health or personal data in logs, analytics or unencrypted storage |
-| `security` | Secrets in code, insecure network config, weak auth handling |
-| `localization` | Hard-coded user-facing strings, broken plurals, RTL issues |
-| `analytics` | A spec'd analytics event removed or renamed |
-| `performance_size` | Huge assets, work on the main thread, needless recomposition / re-render |
-| `correctness` | Logic bugs: off-by-one, wrong state handling, race conditions |
+| `correctness` | Off-by-one, wrong state update, a spec'd analytics event dropped |
+| `lifecycle_concurrency` | State lost on rotation or process death, disk or network work on the main thread, races |
+| `performance_resources` | Needless recomposition / re-render, slow startup, memory leaks, wake locks, huge assets |
+| `network_offline_data` | No handling for a lost connection, no timeout, missing database migration, data loss |
+| `compatibility` | API used below its minimum OS version, broken on tablets or in dark mode, denied permission not handled |
+| `security_privacy` | Secrets in code, insecure storage, health or personal data in logs or analytics |
+| `accessibility` | Icon button with no label, tiny touch target, text that clips at large font sizes |
+| `localization` | Hard-coded user-facing strings, broken plurals, right-to-left layout issues |
+
+Not scored: style, naming and architecture opinions. Comments like these count as noise.
 
 ## Coverage
 

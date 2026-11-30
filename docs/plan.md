@@ -7,7 +7,8 @@ An open benchmark that tells mobile teams how well AI reviewers catch real probl
 ## v1 scope
 
 - 6 frameworks: Compose, Android Views, SwiftUI, UIKit, Flutter, React Native.
-- 7 categories: accessibility, privacy, security, localization, analytics, performance and size, correctness.
+- 8 scored buckets with ~55 tags underneath ([taxonomy](taxonomy.md)): correctness, lifecycle and concurrency, performance and resources, network/offline/data, compatibility, security and privacy, accessibility, localization.
+- Leaderboard reports per bucket and per framework separately (not every combination: ~6 tasks per cell at 300 tasks). Grow toward ~400 if cells are too thin.
 - ~50 tasks per framework (~300), ~60% mined, ~40% seeded, every task double-labelled.
 - Text-only: the reviewer reads the diff. No build or device needed, so anyone can run it cheaply.
 
@@ -18,7 +19,7 @@ An open benchmark that tells mobile teams how well AI reviewers catch real probl
 | 0 | Scaffold: schema, scorer, miner, seeded samples (this repo) | CI green | Done |
 | 1 | Mine + seed 20 tasks per framework; labelling protocol tested | 120 accepted tasks | 3–4 weeks |
 | 2 | Reach ~50 per framework; first baselines | 300 tasks; baseline table | 3–4 weeks |
-| 3 | Baselines across tools (Claude Code, Codex, CodeRabbit-style prompt, open-source agent); per-framework and per-category results | Results write-up | 2 weeks |
+| 3 | Baselines across tools (Claude Code, Codex, CodeRabbit-style prompt, open-source agent); per-framework and per-bucket results | Results write-up | 2 weeks |
 | 4 | Public release: repo, Hugging Face dataset, leaderboard page, paper | Public | 2–3 weeks |
 | 5 (v2) | Multi-file context: give the reviewer the repo, not only the diff; screenshot-based accessibility tasks | — | Later |
 
@@ -26,17 +27,17 @@ Total to public v1: about 10–14 weeks part-time.
 
 ## Metrics
 
-- **Recall** (main score): share of labelled defects found at the right category, file and line (±2).
+- **Recall** (main score): share of labelled defects found at the right bucket, file and line (±2).
 - **High-severity recall**: same, high-severity only.
 - **False positives per PR**: noise. Reported next to recall, never hidden.
-- Reported per framework, per category and per origin (mined vs seeded).
+- Reported per framework, per bucket and per origin (mined vs seeded); tags used in the paper to explain misses.
 
 ## Risks
 
 | Risk | Mitigation |
 | --- | --- |
 | Labels are subjective | Two labellers + tie-breaker; publish agreement rate |
-| Mined tasks are rare for some categories (privacy, analytics) | Seed those categories |
+| Mined tasks are rare for some buckets (security_privacy, network_offline_data, compatibility) | Seed those buckets |
 | Models have seen the code in training | Prefer recent commits; private held-out split |
 | Licences (AGPL, MPL) | Keep excerpts small, keep licence + attribution per task, get a licensing check before release |
 | Line-level scoring is too strict for some reviewers | Also report file-level recall |

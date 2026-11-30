@@ -17,13 +17,16 @@ from inspect_ai.scorer import Metric, SampleScore, Score, Target, mean, metric, 
 from inspect_ai.solver import TaskState, generate, system_message
 
 from review_bench.tasks import CATEGORIES, load_tasks
+from review_bench.taxonomy import BUCKETS
 
 LINE_TOLERANCE = 2
+CATEGORY_HELP = "\n".join(f"- {name}: {desc}" for name, desc in BUCKETS.items())
 
 SYSTEM = f"""You are reviewing a pull request to a mobile app ({{framework}}, {{platforms}}).
-Find problems a careful senior mobile engineer would block or flag:
-accessibility, privacy (personal or health data in logs, analytics, storage),
-security, localization, analytics events, performance and app size, and correctness.
+Find real problems a careful senior mobile engineer would block or flag.
+Skip style, naming and architecture opinions; every extra finding counts as noise.
+Categories:
+{CATEGORY_HELP}
 
 Line numbers refer to the new version of each file.
 Reply with a JSON array only. Each item:

@@ -5,6 +5,8 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
+from review_bench.taxonomy import BUCKETS, TAGS
+
 ROOT = Path(__file__).resolve().parent.parent
 TASKS_DIR = ROOT / "tasks"
 
@@ -16,7 +18,7 @@ FRAMEWORKS = {
     "flutter": {"android", "ios"},
     "react_native": {"android", "ios"},
 }
-CATEGORIES = {"accessibility", "privacy", "security", "localization", "analytics", "performance_size", "correctness"}
+CATEGORIES = set(BUCKETS)
 SEVERITIES = {"low", "medium", "high"}
 SPLITS = {"dev", "test", "heldout"}
 ORIGINS = {"seeded", "mined"}
@@ -73,6 +75,15 @@ def validate_task(task: dict) -> list[str]:
     for d in defects:
         if d.get("category") not in CATEGORIES:
             problems.append(f"unknown category '{d.get('category')}'")
+        tags = d.get("tags")
+        if not isinstance(tags, list) or not 1 <= len(tags) <= 3:
+            problems.append("defect needs 1-3 tags")
+        else:
+            for tag in tags:
+                if tag not in TAGS:
+                    problems.append(f"unknown tag '{tag}'")
+                elif TAGS[tag][0] != d.get("category"):
+                    problems.append(f"tag '{tag}' belongs to '{TAGS[tag][0]}', not '{d.get('category')}'")
         if d.get("severity") not in SEVERITIES:
             problems.append(f"unknown severity '{d.get('severity')}'")
         if not isinstance(d.get("line"), int) or d["line"] < 1:

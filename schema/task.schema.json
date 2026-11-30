@@ -2,49 +2,215 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "Mobile Review Bench task",
   "type": "object",
-  "required": ["id", "track", "framework", "platforms", "origin", "split", "source", "input", "expected", "labels"],
+  "required": [
+    "id",
+    "track",
+    "framework",
+    "platforms",
+    "origin",
+    "split",
+    "source",
+    "input",
+    "expected",
+    "labels"
+  ],
   "properties": {
-    "id": {"type": "string", "pattern": "^[a-z0-9][a-z0-9_-]*$"},
-    "track": {"const": "review"},
-    "framework": {"enum": ["compose", "android_views", "swiftui", "uikit", "flutter", "react_native"]},
-    "platforms": {"type": "array", "items": {"enum": ["android", "ios"]}, "minItems": 1},
-    "origin": {"enum": ["seeded", "mined"]},
-    "split": {"enum": ["dev", "test", "heldout"]},
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_-]*$"
+    },
+    "track": {
+      "const": "review"
+    },
+    "framework": {
+      "enum": [
+        "compose",
+        "android_views",
+        "swiftui",
+        "uikit",
+        "flutter",
+        "react_native"
+      ]
+    },
+    "platforms": {
+      "type": "array",
+      "items": {
+        "enum": [
+          "android",
+          "ios"
+        ]
+      },
+      "minItems": 1
+    },
+    "origin": {
+      "enum": [
+        "seeded",
+        "mined"
+      ]
+    },
+    "split": {
+      "enum": [
+        "dev",
+        "test",
+        "heldout"
+      ]
+    },
     "source": {
       "type": "object",
-      "required": ["repo", "license"],
+      "required": [
+        "repo",
+        "license"
+      ],
       "properties": {
-        "repo": {"type": "string", "description": "owner/name, or 'synthetic'"},
-        "license": {"type": "string", "description": "SPDX id of the source repo, or 'synthetic'"},
-        "pr_commit": {"type": "string", "description": "mined: commit that introduced the problem"},
-        "fix_commit": {"type": "string", "description": "mined: later commit that fixed it"}
+        "repo": {
+          "type": "string",
+          "description": "owner/name, or 'synthetic'"
+        },
+        "license": {
+          "type": "string",
+          "description": "SPDX id of the source repo, or 'synthetic'"
+        },
+        "pr_commit": {
+          "type": "string",
+          "description": "mined: commit that introduced the problem"
+        },
+        "fix_commit": {
+          "type": "string",
+          "description": "mined: later commit that fixed it"
+        }
       }
     },
     "input": {
       "type": "object",
-      "required": ["title", "diff"],
+      "required": [
+        "title",
+        "diff"
+      ],
       "properties": {
-        "title": {"type": "string"},
-        "description": {"type": "string"},
-        "spec": {"type": "string"},
-        "diff": {"type": "string"}
+        "title": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "spec": {
+          "type": "string"
+        },
+        "diff": {
+          "type": "string"
+        }
       }
     },
     "expected": {
       "type": "object",
-      "required": ["defects"],
+      "required": [
+        "defects"
+      ],
       "properties": {
         "defects": {
           "type": "array",
           "minItems": 1,
           "items": {
             "type": "object",
-            "required": ["category", "file", "line", "severity"],
+            "required": [
+              "category",
+              "tags",
+              "file",
+              "line",
+              "severity"
+            ],
             "properties": {
-              "category": {"enum": ["accessibility", "privacy", "security", "localization", "analytics", "performance_size", "correctness"]},
-              "file": {"type": "string"},
-              "line": {"type": "integer", "minimum": 1},
-              "severity": {"enum": ["low", "medium", "high"]}
+              "category": {
+                "enum": [
+                  "correctness",
+                  "lifecycle_concurrency",
+                  "performance_resources",
+                  "network_offline_data",
+                  "compatibility",
+                  "security_privacy",
+                  "accessibility",
+                  "localization"
+                ],
+                "description": "Bucket, scored. See docs/taxonomy.md"
+              },
+              "tags": {
+                "type": "array",
+                "minItems": 1,
+                "maxItems": 3,
+                "items": {
+                  "enum": [
+                    "logic_error",
+                    "null_or_optional_handling",
+                    "error_handling",
+                    "wrong_state_update",
+                    "navigation_bug",
+                    "analytics_event",
+                    "config_change_state_loss",
+                    "process_death_state_loss",
+                    "lifecycle_leak",
+                    "main_thread_blocking",
+                    "race_condition",
+                    "ui_update_off_main_thread",
+                    "background_execution_limits",
+                    "ui_jank",
+                    "inefficient_list",
+                    "slow_startup",
+                    "memory",
+                    "battery_wakelock",
+                    "app_size",
+                    "no_offline_handling",
+                    "missing_timeout_or_retry",
+                    "cache_bug",
+                    "sync_conflict",
+                    "db_migration",
+                    "data_loss",
+                    "os_version_api_level",
+                    "screen_size_orientation",
+                    "dark_mode_theming",
+                    "permission_flow",
+                    "missing_hardware",
+                    "store_policy",
+                    "oem_specific",
+                    "insecure_storage",
+                    "weak_crypto",
+                    "auth_session",
+                    "insecure_network",
+                    "platform_interaction",
+                    "hardcoded_secret",
+                    "tamper_resilience",
+                    "personal_data_exposure",
+                    "privacy_consent_or_manifest",
+                    "missing_label",
+                    "role_or_state_not_exposed",
+                    "touch_target_size",
+                    "text_scaling",
+                    "color_contrast",
+                    "focus_order",
+                    "motion_animation",
+                    "hardcoded_string",
+                    "plurals",
+                    "rtl_layout",
+                    "date_number_format",
+                    "string_concatenation",
+                    "text_expansion"
+                  ]
+                },
+                "description": "Tags from the same bucket, for analysis"
+              },
+              "file": {
+                "type": "string"
+              },
+              "line": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "severity": {
+                "enum": [
+                  "low",
+                  "medium",
+                  "high"
+                ]
+              }
             }
           }
         }
@@ -52,11 +218,19 @@
     },
     "labels": {
       "type": "object",
-      "required": ["labelled_by"],
+      "required": [
+        "labelled_by"
+      ],
       "properties": {
-        "labelled_by": {"type": "string"},
-        "reviewed_by": {"type": "string"},
-        "notes": {"type": "string"}
+        "labelled_by": {
+          "type": "string"
+        },
+        "reviewed_by": {
+          "type": "string"
+        },
+        "notes": {
+          "type": "string"
+        }
       }
     }
   }

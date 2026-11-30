@@ -10,7 +10,7 @@
 4. Keep it only if the problem is visible in that commit's diff alone, and a reviewer could reasonably have caught it.
 5. Trim the diff to the files that matter (keep it under ~400 lines), record `pr_commit`, `fix_commit`, repo and licence.
 
-**Seeded (planted).** Take a real or synthetic snippet and plant exactly one problem. Seeded tasks fill categories that are rare in history (privacy, analytics) and give exact answers. Synthetic data only.
+**Seeded (planted).** Take a real or synthetic snippet and plant exactly one problem. Seeded tasks fill buckets that are rare in history (security_privacy, network_offline_data, compatibility) and give exact answers. Synthetic data only.
 
 Target mix for v1: about 60% mined, 40% seeded, per framework.
 
@@ -20,9 +20,9 @@ Use commits after the training cutoff of the models being tested where possible 
 
 ## Labelling protocol
 
-1. **Labeller** writes the task: category, file, line (in the new file), severity.
+1. **Labeller** writes the task: bucket (`category`), 1–3 tags from that bucket ([taxonomy](taxonomy.md)), file, line (in the new file), severity.
 2. **Reviewer** (a second person) checks it without seeing the labeller's notes, then compares. Disagreements go to a third person.
-3. A task is accepted only when both agree on category and file, and lines are within 2.
+3. A task is accepted only when both agree on bucket and file, and lines are within 2.
 4. Track time per task. Expect 15–30 minutes.
 
 ## Severity
