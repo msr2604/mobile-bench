@@ -67,7 +67,12 @@ def observe(cards: list[dict]) -> list[Observation]:
     hard = []
     for task_id, runs in by_task.items():
         models = {c.get("model") for c, _ in runs}
-        if len(models) >= 2 and all(not r.get("found") and r.get("parsed_ok") for _, r in runs):
+        missed_everywhere = all(
+            not r.get("found") and r.get("parsed_ok")
+            and not any(n["kind"] == "wrong_bucket" for n in r.get("near_misses") or [])  # found, just filed elsewhere
+            for _, r in runs
+        )
+        if len(models) >= 2 and missed_everywhere:
             hard.append((task_id, runs))
     if len(hard) >= 1:
         obs.append(Observation(

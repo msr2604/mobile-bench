@@ -56,6 +56,17 @@ class Loop(unittest.TestCase):
                 for tid in ids:
                     self.assertNotIn(tid, lesson.lesson + lesson.why + lesson.how_to_apply)
 
+    def test_bucket_mixups_are_not_always_missed_and_stale_lessons_retire(self):
+        rs = [result("t-x", [A11Y], [{"category": "correctness", "file": "Row.kt", "line": 20}])]
+        mixed = [runcard.build_card({"model": m}, rs) for m in ("p/a", "p/b")]
+        self.assertNotIn("always_missed", {o.kind for o in observe(mixed)})
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            lessons.update_store(observe(cards()), set(), root)
+            gone = lessons.update_store([], set(), root)
+            self.assertTrue(gone["retired"])
+            self.assertEqual(lessonfile.load_all(root, "proposed"), [])
+
     def test_lint_rejects_specifics(self):
         bad = lessonfile.Lesson(id="x", title="t", scope="authoring",
                                 lesson="In app/src/Row.kt on line 20, model gpt missed the label of t-a11y.")

@@ -77,6 +77,7 @@ def build_card(meta: dict, results: list[dict]) -> dict:
             "recall": _rate(sum(len(r["found"]) for r in results), defects),
             "high_severity_recall": _rate(sum(r["high_found"] for r in results), high_total),
             "false_positives_per_task": _rate(sum(r["false_positives"] for r in results), len(results)),
+            "also_valid_per_task": _rate(sum(r.get("also_valid_found") or 0 for r in results), len(results)),
             "parse_failures": sum(1 for r in results if not r["parsed_ok"]),
         },
         "per_pack": _group(results, lambda r: [r["pack"]]),

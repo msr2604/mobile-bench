@@ -45,15 +45,27 @@ def is_hit(finding: dict, expected: dict, tolerance: int = LINE_TOLERANCE) -> bo
     )
 
 
-def score(expected: list[dict], findings: list[dict], parsed_ok: bool = True, tolerance: int = LINE_TOLERANCE) -> dict:
+def is_also_valid(finding: dict, item: dict, tolerance: int = LINE_TOLERANCE) -> bool:
+    """A real problem the key accepts but does not require. Any bucket counts: only file and line must match."""
+    line = _line(finding)
+    return line is not None and _same_file(finding, item) and abs(line - item["line"]) <= tolerance
+
+
+def score(expected: list[dict], findings: list[dict], parsed_ok: bool = True, tolerance: int = LINE_TOLERANCE,
+          also_valid: list[dict] | None = None) -> dict:
     """Recall, noise and near misses for one task.
+
+    also_valid: real problems that are not the point of the task. A finding that matches
+    one is neither a hit nor noise, so careful reviewers are not punished for extra catches.
 
     near_misses explain *why* a defect was missed, for the learning loop:
     - wrong_bucket: right file and line, different bucket
     - line_off: right file and bucket, line just outside tolerance
     """
     found = [i for i, e in enumerate(expected) if any(is_hit(f, e, tolerance) for f in findings)]
-    noise = [f for f in findings if not any(is_hit(f, e, tolerance) for e in expected)]
+    unmatched = [f for f in findings if not any(is_hit(f, e, tolerance) for e in expected)]
+    extra = [f for f in unmatched if any(is_also_valid(f, a, tolerance) for a in also_valid or [])]
+    noise = [f for f in unmatched if f not in extra]
     near = []
     for i, e in enumerate(expected):
         if i in found:
@@ -75,6 +87,7 @@ def score(expected: list[dict], findings: list[dict], parsed_ok: bool = True, to
         "high_total": len(high),
         "high_found": sum(1 for i in high if i in found),
         "false_positives": len(noise),
+        "also_valid_found": len(extra),
         "false_positive_buckets": [str(f.get("category")) for f in noise],
         "near_misses": near,
         "parsed_ok": parsed_ok,

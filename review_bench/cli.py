@@ -61,7 +61,7 @@ def cmd_learn(args) -> int:
     from review_bench.learn.observe import observe
 
     summary = update_store(observe(runcard.load_cards()), _task_ids())
-    print(f"Lessons: {len(summary['new'])} new, {len(summary['updated'])} updated, {len(summary['skipped'])} skipped")
+    print(f"Lessons: {len(summary['new'])} new, {len(summary['updated'])} updated, {len(summary['skipped'])} skipped, {len(summary['retired'])} retired")
     for key in summary["new"]:
         print(f"  new: {key}")
     for line in summary["skipped"]:

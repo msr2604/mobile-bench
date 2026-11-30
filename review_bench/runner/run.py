@@ -25,7 +25,7 @@ def card_from_log(log) -> dict:
                 "expected_buckets": meta.get("expected_buckets", []),
                 "expected_severities": meta.get("expected_severities", []),
                 **{k: detail.get(k) for k in (
-                    "found", "missed", "high_total", "high_found", "false_positives",
+                    "found", "missed", "high_total", "high_found", "false_positives", "also_valid_found",
                     "false_positive_buckets", "near_misses", "parsed_ok",
                 )},
             }

@@ -213,6 +213,42 @@
               }
             }
           }
+        },
+        "also_valid": {
+          "type": "array",
+          "description": "Real problems that are not the point of the task. A finding at one of these (file + line) is neither a hit nor noise.",
+          "items": {
+            "type": "object",
+            "required": [
+              "file",
+              "line",
+              "note"
+            ],
+            "properties": {
+              "file": {
+                "type": "string"
+              },
+              "line": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "category": {
+                "enum": [
+                  "correctness",
+                  "lifecycle_concurrency",
+                  "performance_resources",
+                  "network_offline_data",
+                  "compatibility",
+                  "security_privacy",
+                  "accessibility",
+                  "localization"
+                ]
+              },
+              "note": {
+                "type": "string"
+              }
+            }
+          }
         }
       }
     },

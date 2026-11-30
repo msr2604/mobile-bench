@@ -114,6 +114,15 @@ def validate_task(task: dict, pack: Pack) -> list[str]:
             problems.append("defect line must be a positive integer")
         if d.get("file") and f"+++ b/{d['file']}" not in diff:
             problems.append(f"defect file '{d.get('file')}' is not a changed file in the diff")
+    for a in task["expected"].get("also_valid") or []:
+        if not a.get("note"):
+            problems.append("also_valid items need a note saying what the problem is")
+        if a.get("category") and a["category"] not in BUCKETS:
+            problems.append(f"also_valid has unknown category '{a['category']}'")
+        if not isinstance(a.get("line"), int) or a["line"] < 1:
+            problems.append("also_valid line must be a positive integer")
+        if f"+++ b/{a.get('file')}" not in diff:
+            problems.append(f"also_valid file '{a.get('file')}' is not a changed file in the diff")
     return problems
 
 

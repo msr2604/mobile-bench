@@ -32,7 +32,7 @@ def _sample(t: dict, system: str, packs: dict) -> Sample:
     return Sample(
         id=t["id"],
         input=[ChatMessageSystem(content=system), ChatMessageUser(content=prompt.task_prompt(t, packs[t["_pack"]]))],
-        target=json.dumps(defects),
+        target=json.dumps({"defects": defects, "also_valid": t["expected"].get("also_valid", [])}),
         metadata={
             "pack": t["_pack"],
             "split": t["split"],
@@ -64,9 +64,9 @@ def high_severity_recall() -> Metric:
 @scorer(metrics=[mean(), false_positives(), high_severity_recall()])
 def review_scorer():
     async def run(state: TaskState, target: Target) -> Score:
-        expected = json.loads(target.text)
+        key = json.loads(target.text)
         findings, ok = scoring.parse_findings(state.output.completion)
-        result = scoring.score(expected, findings, ok)
+        result = scoring.score(key["defects"], findings, ok, also_valid=key["also_valid"])
         return Score(value=result["recall"], answer=json.dumps(findings)[:800], metadata=result)
 
     return run

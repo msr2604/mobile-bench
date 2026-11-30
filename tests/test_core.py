@@ -57,6 +57,13 @@ class Scoring(unittest.TestCase):
         self.assertEqual(s["recall"], 0.0)
 
 
+    def test_also_valid_is_not_noise(self):
+        also = [{"file": "app/src/Row.kt", "line": 30, "note": "no error state"}]
+        findings = [{"category": "correctness", "file": "Row.kt", "line": 31}, {"category": "correctness", "file": "Row.kt", "line": 60}]
+        s = scoring.score(EXPECTED, findings, also_valid=also)
+        self.assertEqual((s["recall"], s["also_valid_found"], s["false_positives"]), (0.0, 1, 1))
+
+
 class Prompt(unittest.TestCase):
     def test_prompt_has_buckets_and_lessons(self):
         text = prompt.system_prompt(["Check lifecycle."])
