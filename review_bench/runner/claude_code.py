@@ -28,14 +28,9 @@ from inspect_ai.model import (
 )
 
 TIMEOUT_S = 600
-ISOLATION_FLAGS = [
-    "--tools", "",
-    "--strict-mcp-config",
-    "--setting-sources", "project",
-    "--disable-slash-commands",
-    "--no-session-persistence",
-    "--output-format", "json",
-]
+_COMMON = ["--strict-mcp-config", "--disable-slash-commands", "--no-session-persistence", "--output-format", "json"]
+# Diff-only review: no tools at all, no user settings.
+ISOLATION_FLAGS = ["--tools", "", "--setting-sources", "project", *_COMMON]
 
 
 def claude_bin() -> str:
@@ -46,16 +41,8 @@ def claude_bin() -> str:
 
 
 # Repo-context review: read-only file tools, confined to the snapshot folder (--restricted), no commands.
-CONTEXT_FLAGS = [
-    "--restricted",
-    "--tools", "Read,Grep,Glob",
-    "--allowedTools", "Read", "Grep", "Glob",
-    "--strict-mcp-config",
-    "--disable-slash-commands",
-    "--no-session-persistence",
-    "--output-format", "json",
-    "--max-turns", "40",
-]
+CONTEXT_FLAGS = ["--restricted", "--tools", "Read,Grep,Glob", "--allowedTools", "Read", "Grep", "Glob",
+                 *_COMMON, "--max-turns", "40"]
 
 
 def command(model: str, system: str, flags: list[str] | None = None) -> list[str]:

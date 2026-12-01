@@ -113,6 +113,25 @@ def promote() -> dict:
     return {"lessons_accepted": accepted, "also_valid_candidates": len(candidates)}
 
 
+def open_issues(repo: str) -> list[dict]:
+    """Open issues on `repo` that contain a bundle, via the gh CLI."""
+    import shutil
+    import subprocess
+
+    out = subprocess.run([shutil.which("gh") or "gh", "issue", "list", "--repo", repo, "--state", "open",
+                          "--search", "review-bench-bundle in:body", "--json", "number,author,body", "--limit", "100"],
+                         capture_output=True, text=True, check=True)
+    return json.loads(out.stdout)
+
+
+def close_issue(repo: str, number: int, counts: dict) -> None:
+    import shutil
+    import subprocess
+
+    subprocess.run([shutil.which("gh") or "gh", "issue", "close", str(number), "--repo", repo, "--comment",
+                    f"Merged by the weekly intake: {counts}. Thank you!"], check=False)
+
+
 def from_issue(issue: dict) -> tuple[dict | None, str]:
     """(bundle, reporter) from a GitHub issue as returned by `gh issue list --json number,author,body`."""
     return parse_issue_body(issue.get("body") or ""), (issue.get("author") or {}).get("login", "unknown")

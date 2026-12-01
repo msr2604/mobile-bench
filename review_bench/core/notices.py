@@ -16,7 +16,6 @@ LICENSE_URLS = {
     "AGPL-3.0": "https://www.gnu.org/licenses/agpl-3.0.html",
     "GPL-3.0": "https://www.gnu.org/licenses/gpl-3.0.html",
 }
-COPYLEFT = {"AGPL-3.0", "GPL-3.0", "MPL-2.0"}
 STRONG_COPYLEFT = {"AGPL-3.0", "GPL-3.0"}
 
 

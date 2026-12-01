@@ -2,9 +2,7 @@
 
 from __future__ import annotations
 
-import json
 from collections import Counter
-from pathlib import Path
 
 from review_bench.core import lessonfile, runcard
 from review_bench.core.packs import load_packs
@@ -95,18 +93,7 @@ def feedback() -> list[str]:
     return notes
 
 
-def adoption(snapshot_dir: Path | None) -> dict | None:
-    """Latest maintainer snapshot, if the maintainer passes its folder. Read as a plain JSON file."""
-    if not snapshot_dir or not snapshot_dir.exists():
-        return None
-    files = sorted(snapshot_dir.glob("*.json"))
-    if not files:
-        return None
-    data = json.loads(files[-1].read_text(encoding="utf-8"))
-    return {"date": files[-1].stem, "summary": data.get("summary", {})}
-
-
-def gather(snapshot_dir: Path | None = None) -> dict:
+def gather() -> dict:
     cards = runcard.load_cards()
     return {
         "coverage": coverage(),
@@ -114,5 +101,4 @@ def gather(snapshot_dir: Path | None = None) -> dict:
         "quality": quality(cards),
         "lessons": lessons_summary(),
         "feedback": feedback(),
-        "adoption": adoption(snapshot_dir),
     }

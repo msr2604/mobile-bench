@@ -20,10 +20,9 @@ from __future__ import annotations
 
 import json
 from datetime import date
-from pathlib import Path
 
 from review_bench.core import config, lessonfile, runcard
-from review_bench.core.paths import local_lessons_dir, runs_dir
+from review_bench.core.paths import judged_ledger, local_lessons_dir
 from review_bench.core.tasks import load_tasks
 from review_bench.learn.lessons import update_store
 from review_bench.learn.observe import observe
@@ -35,9 +34,6 @@ HURTS_RECALL = -0.02
 HURTS_NOISE = 0.10
 TOLERANCE_NOISE = 0.05
 
-
-def judged_ledger() -> Path:
-    return runs_dir() / "adjudication" / "judged.jsonl"
 
 
 def _spot_key(spot: dict) -> str:

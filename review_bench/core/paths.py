@@ -12,6 +12,11 @@ def packs_dir() -> Path:
     return Path(os.environ.get("REVIEW_BENCH_PACKS", ROOT / "packs"))
 
 
+def work_dir() -> Path:
+    """Local clones of source repositories (git-ignored): needed for ai-check and repo-context runs."""
+    return Path(os.environ.get("REVIEW_BENCH_WORK", ROOT / "work"))
+
+
 def runs_dir() -> Path:
     return Path(os.environ.get("REVIEW_BENCH_RUNS", ROOT / "runs"))
 
@@ -24,6 +29,11 @@ def lessons_dir() -> Path:
 def local_lessons_dir() -> Path:
     """Local lessons: learned from your own runs (git-ignored); `review-bench share` sends them upstream."""
     return Path(os.environ.get("REVIEW_BENCH_LOCAL_LESSONS", runs_dir() / "lessons"))
+
+
+def judged_ledger() -> Path:
+    """Your judgments of alarms on clean tasks (written after runs, sent with `review-bench share`)."""
+    return runs_dir() / "adjudication" / "judged.jsonl"
 
 
 def community_dir() -> Path:

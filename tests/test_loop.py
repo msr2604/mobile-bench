@@ -1,18 +1,13 @@
-"""Learning loop, product planner, maintainer report and usage pings, on made-up run cards."""
+"""Learning loop and product planner, on made-up run cards."""
 
-import json
-import os
 import tempfile
 import unittest
 from pathlib import Path
-from unittest import mock
 
 from review_bench.core import lessonfile, runcard, scoring
 from review_bench.learn import lessons
 from review_bench.learn.observe import observe
-from review_bench.maintainer import report
 from review_bench.product import plan
-from review_bench.usage import ping
 
 A11Y = {"category": "accessibility", "tags": ["missing_label"], "file": "Row.kt", "line": 20, "severity": "high"}
 LIFE = {"category": "lifecycle_concurrency", "tags": ["lifecycle_leak"], "file": "Screen.kt", "line": 10, "severity": "medium"}
@@ -98,79 +93,11 @@ class Loop(unittest.TestCase):
                          "label_status": {"draft": 4}, "origin": {"seeded": 4}, "empty_cells": 10, "thin_cells": 16, "total_cells": 16},
             "usage": {"runs": 2, "runs_per_pack": {"compose": 2}, "runs_per_model": {"a": 1, "b": 1}, "variants": {"base": 2}, "splits": {}},
             "quality": {"bucket_recall": {"lifecycle_concurrency": 0.0}, "parse_failure_rate": 0.25, "latest_per_model": {}},
-            "lessons": {"counts": {}, "top": []}, "feedback": [], "adoption": None,
+            "lessons": {"counts": {}, "top": []}, "feedback": [],
         }
         text = plan.make_plan(ev)
         for needle in ("uikit (0)", "could not be parsed", "Packs never run yet: uikit", "lifecycle concurrency", "'learned' variant"):
             self.assertIn(needle, text)
-
-
-class Maintainer(unittest.TestCase):
-    def test_report_dedupes_traffic_days(self):
-        with tempfile.TemporaryDirectory() as d:
-            root = Path(d)
-            (root / "snapshots").mkdir()
-            day = lambda ts, n: {"timestamp": f"{ts}T00:00:00Z", "count": n, "uniques": 1}  # noqa: E731
-            for name, days, stars in (("2026-12-01", [day("2026-11-30", 5), day("2026-12-01", 3)], 1),
-                                      ("2026-12-02", [day("2026-12-01", 3), day("2026-12-02", 4)], 4)):
-                snap = {"summary": {"stars": stars}, "errors": {},
-                        "sources": {"github": {"views": {"daily": days}, "clones": {"daily": []}, "referrers": []}}}
-                (root / "snapshots" / f"{name}.json").write_text(json.dumps(snap))
-            text = report.build(root).read_text()
-            self.assertIn("Views: 12", text)
-            self.assertIn("| stars | 4 | 1 |", text)
-            self.assertTrue((root / "adopters.md").exists())
-
-
-class Usage(unittest.TestCase):
-    def setUp(self):
-        self.dir = tempfile.TemporaryDirectory()
-        clean = {k: "" for k in ping.CI_VARS}
-        self.env = mock.patch.dict(os.environ, {"XDG_CONFIG_HOME": self.dir.name, "DO_NOT_TRACK": "",
-                                                "REVIEW_BENCH_OTLP_ENDPOINT": "http://127.0.0.1:9/otlp", **clean})
-        self.env.start()
-
-    def tearDown(self):
-        self.env.stop()
-        self.dir.cleanup()
-
-    def test_asks_once_default_no(self):
-        asked = []
-        ping.ask_once(input_fn=lambda _: asked.append(1) or "", interactive=True)
-        ping.ask_once(input_fn=lambda _: asked.append(1) or "y", interactive=True)
-        self.assertEqual(len(asked), 1)
-        self.assertEqual(ping.load()["consent"], "no")
-        self.assertFalse(ping.active())
-
-    def test_yes_turns_on_and_do_not_track_wins(self):
-        ping.ask_once(input_fn=lambda _: "y", interactive=True)
-        self.assertTrue(ping.active())
-        with mock.patch.dict(os.environ, {"DO_NOT_TRACK": "1"}):
-            self.assertFalse(ping.active())
-
-    def test_never_asks_in_ci_scripts_or_without_endpoint(self):
-        never = lambda _: self.fail("must not ask")  # noqa: E731
-        with mock.patch.dict(os.environ, {"CI": "true"}):
-            ping.ask_once(input_fn=never, interactive=True)
-        ping.ask_once(input_fn=never, interactive=False)
-        with mock.patch.dict(os.environ, {"REVIEW_BENCH_OTLP_ENDPOINT": ""}), mock.patch.object(ping, "DEFAULT_ENDPOINT", None):
-            ping.ask_once(input_fn=never, interactive=True)
-        self.assertIsNone(ping.load()["consent"])
-
-    def test_payload_is_otlp_and_has_no_content(self):
-        from review_bench.usage.otlp import logs_payload
-
-        event = ping.build_event("0.2.0", "run", True, ["compose"], "anthropic", 5, 1.0)
-        payload = logs_payload(event, "0.2.0", "0" * 32)
-        resource = {a["key"] for a in payload["resourceLogs"][0]["resource"]["attributes"]}
-        self.assertEqual(resource, {"service.name", "service.version", "service.instance.id", "os.type"})
-        record = payload["resourceLogs"][0]["scopeLogs"][0]["logRecords"][0]
-        keys = {a["key"] for a in record["attributes"]}
-        self.assertEqual(keys, {"event.name", "version", "command", "ok", "packs", "model_provider", "tasks", "duration_s", "python"})
-
-    def test_send_to_unreachable_endpoint_fails_quietly(self):
-        ping.set_consent(True)
-        self.assertFalse(ping.send(ping.build_event("0.2.0", "validate", True)))
 
 
 if __name__ == "__main__":

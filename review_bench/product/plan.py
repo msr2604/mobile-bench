@@ -44,8 +44,6 @@ def rule_findings(ev: dict) -> dict:
         opps.append("Packs never run yet: " + ", ".join(unused) + ".")
     if len(use["runs_per_model"]) < 3:
         opps.append("Fewer than 3 reviewers compared; a leaderboard needs the main tools side by side.")
-    if not ev.get("adoption"):
-        opps.append("No adoption data yet; start daily maintainer snapshots before the public release (some counts expire after 14 days).")
     if "learned" not in use["variants"]:
         opps.append("The 'learned' variant has not been run; comparing it with 'base' shows whether lessons help.")
     return {"pain_points": pains, "opportunities": opps, "value": value}
@@ -65,8 +63,6 @@ def render(ev: dict, findings: dict, agent_text: str | None = None) -> str:
     ]
     if ev["quality"]["bucket_recall"]:
         lines.append("- Bucket recall (latest run per model): " + ", ".join(f"{b} {r:.0%}" for b, r in ev["quality"]["bucket_recall"].items()))
-    if ev.get("adoption"):
-        lines.append(f"- Adoption snapshot {ev['adoption']['date']}: {ev['adoption']['summary']}")
     for title, key in (("Pain points", "pain_points"), ("Opportunities", "opportunities"), ("More value for users", "value")):
         lines += ["", f"## {title}", ""] + ([f"- {x}" for x in findings[key]] or ["- None found by the rules."])
     if agent_text:

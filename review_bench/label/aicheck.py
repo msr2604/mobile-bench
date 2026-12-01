@@ -10,14 +10,13 @@ from __future__ import annotations
 
 import asyncio
 import json
-import os
 import subprocess
 from datetime import date
 from pathlib import Path
 
 from review_bench.core.diffs import changed_files, new_file_lines
 from review_bench.core.packs import load_packs
-from review_bench.core.paths import ROOT
+from review_bench.core.paths import work_dir
 from review_bench.core.prompt import number_diff
 from review_bench.core.tasks import load_tasks
 
@@ -70,9 +69,6 @@ Reply with JSON only:
 {{"defects_found": [{{"file": "<path>", "line": <int>, "severity": "low|medium|high", "why": "<one sentence>"}}],
   "summary": "<one sentence>"}}"""
 
-
-def work_dir() -> Path:
-    return Path(os.environ.get("REVIEW_BENCH_WORK", ROOT / "work"))
 
 
 def fix_diff(task: dict) -> str | None:
@@ -236,6 +232,32 @@ def record(results: list[dict], model_name: str) -> int:
             updated += 1
         pack.tasks_file.write_text("\n".join(lines) + "\n", encoding="utf-8")
     return updated
+
+
+def save_results(results: list[dict], out: Path) -> None:
+    """Merge into the day's results file: a new verdict replaces an older one for the same task."""
+    out.parent.mkdir(parents=True, exist_ok=True)
+    earlier = json.loads(out.read_text(encoding="utf-8")) if out.exists() else []
+    merged = {r["id"]: r for r in earlier}
+    merged.update({r["id"]: r for r in results if "verdict" in r or r["id"] not in merged})
+    out.write_text(json.dumps(list(merged.values()), indent=2) + "\n", encoding="utf-8")
+
+
+def describe(r: dict) -> list[str]:
+    """Readable lines for one result."""
+    if "skipped" in r:
+        return [f"skipped   {r['id']}: {r['skipped']}"]
+    lines = [f"{r['verdict']:<9} {r['id']}: {r.get('summary', '')}"]
+    if r["verdict"] != "disagree":
+        return lines
+    for d in r.get("defects_found", []):
+        lines.append(f"          found {d.get('severity')} at {d.get('file', '').split('/')[-1]}:{d.get('line')} - {d.get('why', '')}")
+    for d in r.get("defects", []):
+        flags = [k for k in ("matches_fix", "real_bug", "visible_in_diff", "bucket_ok") if not d.get(k)]
+        if flags:
+            lines.append(f"          defect {d.get('index')}: not {', '.join(flags)} - {d.get('note', '')}")
+    lines += [f"          also_valid: {p}" for p in r.get("also_valid_problems") or []]
+    return lines
 
 
 def run(model_name: str, split: str | None = None, ids: list[str] | None = None, force: bool = False) -> list[dict]:

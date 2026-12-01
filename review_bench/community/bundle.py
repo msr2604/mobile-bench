@@ -13,19 +13,15 @@ import json
 import shutil
 import subprocess
 from datetime import UTC, datetime
-from pathlib import Path
 
 from review_bench.core import __version__, lessonfile, runcard
-from review_bench.core.paths import local_lessons_dir, runs_dir
+from review_bench.core.paths import judged_ledger, local_lessons_dir
 
 SCHEMA = "review-bench/bundle@1"
 RUN_KEYS = ("run_id", "eval_id", "created", "bench_version", "model", "variant", "repeats", "selection",
             "totals", "per_pack", "per_split", "per_bucket")
 MAX_ISSUE_BODY = 60000  # GitHub limit is 65536
 
-
-def judged_ledger() -> Path:
-    return runs_dir() / "adjudication" / "judged.jsonl"
 
 
 def build(note: str = "", since: str | None = None) -> dict:

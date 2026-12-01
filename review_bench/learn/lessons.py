@@ -124,14 +124,3 @@ def set_status(lesson_id: str, status: str, root=None) -> Lesson:
         lessonfile.save(lesson, where)
         return lesson
     raise KeyError(lesson_id)
-
-
-def export_markdown(root=None) -> str:
-    """Accepted and proposed lessons without evidence, ready to share upstream as an issue or PR."""
-    parts = ["# Lessons to share\n"]
-    for lesson in lessonfile.load_all(root):
-        if lesson.status == "rejected":
-            continue
-        parts.append(f"## {lesson.title}\n\n- scope: {lesson.scope}\n- status: {lesson.status}\n- seen: {lesson.seen}\n\n"
-                     f"{lesson.lesson}\n\n**Why:** {lesson.why}\n\n**How to apply:** {lesson.how_to_apply}\n")
-    return "\n".join(parts)

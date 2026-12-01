@@ -91,8 +91,6 @@ The code is split into modules with strict boundaries that talk through files, n
 | `community` | share bundles, weekly intake, cross-user rules, leaderboard | core, `gh` (optional) |
 | `flows` | the only orchestration layer: doctor, init, quickstart, the after-run loop, lesson trials | any module |
 | `product` | finds pain points and opportunities, drafts the next-version plan | core |
-| `maintainer` | adoption snapshots and impact report | Python, `gh` |
-| `usage` | anonymous usage events (OpenTelemetry), asked once, default no | Python |
 
 ## It learns from every run, across everyone who uses it
 
@@ -110,20 +108,15 @@ Lessons are worded so they help anyone (a check rejects task ids, files, lines, 
 
 `review-bench plan` gathers coverage, runs, lessons, feedback notes (`feedback/*.md`) and adoption data, lists pain points, opportunities and ways to add value, and drafts the next version. Add `--model <model>` to have an agent write the plan from the same evidence. It is a draft for a person to decide on; it never changes the bench.
 
-## Usage data
-
-On the first interactive command, review-bench asks once whether to share anonymous usage (default: no). If you say yes, each command sends one event: version, command, success, pack ids, model provider, task count, duration, Python version, OS and a random install id. Never code, tasks, reviewer output, file paths or keys. It never asks or sends in CI, in scripts, or with `DO_NOT_TRACK=1`. Change your answer with `review-bench usage on|off`. Details: [docs/maintaining.md](docs/maintaining.md#usage-events-opentelemetry-asked-once).
-
 ## Layout
 
 ```
 packs/<framework>/           # pack.json + tasks.jsonl, data only
-review_bench/<module>/       # core, runner, mine, label, learn, report, product, community, flows, maintainer, usage
+review_bench/<module>/       # core, runner, mine, label, learn, report, product, community, flows
 review_bench/cli.py          # the review-bench command: the only file that wires modules together
 lessons/                     # proposed / accepted / rejected lessons (Markdown)
 leaderboard/                 # shared run summaries and LEADERBOARD.md (built by the weekly intake)
 community/                   # shared judgments and also_valid candidates (built by the weekly intake)
-relay/                       # Cloudflare Worker that cleans usage events and forwards them to Grafana
 schema/task.schema.json      # task format
 tests/                       # standard-library tests, incl. module boundary checks
 docs/                        # plan, taxonomy, architecture, learning loop, task collection, related work

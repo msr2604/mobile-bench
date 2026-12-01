@@ -41,9 +41,9 @@ A pattern must repeat (at least twice) before it becomes a lesson.
 
 ```bash
 review-bench learn                      # refresh proposed lessons from all run cards (runs after every `run`)
-review-bench learn --polish <model>     # optional: reword proposed lessons; must still pass the lint
 review-bench lessons list
 review-bench lessons accept <id>
 review-bench lessons reject <id>
-review-bench lessons export --out lessons-to-share.md   # without evidence, ready for an issue or PR upstream
+review-bench trial                      # try proposed reviewer lessons on the dev split
+review-bench share                      # send lessons, trials and judgments upstream (preview first)
 ```

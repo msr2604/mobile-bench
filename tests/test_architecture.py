@@ -22,20 +22,15 @@ ALLOWED = {
     "community": {"core"},
     # flows: the only orchestration layer (doctor, quickstart, the after-run loop, lesson trials).
     # Other modules never import it; it may combine any of them.
-    "flows": {"core", "runner", "mine", "label", "learn", "product", "report", "community", "maintainer", "usage"},
+    "flows": {"core", "runner", "mine", "label", "learn", "product", "report", "community"},
     "product": {"core"},
-    "maintainer": set(),
-    "usage": set(),
 }
 # modules that may use a third-party package (always imported lazily inside functions, except runner)
 THIRD_PARTY = {
     "runner": {"inspect_ai"},
-    "learn": {"inspect_ai"},
     "label": {"inspect_ai"},
-    "flows": {"inspect_ai"},
     "product": {"inspect_ai"},
 }
-OPTIONAL = {"certifi"}  # used only inside try/except ImportError
 WIRING = {"cli.py", "__main__.py", "__init__.py"}  # top-level files that may import anything
 
 
@@ -72,13 +67,13 @@ class Boundaries(unittest.TestCase):
                         )
                     else:
                         self.assertTrue(
-                            top in stdlib or top in OPTIONAL or top in THIRD_PARTY.get(module, set()),
+                            top in stdlib or top in THIRD_PARTY.get(module, set()),
                             f"{path.relative_to(PKG)} imports third-party '{top}'",
                         )
 
     def test_core_and_validation_need_no_installs(self):
         # CI and `review-bench validate` must work with plain Python.
-        for module in ("core", "maintainer", "usage", "mine"):
+        for module in ("core", "mine", "learn", "report", "community"):
             self.assertNotIn(module, THIRD_PARTY)
 
     def test_packs_are_data_only(self):

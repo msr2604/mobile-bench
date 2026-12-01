@@ -6,12 +6,11 @@ limited to the top-level folders the PR touches, cached under work/.snapshots/.
 
 from __future__ import annotations
 
-import os
 import subprocess
 from pathlib import Path
 
 from review_bench.core.diffs import changed_files
-from review_bench.core.paths import ROOT
+from review_bench.core.paths import work_dir
 
 CONTEXT_NOTE = (
     "\n\nThe repository at this PR's head commit is in your current directory (read-only; no git history). "
@@ -19,9 +18,6 @@ CONTEXT_NOTE = (
     "Report findings only for lines of this diff, using the file paths and new-file line numbers shown in the diff."
 )
 
-
-def work_dir() -> Path:
-    return Path(os.environ.get("REVIEW_BENCH_WORK", ROOT / "work"))
 
 
 def snapshot(task: dict) -> Path:
