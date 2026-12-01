@@ -12,12 +12,26 @@ from pathlib import Path
 
 
 def parse(xml_text: str) -> list[tuple[str, str, bool]]:
-    """(classname, name, passed) for every test case. Skipped cases count as not passed."""
-    root = ET.fromstring(xml_text)
+    """(classname, name, passed) for every test case. Skipped cases count as not passed.
+
+    Some tools put the suite name only on the enclosing <testsuite> (older Node, Jest), so a case inside a suite
+    is also listed under that suite's name.
+    """
     cases = []
-    for case in root.iter("testcase"):
-        bad = any(child.tag in ("failure", "error", "skipped") for child in case)
-        cases.append((case.get("classname") or "", case.get("name") or "", not bad))
+
+    def walk(node, suite: str | None) -> None:
+        for child in node:
+            if child.tag == "testsuite":
+                walk(child, child.get("name") or suite)
+            elif child.tag == "testcase":
+                ok = not any(c.tag in ("failure", "error", "skipped") for c in child)
+                name, cls = child.get("name") or "", child.get("classname") or ""
+                cases.append((cls, name, ok))
+                if suite and suite != cls:
+                    cases.append((suite, name, ok))
+
+    root = ET.fromstring(xml_text)
+    walk([root] if root.tag != "testsuites" else root, None)
     return cases
 
 

@@ -62,6 +62,12 @@ class Results(unittest.TestCase):
             Path(d, "b.xml").write_text("<testsuites><testcase")
             self.assertEqual(len(results.collect(Path(d), "*.xml")), 4)
 
+    def test_suite_name_counts_when_classname_is_generic(self):
+        cases = results.parse('<testsuites><testsuite name="countLabel">'
+                              '<testcase name="one item" classname="test"/></testsuite></testsuites>')
+        self.assertTrue(results.outcome("countLabel.one item", cases))
+        self.assertTrue(results.outcome("test.one item", cases))
+
 
 class Scoring(unittest.TestCase):
     def test_a_test_that_did_not_run_does_not_count_as_passing(self):
