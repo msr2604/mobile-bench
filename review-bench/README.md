@@ -60,7 +60,10 @@ Finding bugs is the easy part: the top three models find about nine in ten. What
 
 ## Quickstart
 
-![review-bench quickstart in a terminal](docs/images/quickstart.gif)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/quickstart-dark.svg">
+  <img alt="A terminal running review-bench quickstart: eight tasks with Claude Sonnet, then a review score of 62%" src="docs/images/quickstart-light.svg" width="100%">
+</picture>
 
 ```bash
 git clone https://github.com/msr2604/mobile-bench && cd mobile-bench/review-bench
