@@ -114,23 +114,30 @@ def review_bench(
     buckets: str | None = None,
     lessons: bool = False,
     context: str = "diff",
+    ids: str | None = None,
+    lesson_ids: str | None = None,
 ) -> Task:
     """packs: comma list of pack ids (default all). platform: android or ios.
     buckets: comma list of buckets. lessons: add accepted reviewer lessons ('learned' variant)."""
     all_packs = load_packs()
     if context not in ("diff", "repo"):
         raise ValueError("context must be 'diff' or 'repo'")
-    tasks = load_tasks(packs=_split_arg(packs), platform=platform, split=split, buckets=_split_arg(buckets), context=context)
+    tasks = load_tasks(packs=_split_arg(packs), platform=platform, split=split, buckets=_split_arg(buckets), context=context,
+                       ids=_split_arg(ids))
     if context == "repo":
         tasks = [t for t in tasks if t["origin"] == "mined"]  # seeded tasks have no repository
     if not tasks:
         raise ValueError("no tasks match this selection")
-    system = prompt.system_prompt(lessonfile.reviewer_tips() if lessons else None)
+    tips = lessonfile.reviewer_tips() if lessons else []
+    if lesson_ids:  # lesson trials: add specific (possibly proposed) reviewer lessons
+        wanted = set(_split_arg(lesson_ids))
+        tips += [lsn.lesson for lsn in lessonfile.load_merged() if lsn.id in wanted and lsn.lesson not in tips]
+    system = prompt.system_prompt(tips or None)
     name = f"review-{packs or 'all'}-{platform or 'any'}-{split}" + ("-learned" if lessons else "") + ("-repo" if context == "repo" else "")
     return Task(
         dataset=MemoryDataset([_sample(t, system, all_packs, context) for t in tasks], name=name.replace(",", "+")),
         solver=[context_review()] if context == "repo" else [generate()],
         scorer=review_scorer(),
-        metadata={"variant": "learned" if lessons else "base", "packs": packs, "platform": platform, "split": split,
+        metadata={"variant": "learned" if (lessons or lesson_ids) else "base", "packs": packs, "platform": platform, "split": split,
                   "buckets": buckets, "context": context},
     )

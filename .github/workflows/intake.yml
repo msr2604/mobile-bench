@@ -1,0 +1,41 @@
+name: weekly intake
+
+# Merges contributions that users shared with `review-bench share` (issues containing a bundle):
+# leaderboard submissions, lessons and lesson trials, and judgments of alarms on clean tasks.
+# Opens a pull request with the result; a maintainer reviews and merges it.
+
+on:
+  schedule:
+    - cron: "0 9 * * 1"   # Mondays 09:00 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+  issues: write
+
+jobs:
+  intake:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Merge shared bundles
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python -m review_bench intake --from-issues --repo "${{ github.repository }}" | tee intake.log
+      - name: Open a pull request if anything changed
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ -z "$(git status --porcelain lessons leaderboard community)" ]; then echo "Nothing new."; exit 0; fi
+          branch="intake/$(date +%Y-%m-%d)"
+          git config user.name "review-bench intake"
+          git config user.email "intake@users.noreply.github.com"
+          git checkout -b "$branch"
+          git add lessons leaderboard community
+          git commit -m "Weekly intake $(date +%Y-%m-%d)"
+          git push origin "$branch"
+          gh pr create --title "Weekly intake $(date +%Y-%m-%d)" --body "$(printf 'Merged shared contributions.\n\n```\n%s\n```\n\nAfter merging, close the merged issues (or rerun intake with --close).' "$(cat intake.log)")"

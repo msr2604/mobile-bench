@@ -26,6 +26,9 @@ Small modules with strict boundaries. Each one has its own input and output, tal
 | `product` | run cards, lessons, packs, `feedback/`, snapshots | a plan draft (`runs/product/`) | `core` (`inspect_ai` only for the optional agent) |
 | `maintainer` | GitHub, PyPI, Hugging Face, Semantic Scholar | snapshots and an impact report in `MAINTAINER_HOME` | nothing internal |
 | `usage` | a finished command | one OpenTelemetry log event, only with consent | nothing internal |
+| `report` | a run card (+ leaderboard) | a Markdown report | `core` |
+| `community` | runs, lessons, judgments; shared bundles | bundles, merged lessons, `leaderboard/`, `community/` | `core` |
+| `flows` | settings + the modules above | onboarding, after-run loop, lesson trials | any module (the only orchestration layer) |
 | `relay/` (not Python) | usage events | cleaned events to the OTLP backend | its own folder; deploys alone |
 
 `review_bench/cli.py` is the only file that imports more than one module. `tests/test_architecture.py` fails the build if a module imports something outside its row, if a new module is not listed, or if a pack contains code.

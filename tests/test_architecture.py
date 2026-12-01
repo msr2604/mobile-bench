@@ -18,6 +18,11 @@ ALLOWED = {
     "mine": {"core"},
     "learn": {"core"},
     "label": {"core"},
+    "report": {"core"},
+    "community": {"core"},
+    # flows: the only orchestration layer (doctor, quickstart, the after-run loop, lesson trials).
+    # Other modules never import it; it may combine any of them.
+    "flows": {"core", "runner", "mine", "label", "learn", "product", "report", "community", "maintainer", "usage"},
     "product": {"core"},
     "maintainer": set(),
     "usage": set(),
@@ -27,6 +32,7 @@ THIRD_PARTY = {
     "runner": {"inspect_ai"},
     "learn": {"inspect_ai"},
     "label": {"inspect_ai"},
+    "flows": {"inspect_ai"},
     "product": {"inspect_ai"},
 }
 OPTIONAL = {"certifi"}  # used only inside try/except ImportError

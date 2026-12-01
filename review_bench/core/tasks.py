@@ -22,6 +22,7 @@ def load_tasks(
     buckets: list[str] | None = None,
     root: Path | None = None,
     context: str | None = None,
+    ids: list[str] | None = None,
 ) -> list[dict]:
     """Tasks from the chosen packs. Private keys `_pack`, `_file`, `_line` are added.
 
@@ -48,6 +49,8 @@ def load_tasks(
                 if buckets and not any(d.get("category") in buckets for d in task["expected"]["defects"]):
                     continue
                 if context == "diff" and task.get("needs_context"):
+                    continue
+                if ids and task["id"] not in ids:
                     continue
                 tasks.append(task)
     return tasks

@@ -56,8 +56,8 @@ def card_from_log(log, rescore: bool = False) -> dict:
     meta = {
         "model": log.eval.model,
         "eval_id": log.eval.eval_id,
-        "variant": "learned" if task_meta.get("lessons") else "base",
-        "selection": {**{k: task_meta.get(k) for k in ("packs", "platform", "split", "buckets")},
+        "variant": "learned" if (task_meta.get("lessons") or task_meta.get("lesson_ids")) else "base",
+        "selection": {**{k: task_meta.get(k) for k in ("packs", "platform", "split", "buckets", "ids")},
                       "context": task_meta.get("context") or "diff"},
         "duration_s": duration,
         "tokens": tokens,
@@ -81,6 +81,7 @@ def run(model: str, runs_dir: Path | None = None, log_dir: str | None = None, re
         raise RuntimeError(f"eval did not finish: {log.status} {log.error.message if log.error else ''}")
     log.eval.task_args = {**(log.eval.task_args or {}), **args}
     card = card_from_log(log)
+    card["log_file"] = log.location  # local only; never shared
     return card, runcard.write_card(card, runs_dir)
 
 

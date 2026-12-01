@@ -8,7 +8,7 @@ import shutil
 import ssl
 import subprocess
 import urllib.request
-from datetime import date, datetime, timezone
+from datetime import UTC, date, datetime
 from pathlib import Path
 
 from review_bench.maintainer import home
@@ -103,7 +103,7 @@ def citations(arxiv_ids: list[str]) -> dict:
 def collect(root: Path | None = None) -> Path:
     root = root or home()
     cfg = load_config(root)
-    snap: dict = {"taken": datetime.now(timezone.utc).isoformat(timespec="seconds"), "sources": {}, "errors": {}}
+    snap: dict = {"taken": datetime.now(UTC).isoformat(timespec="seconds"), "sources": {}, "errors": {}}
     jobs = [
         ("github", cfg.get("github_repo"), github),
         ("pypi", cfg.get("pypi_package"), pypi),

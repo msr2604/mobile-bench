@@ -31,6 +31,12 @@ A pattern must repeat (at least twice) before it becomes a lesson.
 3. **No tuning on the answers.** Reviewer tips may only come from dev-split evidence, and they are used only in the `--lessons` ("learned") variant, which is reported separately from the base score.
 4. **Idempotent.** Counts come from all cards each time, so re-running `learn` never inflates them.
 
+## Closing the loop
+
+1. **After every run** (`flows/loop.py: after_run`): lessons refresh; if `[loop] judge_model` and `auto_judge` are set, new alarms on clean tasks are judged and kept in `runs/adjudication/judged.jsonl`; `review-bench share` is suggested.
+2. **Trials** (`review-bench trial`): each proposed reviewer lesson runs on the dev split twice with the same model and repeats, without and with the lesson. Helps (bugs found +2 points without more noise, or 0.1 fewer false alarms per task without losing bugs) = accepted locally; hurts = recorded; otherwise no effect.
+3. **Across users** (`review-bench share`, weekly `review-bench intake` GitHub Action): bundles become leaderboard rows; lessons gain reporters and trials; a reviewer lesson that helped for at least two people and hurt nobody is accepted for everyone; alarms judged real by at least two people become also_valid candidates for a maintainer.
+
 ## Commands
 
 ```bash

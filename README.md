@@ -42,20 +42,31 @@ Not scored: style, naming and architecture opinions. Comments like these count a
 
 Version 1 target: **~50 tasks per framework (about 300)**, a mix of mined (real history) and seeded (planted) defects. Each answer comes from the real fix commit or the planted change, checked by an AI pass and a blind re-check a week later ([labelling protocol](docs/task-collection.md#labelling-protocol)).
 
-## Quick start
+## Quick start (about 5 minutes)
 
 ```bash
-python3 -m review_bench packs        # list framework packs (no installs needed)
-python3 -m review_bench validate     # check every task (no installs needed)
+git clone https://github.com/msr2604/mobile-review-bench && cd mobile-review-bench
+python3 -m venv .venv && source .venv/bin/activate && pip install -e .   # Python 3.11+
 
-python3 -m venv .venv && source .venv/bin/activate && pip install -e .
-review-bench run --model anthropic/claude-sonnet-5-5                    # everything
-review-bench run --model anthropic/claude-sonnet-5-5 --packs compose     # one framework
-review-bench run --model anthropic/claude-sonnet-5-5 --platform ios      # SwiftUI, UIKit, Flutter, React Native on iOS
-review-bench run --model anthropic/claude-sonnet-5-5 --buckets accessibility,localization
+review-bench doctor       # what is ready, and how to fix what is not
+review-bench init         # pick your model (and an optional judge model); writes review-bench.toml
+review-bench quickstart   # 6 real bugs (one per framework) + 2 clean PRs, 1 attempt each: first results in minutes
+review-bench report       # what your reviewer caught, missed, and how noisy it is
 ```
 
-Each run prints recall, high-severity recall, false positives per task and parse failures, writes a **run card** to `runs/`, and refreshes proposed **lessons**. Prefer plain Inspect? `inspect eval review_bench/runner/inspect_task.py -T packs=compose --model <model>`, then `review-bench card <log>`.
+**Models.** Any [Inspect AI](https://inspect.aisi.org.uk) model works, e.g. `openai/<model>`, `google/<model>`, or `openrouter/<provider>/<model>` (one key, many models). With the Claude Code CLI you can use your Claude login instead of an API key: `claudecode/sonnet`, `claudecode/opus`, `claudecode/haiku`.
+
+**Then go further:**
+
+```bash
+review-bench run --split test                     # every real task, 3 attempts each (defaults from review-bench.toml)
+review-bench run --split test --packs compose     # one framework
+review-bench run --split test --platform ios      # SwiftUI, UIKit, Flutter and React Native on iOS
+review-bench run --split test --context repo      # the reviewer may read the app's code (claudecode/ models)
+review-bench share                                # put your results on the shared leaderboard
+```
+
+Each run writes a **run card** to `runs/`, refreshes proposed **lessons**, judges new alarms on clean tasks if you set a judge model, and suggests sharing. Prefer plain Inspect? `inspect eval review_bench/runner/inspect_task.py -T packs=compose --model <model>`, then `review-bench card <log>`.
 
 ## Three kinds of task
 
@@ -76,13 +87,24 @@ The code is split into modules with strict boundaries that talk through files, n
 | `mine` | finds candidate fix commits and clean PRs; builds tasks from commits | core, git |
 | `learn` | turns run cards into generic lessons | core |
 | `label` | checks answer keys against fix commits (AI check); judges alarms on clean tasks | core, Inspect AI |
+| `report` | turns a run card into a readable summary with next steps | core |
+| `community` | share bundles, weekly intake, cross-user rules, leaderboard | core, `gh` (optional) |
+| `flows` | the only orchestration layer: doctor, init, quickstart, the after-run loop, lesson trials | any module |
 | `product` | finds pain points and opportunities, drafts the next-version plan | core |
 | `maintainer` | adoption snapshots and impact report | Python, `gh` |
 | `usage` | anonymous usage events (OpenTelemetry), asked once, default no | Python |
 
-## It learns from every run
+## It learns from every run, across everyone who uses it
 
-After each run the bench looks across all run cards for patterns (replies it could not parse, near misses, bucket mix-ups, defects nobody finds, noisy or weak buckets) and writes or refreshes **proposed lessons** in `lessons/`. Lessons are worded so they help anyone, never one run: a check rejects any that mention task ids, files, lines, repos or model names. A maintainer accepts or rejects them (`review-bench lessons list|accept|reject`). Reviewer tips are learned from the dev split only and used only in the separately reported `--lessons` ("learned") variant, so the leaderboard is never tuned on its own answers. Share yours upstream with `review-bench lessons export`. Details: [learning loop](docs/learning-loop.md).
+```
+your run -> run card -> lessons (automatic) -> trial: keep a lesson only if it helps on the dev split
+         -> judge alarms on clean PRs (automatic, if a judge model is set)
+         -> review-bench share -> GitHub issue -> weekly intake (GitHub Action) -> pull request:
+              leaderboard + lessons that helped for 2+ people (and hurt nobody) + also_valid candidates
+         -> next release: everyone's `--lessons` reviewer and answer keys improve
+```
+
+Lessons are worded so they help anyone (a check rejects task ids, files, lines, repos and model names). Reviewer lessons only come from dev-split evidence and only change the separately reported `--lessons` variant, so the leaderboard is never tuned on its own answers. Answer keys and scoring change only through a maintainer's pull request. Details: [learning loop](docs/learning-loop.md) and [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## It plans its own next version
 
@@ -96,9 +118,11 @@ On the first interactive command, review-bench asks once whether to share anonym
 
 ```
 packs/<framework>/           # pack.json + tasks.jsonl, data only
-review_bench/<module>/       # core, runner, mine, label, learn, product, maintainer, usage
+review_bench/<module>/       # core, runner, mine, label, learn, report, product, community, flows, maintainer, usage
 review_bench/cli.py          # the review-bench command: the only file that wires modules together
 lessons/                     # proposed / accepted / rejected lessons (Markdown)
+leaderboard/                 # shared run summaries and LEADERBOARD.md (built by the weekly intake)
+community/                   # shared judgments and also_valid candidates (built by the weekly intake)
 relay/                       # Cloudflare Worker that cleans usage events and forwards them to Grafana
 schema/task.schema.json      # task format
 tests/                       # standard-library tests, incl. module boundary checks

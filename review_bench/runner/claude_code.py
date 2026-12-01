@@ -18,7 +18,14 @@ import os
 import shutil
 import tempfile
 
-from inspect_ai.model import ChatMessage, GenerateConfig, ModelAPI, ModelOutput, ModelUsage, modelapi
+from inspect_ai.model import (
+    ChatMessage,
+    GenerateConfig,
+    ModelAPI,
+    ModelOutput,
+    ModelUsage,
+    modelapi,
+)
 
 TIMEOUT_S = 600
 ISOLATION_FLAGS = [

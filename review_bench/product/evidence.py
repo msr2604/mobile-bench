@@ -76,7 +76,7 @@ def quality(cards: list[dict]) -> dict:
 
 
 def lessons_summary() -> dict:
-    lessons = lessonfile.load_all()
+    lessons = lessonfile.load_merged()
     top = sorted((lsn for lsn in lessons if lsn.status != "rejected"), key=lambda lsn: -lsn.seen)[:10]
     return {
         "counts": dict(Counter(lsn.status for lsn in lessons)),

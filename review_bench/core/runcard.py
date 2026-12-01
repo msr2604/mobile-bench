@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import json
 from collections import defaultdict
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 from review_bench.core import __version__
@@ -81,7 +81,7 @@ def build_card(meta: dict, results: list[dict]) -> dict:
     """
     defects = sum(len(r["expected_buckets"]) for r in results)
     high_total = sum(r["high_total"] for r in results)
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     model_slug = str(meta.get("model", "unknown")).replace("/", "_")
     return {
         "schema": SCHEMA,

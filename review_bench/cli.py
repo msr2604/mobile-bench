@@ -73,26 +73,48 @@ def cmd_learn(args) -> int:
     return 0
 
 
-def cmd_run(args) -> int:
-    from review_bench.runner.run import run
+def _model(args) -> str:
+    from review_bench.core import config
 
-    args.event = {"packs": _list(args.packs) or [], "model_provider": args.model.split("/")[0]}
-    card, path = run(args.model, packs=args.packs, platform=args.platform, split=args.split,
-                     buckets=args.buckets, lessons=args.lessons or None, repeats=args.repeats,
-                     context=args.context)
-    args.event = {"packs": list(card.get("per_pack", {})), "model_provider": args.model.split("/")[0],
-                  "tasks": card["totals"]["tasks"]}
+    model = getattr(args, "model", None) or config.load()["defaults"]["model"]
+    if not model:
+        raise SystemExit("No model given. Pass --model, or run `review-bench init` to set a default.")
+    return model
+
+
+def _print_card(card: dict, path) -> None:
     t = card["totals"]
     print(f"\nRun card: {path}")
-    print(f"recall {t['recall']:.0%}  high-severity recall {t['high_severity_recall']:.0%}  bucket agreement {t['bucket_agreement']:.0%}  "
-          f"false positives/task {t['false_positives_per_task']}  parse failures {t['parse_failures']}  "
+    print(f"bugs found {t['recall']:.0%}  serious {t['high_severity_recall']:.0%}  bucket agreement {t['bucket_agreement']:.0%}  "
+          f"false alarms/task {t['false_positives_per_task']:.2f}  parse failures {t['parse_failures']}  "
           f"({t['tasks']} tasks x {card['repeats']} repeats)")
+    if t.get("clean_tasks"):
+        print(f"clean PRs: stays quiet on {t['clean_pass_rate']:.0%} ({t['clean_tasks']} tasks)")
     st = card["stability"]
     if card["repeats"] > 1:
-        print(f"recall per repeat {', '.join(f'{x:.0%}' for x in st['recall_by_repeat'])}; "
+        print(f"bugs found per repeat {', '.join(f'{x:.0%}' for x in st['recall_by_repeat'])}; "
               f"unstable tasks: {', '.join(st['unstable_tasks']) or 'none'}")
-    if not args.no_learn:
-        cmd_learn(args)
+
+
+def cmd_run(args) -> int:
+    from review_bench.core import config
+    from review_bench.flows.loop import after_run
+    from review_bench.runner.run import run
+
+    cfg = config.load()
+    model = _model(args)
+    split = args.split or cfg["defaults"]["split"]
+    repeats = args.repeats or cfg["defaults"]["repeats"]
+    context = args.context or cfg["defaults"]["context"]
+    args.event = {"packs": _list(args.packs) or [], "model_provider": model.split("/")[0]}
+    card, path = run(model, packs=args.packs, platform=args.platform, split=split, buckets=args.buckets,
+                     lessons=args.lessons or None, repeats=repeats, context=context, ids=args.ids)
+    args.event = {"packs": list(card.get("per_pack", {})), "model_provider": model.split("/")[0],
+                  "tasks": card["totals"]["tasks"]}
+    _print_card(card, path)
+    for line in after_run(card, card.get("log_file"), cfg, learn=not args.no_learn):
+        print(line)
+    print("Readable report: `review-bench report`")
     return 0
 
 
@@ -106,11 +128,15 @@ def cmd_card(args) -> int:
 
 def cmd_lessons(args) -> int:
     from review_bench.core import lessonfile
+    from review_bench.core.paths import local_lessons_dir
     from review_bench.learn import lessons
 
     if args.action == "list":
-        for lesson in lessonfile.load_all(status=args.status):
-            print(f"{lesson.status:<9} {lesson.scope:<10} seen {lesson.seen:<3} {lesson.id}\n          {lesson.title}")
+        local = {x.id for x in lessonfile.load_all(local_lessons_dir())}
+        for lesson in lessonfile.load_merged(status=args.status):
+            where = "local" if lesson.id in local else "shipped"
+            trials = f" trials {len(lesson.trials)}" if lesson.trials else ""
+            print(f"{lesson.status:<9} {lesson.scope:<10} {where:<8} seen {lesson.seen:<3}{trials} {lesson.id}\n          {lesson.title}")
     elif args.action in ("accept", "reject"):
         lesson = lessons.set_status(args.id, "accepted" if args.action == "accept" else "rejected")
         print(f"{lesson.id} -> {lesson.status}")
@@ -230,6 +256,143 @@ def cmd_adjudicate(args) -> int:
     return 0
 
 
+def cmd_report(args) -> int:
+    from review_bench.core import runcard
+    from review_bench.core.paths import runs_dir
+    from review_bench.report.render import leaderboard_rows, render
+
+    if args.card:
+        card = json.loads(Path(args.card).read_text(encoding="utf-8"))
+    else:
+        cards = runcard.load_cards()
+        if not cards:
+            raise SystemExit("No runs yet. Try `review-bench quickstart`.")
+        card = max(cards, key=lambda c: c["created"])
+    text = render(card, leaderboard_rows())
+    out = Path(args.out) if args.out else runs_dir() / "reports" / f"{card['run_id']}.md"
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(text, encoding="utf-8")
+    print(text)
+    print(f"Saved: {out}")
+    return 0
+
+
+def cmd_doctor(args) -> int:
+    from review_bench.flows.setup import doctor
+
+    checks = doctor()
+    for ok, what, fix in checks:
+        print(f"{'ok ' if ok else 'FIX'}  {what}" + ("" if ok else f"\n     -> {fix}"))
+    blocking = [c for c in checks[:5] if not c[0]]
+    print("\nReady: `review-bench quickstart`." if not blocking else "\nFix the items above, then run `review-bench doctor` again.")
+    return 0 if not blocking else 1
+
+
+def cmd_init(args) -> int:
+    from review_bench.flows.setup import init
+
+    answers = {k: v for k, v in {"model": args.model}.items() if v}
+    path = init(answers, interactive=not args.yes)
+    print(f"Saved settings: {path}\nNext: `review-bench quickstart`")
+    return 0
+
+
+def cmd_quickstart(args) -> int:
+    from review_bench.flows.loop import after_run
+    from review_bench.flows.setup import quickstart_ids
+    from review_bench.report.render import leaderboard_rows, render
+    from review_bench.runner.run import run
+
+    model = _model(args)
+    ids = quickstart_ids()
+    print(f"Quickstart: {len(ids)} real tasks (one per framework, plus clean PRs) with {model}, 1 attempt each.")
+    card, path = run(model, split="test", repeats=1, ids=",".join(ids))
+    _print_card(card, path)
+    print("\n" + render(card, leaderboard_rows()))
+    for line in after_run(card, card.get("log_file"), learn=True):
+        print(line)
+    print("Next: the full set with `review-bench run --split test` (3 attempts per task), then `review-bench report`.")
+    return 0
+
+
+def cmd_trial(args) -> int:
+    from review_bench.core import config, lessonfile
+    from review_bench.flows.loop import trial
+
+    model = args.model or config.load()["loop"]["trial_model"] or _model(args)
+    ids = _list(args.ids) or [x.id for x in lessonfile.load_merged(status="proposed") if x.scope == "reviewer"]
+    if not ids:
+        print("No proposed reviewer lessons to try.")
+        return 0
+    for lesson_id in ids:
+        r = trial(lesson_id, model, repeats=args.repeats)
+        print(f"{lesson_id}: {r['outcome']} (bugs found {r['deltas']['recall']:+.0%}, false alarms/task {r['deltas']['noise_per_task']:+.2f})")
+    return 0
+
+
+def cmd_share(args) -> int:
+    from review_bench.community import bundle
+    from review_bench.core import config
+
+    b = bundle.build(note=args.note or "", since=args.since)
+    bad = bundle.problems(b)
+    if bad:
+        raise SystemExit("Bundle has problems: " + "; ".join(bad[:5]))
+    print(f"This will share: {bundle.summary(b)}.")
+    print("Only scores, generic lessons, trial results and judgments; no code, prompts, keys or paths.")
+    if args.out:
+        Path(args.out).write_text(json.dumps(b, indent=2) + "\n", encoding="utf-8")
+        print(f"Saved {args.out}. Paste it into a new issue on GitHub, or run with --submit.")
+        return 0
+    upstream = args.repo or config.load()["community"]["upstream"]
+    if not args.submit:
+        print(f"Preview only. Run `review-bench share --submit` to open an issue on {upstream}, or --out FILE to save it.")
+        return 0
+    print(f"Opened: {bundle.submit(b, upstream)}")
+    return 0
+
+
+def cmd_intake(args) -> int:
+    import shutil
+    import subprocess
+
+    from review_bench.community import intake
+    from review_bench.community.leaderboard import build
+
+    items = []
+    for f in args.file or []:
+        items.append((json.loads(Path(f).read_text(encoding="utf-8")), args.reporter or "local", f, None))
+    if args.from_issues:
+        gh = shutil.which("gh") or "gh"
+        out = subprocess.run([gh, "issue", "list", "--repo", args.repo, "--state", "open", "--search", "review-bench-bundle in:body",
+                              "--json", "number,author,body", "--limit", "100"], capture_output=True, text=True, check=True)
+        for issue in json.loads(out.stdout):
+            b, reporter = intake.from_issue(issue)
+            if b:
+                items.append((b, reporter, f"issue #{issue['number']}", issue["number"]))
+    for b, reporter, source, number in items:
+        try:
+            counts = intake.merge(b, reporter, source)
+            print(f"merged {source} from {reporter}: {counts}")
+            if number and args.close:
+                subprocess.run(["gh", "issue", "close", str(number), "--repo", args.repo, "--comment",
+                                f"Merged by the weekly intake: {counts}. Thank you!"], check=False)
+        except ValueError as exc:
+            print(f"skipped {source}: {exc}")
+    print(intake.promote())
+    data, md = build()
+    print(f"Leaderboard: {md}")
+    return 0
+
+
+def cmd_leaderboard(args) -> int:
+    from review_bench.community.leaderboard import build
+
+    data, md = build()
+    print(md.read_text(encoding="utf-8"))
+    return 0
+
+
 def cmd_maintainer(args) -> int:
     if args.action == "collect":
         from review_bench.maintainer.collect import collect
@@ -259,7 +422,10 @@ def cmd_usage(args) -> int:
 
 
 def build_parser() -> argparse.ArgumentParser:
-    p = argparse.ArgumentParser(prog="review-bench", description="Mobile Review Bench")
+    p = argparse.ArgumentParser(
+        prog="review-bench", description="Mobile Review Bench: how well does an AI review mobile pull requests?",
+        epilog="Start here: review-bench doctor -> review-bench init -> review-bench quickstart -> review-bench report",
+    )
     p.add_argument("--version", action="version", version=__version__)
     sub = p.add_subparsers(dest="cmd", required=True)
 
@@ -267,14 +433,15 @@ def build_parser() -> argparse.ArgumentParser:
     sub.add_parser("validate", help="check every pack and task").set_defaults(fn=cmd_validate)
 
     r = sub.add_parser("run", help="run the bench on a model, write a run card, update lessons")
-    r.add_argument("--model", required=True, help="Inspect model name, e.g. anthropic/claude-sonnet-5-5")
+    r.add_argument("--model", help="Inspect model name, e.g. claudecode/sonnet (default: from settings)")
     r.add_argument("--packs", help="comma list, e.g. compose,swiftui (default: all)")
     r.add_argument("--platform", choices=["android", "ios"])
-    r.add_argument("--split", default="dev", choices=["dev", "test", "heldout"])
+    r.add_argument("--split", choices=["dev", "test", "heldout"], help="default: from settings (dev)")
+    r.add_argument("--ids", help="comma list of task ids")
     r.add_argument("--buckets", help="comma list of buckets")
-    r.add_argument("--context", default="diff", choices=["diff", "repo"],
+    r.add_argument("--context", choices=["diff", "repo"],
                    help="repo: the reviewer can read the app's code at the PR commit (claudecode/ models)")
-    r.add_argument("--repeats", type=int, default=3, help="attempts per task, averaged (default 3)")
+    r.add_argument("--repeats", type=int, help="attempts per task, averaged (default: from settings, 3)")
     r.add_argument("--lessons", action="store_true", help="'learned' variant: add accepted reviewer lessons")
     r.add_argument("--no-learn", action="store_true", help="skip the lessons update after the run")
     r.set_defaults(fn=cmd_run)
@@ -336,6 +503,39 @@ def build_parser() -> argparse.ArgumentParser:
     ad.add_argument("--model", default="claudecode/fable")
     ad.add_argument("--apply", action="store_true", help="add the saved real spots to also_valid")
     ad.set_defaults(fn=cmd_adjudicate)
+
+    sub.add_parser("doctor", help="check that everything is ready").set_defaults(fn=cmd_doctor)
+    it = sub.add_parser("init", help="write settings (default model, judge, sharing)")
+    it.add_argument("--model")
+    it.add_argument("--yes", action="store_true", help="accept suggested values without asking")
+    it.set_defaults(fn=cmd_init)
+    qs = sub.add_parser("quickstart", help="first results in a few minutes: one real task per framework plus clean PRs")
+    qs.add_argument("--model")
+    qs.set_defaults(fn=cmd_quickstart)
+    rp = sub.add_parser("report", help="readable summary of a run (default: the latest)")
+    rp.add_argument("card", nargs="?")
+    rp.add_argument("--out")
+    rp.set_defaults(fn=cmd_report)
+    tr = sub.add_parser("trial", help="try proposed reviewer lessons on the dev split; keep the ones that help")
+    tr.add_argument("--ids", help="comma list of lesson ids (default: all proposed reviewer lessons)")
+    tr.add_argument("--model")
+    tr.add_argument("--repeats", type=int, default=3)
+    tr.set_defaults(fn=cmd_trial)
+    sh = sub.add_parser("share", help="share results, lessons and judgments with the project (preview first)")
+    sh.add_argument("--submit", action="store_true", help="open an issue on the upstream repo with the gh CLI")
+    sh.add_argument("--out", help="save the bundle to a file instead")
+    sh.add_argument("--since", help="only runs created on or after this date (YYYY-MM-DD)")
+    sh.add_argument("--note")
+    sh.add_argument("--repo", help="upstream owner/name (default: from settings)")
+    sh.set_defaults(fn=cmd_share)
+    ik = sub.add_parser("intake", help="maintainers: merge shared bundles, apply cross-user rules, rebuild the leaderboard")
+    ik.add_argument("--file", action="append", help="a bundle JSON file (repeatable)")
+    ik.add_argument("--reporter", help="who sent --file bundles")
+    ik.add_argument("--from-issues", action="store_true", help="read open issues that contain a bundle")
+    ik.add_argument("--repo", default="msr2604/mobile-review-bench")
+    ik.add_argument("--close", action="store_true", help="comment on and close merged issues")
+    ik.set_defaults(fn=cmd_intake)
+    sub.add_parser("leaderboard", help="rebuild leaderboard/LEADERBOARD.md from submissions").set_defaults(fn=cmd_leaderboard)
 
     mt = sub.add_parser("maintainer", help="adoption snapshots and impact report (project owner)")
     mt.add_argument("action", choices=["collect", "report"])

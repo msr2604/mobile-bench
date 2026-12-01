@@ -14,7 +14,7 @@ from __future__ import annotations
 
 import re
 import subprocess
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 from review_bench.core.packs import select_packs
 
@@ -33,7 +33,7 @@ def candidates(repo: str, pack_id: str, since: str, min_age_days: int = 180, min
                limit: int = 20, path_prefix: str = ""):
     """Yield (sha, date, changed_lines, files, subject), newest first."""
     pack = select_packs([pack_id])[0]
-    until = (datetime.now(timezone.utc) - timedelta(days=min_age_days)).date().isoformat()
+    until = (datetime.now(UTC) - timedelta(days=min_age_days)).date().isoformat()
     globs = [f"{path_prefix}{g}" if path_prefix else g for g in pack.file_globs]
     # Cheap passes first (file names need only trees); line counts need file contents, so they run last.
     log = _git(repo, "log", f"--since={since}", f"--until={until}", "--no-merges", "--format=%x00%h%x09%ad%x09%s",

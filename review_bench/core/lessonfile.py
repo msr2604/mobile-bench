@@ -7,10 +7,11 @@ A lesson is a Markdown file with a small front matter block, stored in
 from __future__ import annotations
 
 import json
+import re
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 
-from review_bench.core.paths import lessons_dir
+from review_bench.core.paths import lessons_dir, local_lessons_dir
 
 STATUSES = ("proposed", "accepted", "rejected")
 # reviewer: tips for the reviewer prompt ('learned' variant only; dev-split evidence only)
@@ -32,6 +33,8 @@ class Lesson:
     last_seen: str = ""
     source_splits: list[str] = field(default_factory=list)
     evidence: list[str] = field(default_factory=list)  # run ids and task ids; kept out of the statement
+    trials: list[dict] = field(default_factory=list)  # lesson trials: base vs with-lesson scores on the dev split
+    reporters: list[str] = field(default_factory=list)  # who saw this lesson (GitHub logins from shared bundles; "local")
 
     def to_markdown(self) -> str:
         meta = {k: v for k, v in asdict(self).items() if k not in ("lesson", "why", "how_to_apply")}
@@ -59,6 +62,26 @@ class Lesson:
         for name in ("lesson", "why", "how_to_apply"):
             meta[name] = "\n".join(sections.get(name, [])).strip()
         return cls(**meta)
+
+
+SPECIFIC = [
+    (re.compile(r"\b[\w./-]+\.(kt|kts|java|xml|swift|m|h|mm|dart|tsx?|jsx?|gradle|plist)\b"), "file path"),
+    (re.compile(r"\bline\s+\d+", re.I), "line number"),
+    (re.compile(r"https?://|github\.com", re.I), "link or repo"),
+    (re.compile(r"\b(claude|gpt|gemini|llama|mistral|qwen|deepseek|mockllm|sonnet|opus|haiku)\b", re.I), "model name"),
+]
+
+
+def lint(lesson: Lesson, task_ids: set[str] = frozenset()) -> list[str]:
+    """Problems that make a lesson specific to one run instead of generic."""
+    text = " ".join([lesson.title, lesson.lesson, lesson.why, lesson.how_to_apply])
+    problems = [f"mentions a {what}" for pattern, what in SPECIFIC if pattern.search(text)]
+    problems += [f"mentions task id '{t}'" for t in task_ids if t and t in text]
+    if len(lesson.lesson) < 40:
+        problems.append("lesson statement is too short to be useful")
+    return problems
+
+
 
 
 def lesson_path(lesson: Lesson, root: Path | None = None) -> Path:
@@ -89,10 +112,33 @@ def load_all(root: Path | None = None, status: str | None = None) -> list[Lesson
     return out
 
 
+def load_merged(status: str | None = None) -> list[Lesson]:
+    """Shipped and local lessons together, one per id.
+
+    A decision made upstream (accepted or rejected in the shipped set) wins. Otherwise the local copy
+    wins, carrying the shipped lesson's trials plus your own."""
+    shipped = {x.id: x for x in load_all(lessons_dir())}
+    local = {x.id: x for x in load_all(local_lessons_dir())}
+    out = []
+    for lesson_id in sorted(shipped.keys() | local.keys()):
+        s, mine = shipped.get(lesson_id), local.get(lesson_id)
+        if s and (s.status in ("accepted", "rejected") or not mine):
+            chosen = s
+        else:
+            chosen = mine
+            if s:
+                known = {(t.get("reporter"), t.get("base_run")) for t in mine.trials}
+                chosen.trials = mine.trials + [t for t in s.trials if (t.get("reporter"), t.get("base_run")) not in known]
+        if status is None or chosen.status == status:
+            out.append(chosen)
+    return out
+
+
 def reviewer_tips(root: Path | None = None) -> list[str]:
     """Accepted reviewer lessons learned only from dev-split evidence: safe to add to the prompt."""
+    lessons = load_all(root, "accepted") if root else load_merged("accepted")
     return [
         lesson.lesson
-        for lesson in load_all(root, "accepted")
+        for lesson in lessons
         if lesson.scope == "reviewer" and lesson.source_splits and set(lesson.source_splits) <= {"dev"}
     ]

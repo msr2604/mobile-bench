@@ -7,30 +7,13 @@ belong in `evidence` only. `lint()` enforces this before anything is saved.
 
 from __future__ import annotations
 
-import re
 from datetime import date
 
 from review_bench.core import lessonfile
-from review_bench.core.lessonfile import Lesson
+from review_bench.core.lessonfile import Lesson, lint
+from review_bench.core.paths import lessons_dir, local_lessons_dir
 from review_bench.core.taxonomy import BUCKETS, tags_for
 from review_bench.learn.observe import Observation
-
-SPECIFIC = [
-    (re.compile(r"\b[\w./-]+\.(kt|kts|java|xml|swift|m|h|mm|dart|tsx?|jsx?|gradle|plist)\b"), "file path"),
-    (re.compile(r"\bline\s+\d+", re.I), "line number"),
-    (re.compile(r"https?://|github\.com", re.I), "link or repo"),
-    (re.compile(r"\b(claude|gpt|gemini|llama|mistral|qwen|deepseek|mockllm|sonnet|opus|haiku)\b", re.I), "model name"),
-]
-
-
-def lint(lesson: Lesson, task_ids: set[str] = frozenset()) -> list[str]:
-    """Problems that make a lesson specific to one run instead of generic."""
-    text = " ".join([lesson.title, lesson.lesson, lesson.why, lesson.how_to_apply])
-    problems = [f"mentions a {what}" for pattern, what in SPECIFIC if pattern.search(text)]
-    problems += [f"mentions task id '{t}'" for t in task_ids if t and t in text]
-    if len(lesson.lesson) < 40:
-        problems.append("lesson statement is too short to be useful")
-    return problems
 
 
 def _human(bucket: str) -> str:
@@ -95,6 +78,7 @@ def update_store(observations: list[Observation], task_ids: set[str] = frozenset
 
     Rejected lessons stay rejected (their counts still update). Returns a summary.
     """
+    root = root or local_lessons_dir()  # learning from your runs never edits the shipped lessons
     existing = {lesson.id: lesson for lesson in lessonfile.load_all(root)}
     today = date.today().isoformat()
     summary = {"new": [], "updated": [], "skipped": [], "retired": []}
@@ -129,13 +113,16 @@ def update_store(observations: list[Observation], task_ids: set[str] = frozenset
 
 
 def set_status(lesson_id: str, status: str, root=None) -> Lesson:
-    for lesson in lessonfile.load_all(root):
-        if lesson.id == lesson_id:
-            if status == "accepted" and lesson.scope == "reviewer" and not set(lesson.source_splits) <= {"dev"}:
-                raise ValueError("reviewer lessons may only come from dev-split evidence")
-            lesson.status = status
-            lessonfile.save(lesson, root)
-            return lesson
+    """Local lessons first; then the shipped set (a maintainer's decision, committed with the repo)."""
+    for where in ([root] if root else [local_lessons_dir(), lessons_dir()]):
+        lesson = next((x for x in lessonfile.load_all(where) if x.id == lesson_id), None)
+        if lesson is None:
+            continue
+        if status == "accepted" and lesson.scope == "reviewer" and not set(lesson.source_splits) <= {"dev"}:
+            raise ValueError("reviewer lessons may only come from dev-split evidence")
+        lesson.status = status
+        lessonfile.save(lesson, where)
+        return lesson
     raise KeyError(lesson_id)
 
 

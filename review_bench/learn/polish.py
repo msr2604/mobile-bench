@@ -10,6 +10,7 @@ import asyncio
 import json
 
 from review_bench.core import lessonfile
+from review_bench.core.paths import local_lessons_dir
 from review_bench.learn.lessons import lint
 
 PROMPT = """Rewrite this lesson for a public benchmark of AI code review on mobile apps (Android, iOS, Flutter, React Native).
@@ -40,6 +41,7 @@ async def _rewrite(model_name: str, lesson: lessonfile.Lesson) -> dict | None:
 
 def polish(model_name: str, task_ids: set[str] = frozenset(), root=None) -> dict:
     summary = {"rewritten": [], "kept": []}
+    root = root or local_lessons_dir()
     for lesson in lessonfile.load_all(root, "proposed"):
         data = asyncio.run(_rewrite(model_name, lesson))
         if not data:
