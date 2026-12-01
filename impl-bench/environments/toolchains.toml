@@ -1,0 +1,33 @@
+# Toolchains a task can name in env.toolchain. `platforms` lists where its tests can run. `requires` lists commands that must be on PATH;
+# `requires_<platform>` adds commands needed only for that platform. Pin exact versions per task
+# in its setup command (Gradle wrapper, .xcode-version, .fvmrc, .nvmrc), read from the source repo's CI.
+
+[node]
+platforms = ["host"]
+about = "Node.js only: demo tasks and JavaScript-only tests"
+requires = ["node"]
+
+[android_gradle]
+platforms = ["android"]
+about = "JDK and Android SDK; JVM unit tests through the project's Gradle wrapper"
+requires = ["java"]
+notes = "Set ANDROID_HOME. Instrumented tests (emulator) are out of scope for 0.1."
+
+[xcode]
+platforms = ["ios"]
+about = "Xcode with an iOS Simulator runtime; XCTest through xcodebuild"
+requires = ["xcodebuild", "xcrun"]
+
+[flutter]
+platforms = ["host", "android", "ios"]
+about = "Flutter SDK; `flutter test` on the host, platform builds need the Android or iOS toolchain"
+requires = ["flutter"]
+requires_android = ["java"]
+requires_ios = ["xcodebuild", "pod"]
+
+[react_native]
+platforms = ["host", "android", "ios"]
+about = "Node.js with the repository's package manager; Jest on the host"
+requires = ["node"]
+requires_android = ["java"]
+requires_ios = ["xcodebuild", "pod"]

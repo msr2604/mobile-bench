@@ -1,0 +1,8 @@
+{
+  "name": "demo-todo",
+  "private": true,
+  "description": "Synthetic to-do app logic used by Implementation Bench demo tasks",
+  "scripts": {
+    "test": "node --test"
+  }
+}

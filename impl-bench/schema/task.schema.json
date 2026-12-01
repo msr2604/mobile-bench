@@ -1,0 +1,73 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Implementation Bench task",
+  "type": "object",
+  "required": ["id", "framework", "kind", "split", "source", "input", "env", "expected", "labels"],
+  "properties": {
+    "id": {"type": "string", "pattern": "^[a-z0-9][a-z0-9_-]*$"},
+    "framework": {"enum": ["compose", "android_views", "swiftui", "uikit", "flutter", "react_native", "demo"]},
+    "kind": {"enum": ["bug_fix", "feature", "refactor"]},
+    "split": {"enum": ["dev", "test", "heldout", "demo"]},
+    "source": {
+      "type": "object",
+      "required": ["repo", "license", "base_commit", "gold_commit"],
+      "properties": {
+        "repo": {"type": "string", "description": "owner/name on GitHub, or demo:<name> for a demo task"},
+        "license": {"type": "string", "description": "SPDX id"},
+        "base_commit": {"type": "string", "description": "the commit the agent starts from"},
+        "gold_commit": {"type": "string", "description": "the real change; never shown to the agent"},
+        "pr_url": {"type": "string"},
+        "app_dir": {"type": "string", "description": "folder holding the app in a monorepo; commands run there"}
+      }
+    },
+    "input": {
+      "type": "object",
+      "required": ["problem_statement"],
+      "properties": {
+        "problem_statement": {"type": "string"},
+        "spec": {"type": "string"}
+      }
+    },
+    "env": {
+      "type": "object",
+      "required": ["toolchain", "commands"],
+      "properties": {
+        "toolchain": {"type": "string", "description": "a table in environments/toolchains.toml"},
+        "commands": {
+          "type": "object",
+          "description": "one entry per platform the tests run on",
+          "propertyNames": {"enum": ["android", "ios", "host"]},
+          "additionalProperties": {
+            "type": "object",
+            "required": ["test"],
+            "properties": {
+              "setup": {"type": "string"},
+              "build": {"type": "string"},
+              "test": {"type": "string", "description": "{tests} is replaced by the test ids"},
+              "report": {"type": "string", "description": "glob for JUnit XML reports, relative to the app folder"}
+            }
+          }
+        }
+      }
+    },
+    "expected": {
+      "type": "object",
+      "required": ["fail_to_pass", "test_files"],
+      "properties": {
+        "fail_to_pass": {"type": "array", "items": {"type": "string"}, "minItems": 1},
+        "pass_to_pass": {"type": "array", "items": {"type": "string"}},
+        "test_files": {"type": "array", "items": {"type": "string"}, "minItems": 1},
+        "files_changed": {"type": "integer", "minimum": 1}
+      }
+    },
+    "labels": {
+      "type": "object",
+      "required": ["created_by"],
+      "properties": {
+        "created_by": {"type": "string"},
+        "verified_on": {"type": "array", "items": {"enum": ["android", "ios", "host"]}},
+        "notes": {"type": "string"}
+      }
+    }
+  }
+}

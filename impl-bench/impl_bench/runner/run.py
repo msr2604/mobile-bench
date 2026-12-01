@@ -1,0 +1,139 @@
+"""Run an agent on tasks: give it a clean checkout, collect its patch, run the hidden tests, write a run card."""
+
+from __future__ import annotations
+
+import platform as _platform
+import shutil
+import tempfile
+import time
+from concurrent.futures import ThreadPoolExecutor
+from datetime import datetime, timezone
+from pathlib import Path
+
+from impl_bench.agents import cli as agents
+from impl_bench.core import __version__, paths, prompt, runcard, scoring, toolchains
+from impl_bench.core.tasks import platforms as task_platforms
+from impl_bench.workspace import execute, git
+
+
+def plan(tasks: list[dict], only: list[str] | None = None) -> tuple[list[tuple[dict, list[str]]], list[dict]]:
+    """Which platforms of each task this machine can run. Returns (runnable, skipped with reasons)."""
+    runnable, skipped = [], []
+    for t in tasks:
+        chosen = []
+        for p in task_platforms(t):
+            if only and p not in only:
+                continue
+            gaps = toolchains.missing(t["env"]["toolchain"], p)
+            if gaps:
+                skipped.append({"task": t["id"], "platform": p, "missing": gaps})
+            else:
+                chosen.append(p)
+        if chosen:
+            runnable.append((t, chosen))
+    return runnable, skipped
+
+
+def attempt(task: dict, platforms: list[str], agent: agents.Agent, out: Path, keep: bool = False) -> dict:
+    """One attempt at one task. Everything it produced is kept in `out`."""
+    out.mkdir(parents=True, exist_ok=True)
+    src = task["source"]
+    repo = fetch(task)
+    scratch = Path(tempfile.mkdtemp(prefix=f"impl-bench-{task['id']}-", dir=_scratch_root()))
+    try:
+        work = scratch / "agent"
+        git.export(repo, src["base_commit"], work)
+        start_commit = git.snapshot(work)
+        result = agents.run(agent, prompt.build(task), work, out / "agent.log")
+        patch = git.patch_since(work, start_commit)
+        (out / "patch.diff").write_bytes(patch)
+
+        check = scratch / "check"
+        git.export(repo, src["base_commit"], check)
+        error = git.apply_patch(check, patch)
+        verdicts = {}
+        if error:
+            (out / "apply-error.txt").write_text(error, encoding="utf-8")
+            for p in platforms:
+                verdicts[p] = scoring.platform_verdict("patch_failed", {}, {})
+        else:
+            git.copy_files_from(repo, src["gold_commit"], task["expected"]["test_files"], check)
+            f2p, p2p = task["expected"]["fail_to_pass"], task["expected"].get("pass_to_pass", [])
+            for p in platforms:
+                status, outcome, seconds = execute.run_platform(check, task, p, f2p + p2p, out / f"test-{p}.log")
+                verdicts[p] = scoring.platform_verdict(status, {t: outcome[t] for t in f2p},
+                                                       {t: outcome[t] for t in p2p})
+                verdicts[p]["seconds"] = round(seconds, 1)
+    finally:
+        if keep:
+            print(f"kept checkouts in {scratch}")
+        else:
+            shutil.rmtree(scratch, ignore_errors=True)
+    return {
+        "task": task["id"],
+        "framework": task["framework"],
+        "resolved": scoring.attempt_resolved(verdicts),
+        "platforms": verdicts,
+        "patch_bytes": len(patch),
+        "agent": {"exit_code": result.exit_code, "seconds": round(result.seconds, 1), "timed_out": result.timed_out,
+                  **result.details},
+    }
+
+
+def fetch(task: dict) -> Path:
+    """The task's repository with its base and fix commits present."""
+    src = task["source"]
+    repo = git.clone(src["repo"])
+    for commit in (src["base_commit"], src["gold_commit"]):
+        git.ensure_commit(repo, commit)
+    return repo
+
+
+def _scratch_root() -> Path:
+    root = paths.cache_dir() / "scratch"
+    root.mkdir(parents=True, exist_ok=True)
+    return root
+
+
+def run(tasks: list[dict], agent: agents.Agent, attempts: int = 1, jobs: int = 1, only: list[str] | None = None,
+        selection: dict | None = None, keep: bool = False, progress=print) -> tuple[dict, Path]:
+    runnable, skipped = plan(tasks, only)
+    if not runnable:
+        raise SystemExit("Nothing this machine can run. `impl-bench doctor` shows which toolchains are missing.")
+    stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+    run_id = f"{stamp}-{agent.label.replace('/', '_')}"
+    root = paths.runs_dir() / run_id
+    work = [(t, ps, n) for t, ps in runnable for n in range(1, attempts + 1)]
+
+    def one(item):
+        t, ps, n = item
+        a = attempt(t, ps, agent, root / t["id"] / str(n), keep)
+        a["attempt"] = n
+        mark = "resolved" if a["resolved"] else ", ".join(f"{p}: {v['status']}" if v["status"] != scoring.OK
+                                                          else f"{p}: tests failed" for p, v in a["platforms"].items())
+        progress(f"  {t['id']} #{n}: {mark}")
+        return a
+
+    for t, _ in runnable:  # clone and fetch once, before attempts run in parallel
+        fetch(t)
+    started = time.monotonic()
+    progress(f"Running {agent.label} on {len(runnable)} tasks x {attempts} attempts ({jobs} at a time)...")
+    with ThreadPoolExecutor(max_workers=max(1, jobs)) as pool:
+        results = list(pool.map(one, work))
+    card = {
+        "bench": "impl-bench",
+        "bench_version": __version__,
+        "run_id": run_id,
+        "created": stamp,
+        "agent": {"kind": agent.kind, "model": agent.model, "shell": agent.shell,
+                  "command": agent.command or None, "tested_adapter": agent.kind in agents.TESTED},
+        "selection": selection or {},
+        "attempts_per_task": attempts,
+        "machine": {"os": _platform.system(), "arch": _platform.machine()},
+        "skipped": skipped,
+        "partial": bool(skipped),
+        "seconds": round(time.monotonic() - started, 1),
+        "results": results,
+        "totals": runcard.totals(results),
+    }
+    return card, runcard.save(card)

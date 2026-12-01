@@ -5,14 +5,14 @@ Benchmarks for AI on mobile engineering work: Android, iOS, Flutter and React Na
 [![CI](https://github.com/msr2604/mobile-bench/actions/workflows/ci.yml/badge.svg)](https://github.com/msr2604/mobile-bench/actions/workflows/ci.yml)
 [![Code: Apache-2.0](https://img.shields.io/badge/code-Apache--2.0-blue)](LICENSE)
 
-> **Status: work in progress.** Review Bench is usable today with early results. Implementation Bench is planned.
+> **Status: work in progress.** Review Bench is usable today with early results. Implementation Bench runs end to end on demo tasks; tasks from real apps are being collected. More models coming soon.
 
 General coding benchmarks say little about mobile work: lifecycle and process death, main-thread rules, offline data, platform permissions, accessibility and six UI frameworks with different failure modes. Mobile Bench measures AI tools on that work, with tasks taken from real open-source apps.
 
 | Benchmark | Question it answers | Status |
 | --- | --- | --- |
 | [Review Bench](review-bench/) | Does an AI reviewer find real bugs in a mobile pull request, without raising false alarms on clean ones? | 0.6, 55 tasks, four models measured |
-| Implementation Bench | Can an AI agent implement or fix a mobile feature so that it builds and its tests pass? | Planned |
+| [Implementation Bench](impl-bench/) | Can an AI agent implement or fix a mobile feature so that it builds and its tests pass? | 0.1, harness and demo tasks; real-app tasks in progress |
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="review-bench/docs/images/tradeoff-dark.svg">
@@ -28,18 +28,22 @@ Each benchmark lives in its own folder with its own package, data, tests, docume
 ```
 mobile-bench/
 ├── review-bench/     Review Bench: package review_bench, command review-bench
-└── impl-bench/       Implementation Bench (planned)
+└── impl-bench/       Implementation Bench: package impl_bench, command impl-bench
 ```
 
 ## Getting started
 
+Install only the benchmark you want. Each one is its own Python package with its own command.
+
 ```bash
-git clone https://github.com/msr2604/mobile-bench && cd mobile-bench/review-bench
-python3 -m venv .venv && source .venv/bin/activate && pip install -e .   # Python 3.11+
-review-bench doctor && review-bench quickstart
+git clone https://github.com/msr2604/mobile-bench && cd mobile-bench
+python3 -m venv .venv && source .venv/bin/activate        # Python 3.11+
+
+pip install -e review-bench     # Review Bench: review-bench doctor && review-bench quickstart
+pip install -e impl-bench       # Implementation Bench: impl-bench doctor && impl-bench demo
 ```
 
-See the [Review Bench README](review-bench/README.md) for everything else.
+Both can be installed into the same environment. Each folder's README covers the rest: [Review Bench](review-bench/README.md), [Implementation Bench](impl-bench/README.md).
 
 ## Contributing
 
