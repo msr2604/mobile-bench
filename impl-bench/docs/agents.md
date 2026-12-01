@@ -30,4 +30,4 @@ To add a built-in adapter, add a branch to `argv()` in `impl_bench/agents/cli.py
 
 ## Isolation
 
-Agents run on your machine with your user's permissions. The checkout has no history of the real fix, but agents can reach the network. Run agents you do not trust inside a virtual machine or container.
+Agents run on your machine with your user's permissions. The checkout has no history of the real fix and sits in the system temporary folder, apart from the cache. An agent with shell access can still reach the network, the cached source clones in `~/.cache/impl-bench` and this bench's task files. Claude Code without a shell (`--no-shell`) is confined to its folder by `--restricted`. Run agents you do not trust, and runs whose results you publish, inside a virtual machine or container.

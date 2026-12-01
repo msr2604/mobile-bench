@@ -97,6 +97,9 @@ def validate(task: dict, known_toolchains: set[str] | None = None) -> list[str]:
             problems.append(f"platform '{platform}' is not valid for {fw}")
         if not isinstance(c, dict) or not c.get("test"):
             problems.append(f"env.commands.{platform} needs a test command")
+        elif task["expected"].get("pass_to_pass") and not c.get("report"):
+            problems.append(f"env.commands.{platform} needs a JUnit report when there are pass_to_pass tests "
+                            "(without one every test shares the test command's exit code)")
 
     exp = task["expected"]
     if not exp.get("fail_to_pass"):

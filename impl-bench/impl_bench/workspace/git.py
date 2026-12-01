@@ -12,7 +12,6 @@ import os
 import re
 import shutil
 import subprocess
-import tarfile
 import tempfile
 from pathlib import Path
 
@@ -84,19 +83,59 @@ def _demo_repo(name: str) -> Path:
 
 
 def export(repo: Path, commit: str, dest: Path) -> None:
-    """Write the files of one commit into dest (no history)."""
+    """Write the files of one commit into dest, without history, as a normal checkout would.
+
+    A checkout rather than `git archive`, so export-ignore and export-subst attributes do not change the files, and
+    symlinks and Git LFS (when installed) behave as in a developer's clone. Submodules are cloned at their recorded
+    commits, also without history.
+    """
     dest.mkdir(parents=True, exist_ok=True)
-    with tempfile.TemporaryFile() as tmp:
-        tmp.write(git(repo, "archive", "--format=tar", commit))
-        tmp.seek(0)
-        with tarfile.open(fileobj=tmp) as tar:
-            tar.extractall(dest, filter="data")
+    with tempfile.TemporaryDirectory() as tmp:
+        env = {**os.environ, **IDENTITY, "GIT_INDEX_FILE": str(Path(tmp) / "index")}
+        r = subprocess.run(["git", f"--git-dir={_git_dir(repo)}", f"--work-tree={dest}", "checkout", "-f", commit,
+                            "--", "."], capture_output=True, env=env)
+        if r.returncode != 0:
+            raise RuntimeError(f"checkout of {commit} failed: {r.stderr.decode(errors='replace').strip()[:500]}")
+    _submodules(repo, commit, dest)
+
+
+def _git_dir(repo: Path) -> Path:
+    return repo / ".git" if (repo / ".git").exists() else repo
+
+
+def _submodules(repo: Path, commit: str, dest: Path) -> None:
+    if not (dest / ".gitmodules").exists():
+        return
+    config = subprocess.run(["git", "config", "-f", str(dest / ".gitmodules"), "--get-regexp", r"^submodule\..*\.(path|url)$"],
+                            capture_output=True, text=True).stdout
+    names: dict[str, dict] = {}
+    for line in config.splitlines():
+        key, _, value = line.partition(" ")
+        name, key_name = key[len("submodule."):].rsplit(".", 1)
+        names.setdefault(name, {})[key_name] = value
+    urls = {v["path"]: v["url"] for v in names.values() if "path" in v and "url" in v}
+    for line in git(repo, "ls-tree", "-r", commit).decode().splitlines():
+        meta, _, path = line.partition("\t")
+        _mode, kind, sha = meta.split()
+        if kind != "commit" or path not in urls:
+            continue
+        target = dest / path
+        if not target.resolve().is_relative_to(dest.resolve()):
+            raise ValueError(f"submodule outside the checkout: {path}")
+        shutil.rmtree(target, ignore_errors=True)
+        subprocess.run(["git", "clone", "-q", "--filter=blob:none", "--no-checkout", urls[path], str(target)], check=True)
+        git(target, "checkout", "-q", sha)
+        shutil.rmtree(target / ".git")
 
 
 def snapshot(dest: Path) -> str:
-    """Make dest a fresh one-commit repository and return that commit, the agent's starting point."""
+    """Make dest a fresh one-commit repository and return that commit, the agent's starting point.
+
+    Every file is added, even ones .gitignore matches: the export holds only files the source repository tracks, and
+    an agent's edits to a tracked-but-ignored file must reach its patch.
+    """
     git(dest, "init", "-q")
-    git(dest, "add", "-A")
+    git(dest, "add", "-A", "--force")
     git(dest, "commit", "-qm", "base", "--allow-empty")
     return git(dest, "rev-parse", "HEAD").decode().strip()
 

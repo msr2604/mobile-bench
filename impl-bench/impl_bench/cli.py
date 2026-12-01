@@ -92,7 +92,11 @@ def cmd_report(args) -> int:
     if not cards:
         print("No runs yet. Try `impl-bench demo --agent claude-code --model sonnet`.")
         return 0
-    print(table(cards if args.all else latest_per_agent(cards)))
+    shown = cards if args.all else latest_per_agent(cards)
+    if not shown:
+        print("No full runs yet; `impl-bench report --all` also shows filtered and partial runs.")
+        return 0
+    print(table(shown))
     return 0
 
 
@@ -192,7 +196,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--ids", help="only these task ids, comma separated")
     p.set_defaults(fn=cmd_run)
     p = sub.add_parser("report", help="latest results as a table")
-    p.add_argument("--all", action="store_true", help="every run, not only the newest per agent")
+    p.add_argument("--all", action="store_true", help="every run, including filtered and partial ones")
     p.set_defaults(fn=cmd_report)
     p = sub.add_parser("tasks", help="list tasks")
     p.add_argument("--framework")

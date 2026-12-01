@@ -29,6 +29,7 @@ def totals(attempts: list[dict]) -> dict:
         "by_platform": {p: rate(rows) for p, rows in sorted(by_platform.items())},
         "build_failures": sum(v["status"] == "build_failed" for a in attempts for v in a["platforms"].values()),
         "empty_patches": sum(not a.get("patch_bytes") for a in attempts),
+        "errors": sum(bool(a.get("error")) for a in attempts),
         "agent_timeouts": sum(bool(a.get("agent", {}).get("timed_out")) for a in attempts),
     }
 

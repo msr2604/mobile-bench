@@ -1,5 +1,17 @@
 # Changelog
 
+## Unreleased
+
+Fixes from a full review.
+
+- Agent checkouts are made in the system temporary folder, away from the cached clones; the README states what is and is not isolated.
+- One failing attempt no longer stops a run: it is recorded as an error and the run card is still written.
+- Checkouts use `git checkout` instead of `git archive`, so export-ignore files, symlinks and submodules match a real clone.
+- Edits to tracked files that `.gitignore` also matches now reach the agent's patch.
+- Tasks with `pass_to_pass` tests must give a JUnit report.
+- `mine` finds pull requests merged with merge commits; draft ids include the commit.
+- `report` shows only full runs by default and labels filtered or partial runs; run ids are unique.
+
 ## 0.1.0
 
 First working harness.

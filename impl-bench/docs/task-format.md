@@ -41,7 +41,7 @@ One JSON object per line in `tasks/<framework>.jsonl`. The schema is [schema/tas
 | `source.app_dir` | Folder that holds the app in a monorepo; commands run there |
 | `env.commands` | One entry per platform: `android`, `ios`, or `host` (tests that need no device or platform build, such as Jest or `flutter test`) |
 | `test` | The test command. `{tests}` is replaced by the test ids, if present |
-| `report` | Glob for JUnit XML files. Without it, every test shares the test command's exit code |
+| `report` | Glob for JUnit XML files. Without it, every test shares the test command's exit code, so a task with `pass_to_pass` tests must have one |
 | `fail_to_pass` | Tests that fail before the change and pass after it |
 | `pass_to_pass` | Tests that pass before and must still pass |
 | `test_files` | Files holding the hidden tests; copied in from the real change before scoring |

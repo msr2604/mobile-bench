@@ -45,6 +45,11 @@ class Tasks(unittest.TestCase):
         t["source"] = {**t["source"], "repo": "owner/app", "base_commit": "a" * 40, "gold_commit": "b" * 40}
         self.assertEqual(tasks.validate(t), ["test and heldout tasks must be verified on every platform they list"])
 
+    def test_pass_to_pass_needs_a_report(self):
+        t = task()
+        t["env"] = {"toolchain": "node", "commands": {"host": {"test": "node --test"}}}
+        self.assertIn("needs a JUnit report", " ".join(tasks.validate(t)))
+
 
 class Results(unittest.TestCase):
     def test_matching_by_full_name_bare_name_and_class(self):

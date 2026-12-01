@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import platform as _platform
+import secrets
 import shutil
 import tempfile
 import time
@@ -90,9 +91,8 @@ def fetch(task: dict) -> Path:
 
 
 def _scratch_root() -> Path:
-    root = paths.cache_dir() / "scratch"
-    root.mkdir(parents=True, exist_ok=True)
-    return root
+    """Agent checkouts live in the system temporary folder, apart from the cache that holds the source clones."""
+    return Path(tempfile.gettempdir())
 
 
 def run(tasks: list[dict], agent: agents.Agent, attempts: int = 1, jobs: int = 1, only: list[str] | None = None,
@@ -101,15 +101,22 @@ def run(tasks: list[dict], agent: agents.Agent, attempts: int = 1, jobs: int = 1
     if not runnable:
         raise SystemExit("Nothing this machine can run. `impl-bench doctor` shows which toolchains are missing.")
     stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
-    run_id = f"{stamp}-{agent.label.replace('/', '_')}"
+    run_id = f"{stamp}-{agent.label.replace('/', '_')}-{secrets.token_hex(2)}"
     root = paths.runs_dir() / run_id
     work = [(t, ps, n) for t, ps in runnable for n in range(1, attempts + 1)]
 
     def one(item):
         t, ps, n = item
-        a = attempt(t, ps, agent, root / t["id"] / str(n), keep)
+        out = root / t["id"] / str(n)
+        try:
+            a = attempt(t, ps, agent, out, keep)
+        except Exception as exc:  # noqa: BLE001 - one broken attempt must not lose the whole run
+            out.mkdir(parents=True, exist_ok=True)
+            (out / "error.txt").write_text(f"{type(exc).__name__}: {exc}\n", encoding="utf-8")
+            a = {"task": t["id"], "framework": t["framework"], "resolved": False, "error": f"{type(exc).__name__}: {exc}"[:500],
+                 "platforms": {p: scoring.platform_verdict("error", {}, {}) for p in ps}, "patch_bytes": 0, "agent": {}}
         a["attempt"] = n
-        mark = "resolved" if a["resolved"] else ", ".join(f"{p}: {v['status']}" if v["status"] != scoring.OK
+        mark = "resolved" if a["resolved"] else f"error: {a['error']}" if a.get("error") else ", ".join(f"{p}: {v['status']}" if v["status"] != scoring.OK
                                                           else f"{p}: tests failed" for p, v in a["platforms"].items())
         progress(f"  {t['id']} #{n}: {mark}")
         return a

@@ -48,7 +48,7 @@ Tasks whose toolchain this machine lacks (for example iOS tasks on Linux) are sk
 
 ## How an attempt is scored
 
-1. The agent's folder is an export of the base commit with a fresh one-commit git history, so the real fix cannot be found with `git log`.
+1. The agent's folder is a checkout of the base commit, in the system temporary folder, with a fresh one-commit git history, so the real fix is not in its history. See Limitations for what this does not prevent.
 2. Everything the agent changed becomes a patch.
 3. The patch is applied to a second clean export, and the hidden test files are copied in from the real fix, replacing any test edits the agent made.
 4. For each platform the task lists, the setup, build and test commands run. The attempt is **resolved** when, on every platform, the build succeeds, every `fail_to_pass` test passes and every `pass_to_pass` test still passes. A test that does not run counts as not passing.
@@ -87,7 +87,7 @@ Standard library only. Each module imports only the modules listed in [tests/tes
 
 - No tasks from real apps yet; 0.2 adds the first verified Android tasks.
 - Unit tests only (JVM, XCTest, `flutter test`, Jest). Instrumented and UI tests are later.
-- Agents run on your machine, not in a container. They can reach the network; the prompt asks them not to look up the fix, but nothing enforces it. Run untrusted agents in a virtual machine or container.
+- Agents run on your machine, not in a container. An agent with shell access can reach the network and, if it looks, the cached source clones in `~/.cache/impl-bench` and this bench's own task files, which hold the real fixes. The prompt asks agents not to look for the fix; nothing enforces it. Claude Code with `--no-shell` is confined to its folder. For results you publish, run agents in a virtual machine or container.
 - The Codex and Gemini adapters follow each tool's documented flags but have not yet been checked end to end.
 
 ## License

@@ -59,6 +59,22 @@ class EndToEnd(unittest.TestCase):
         self.assertEqual(patch.count("+++ b/seen.txt"), 1)
         self.assertIn("base", patch, "the agent's repository has one commit, named base")
 
+    def test_one_broken_attempt_does_not_lose_the_run(self):
+        t = json.loads(json.dumps(self.task))
+        t["expected"]["test_files"] = ["../outside.js"]
+        card, path = runner.run([t, self.task], Agent(kind="command", command="true"), progress=lambda *_: None)
+        broken, fine = card["results"]
+        self.assertIn("outside the checkout", broken["error"])
+        self.assertEqual(broken["platforms"]["host"]["status"], "error")
+        self.assertNotIn("error", fine)
+        self.assertEqual(card["totals"]["errors"], 1)
+        self.assertTrue(path.exists())
+
+    def test_agent_works_outside_the_cache(self):
+        card, path = self.go("pwd > where.txt")
+        patch = (path.parent / "demo-item-count-plural" / "1" / "patch.diff").read_text()
+        self.assertNotIn(str(paths.cache_dir()), patch)
+
     def test_breaking_the_build_is_reported(self):
         t = json.loads(json.dumps(self.task))
         t["env"]["commands"]["host"]["build"] = "node -e 'require(\"./src/countLabel\")'"
