@@ -6,7 +6,7 @@ Review Bench is a work in progress. This page records what exists today, what is
 
 - Six framework packs: Jetpack Compose, Android Views, SwiftUI, UIKit, Flutter and React Native.
 - 96 tasks: 45 mined bugs and 35 clean pull requests from 13 open-source apps, and 16 seeded bugs. Eleven mined tasks need repository context.
-- Scoring by file and line, with the first five findings credited one bug each, a clean-PR pass rate, and a review score that combines the two.
+- Scoring by file and line, with the first five findings credited one bug each, correct approvals on clean pull requests, and a review score that combines the two.
 - Repository-context mode (`--context repo`) for `claudecode/` models.
 - A feedback loop: lessons proposed from runs, lesson trials on the dev split, sharing, and a weekly intake of shared results.
 - Onboarding commands: `doctor`, `init`, `quickstart` and `report`.
@@ -40,8 +40,8 @@ Review Bench is a work in progress. This page records what exists today, what is
 | --- | --- | --- |
 | Bugs found | Share of labelled bugs credited to one of the first five findings (matching path, line within ±2) | Run, framework, bucket |
 | Serious bugs found | The same, for high-severity bugs | Run |
-| Clean-PR pass rate | Share of clean tasks with a readable reply and no false alarm | Run |
-| Review score | Harmonic mean of bugs found and clean-PR pass rate | Run |
+| Correct approvals | Share of clean tasks with a readable reply and no false alarm | Run |
+| Review score | Harmonic mean of bugs found and correct approvals | Run |
 | False alarms per task | Findings that match no bug and no `also_valid` item | Run, framework |
 | Bucket agreement | Share of found bugs where the reviewer chose the key's bucket | Run |
 | Stability | Bugs found per repeat, and tasks whose outcome changes between repeats | Run |

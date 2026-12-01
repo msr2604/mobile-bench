@@ -8,7 +8,7 @@ This guide describes how tasks are found, built and labelled. Contributions foll
 | --- | --- | --- |
 | Mined bug | A real pull request that introduced a bug, paired with the later commit that fixed it | Bugs found |
 | Seeded bug | Synthetic code with one planted problem, for buckets that are rare in history | Bugs found |
-| Clean | A merged pull request with no known defect | Clean-PR pass: a readable reply with no finding outside `also_valid` |
+| Clean | A merged pull request with no known defect | Correct approval: a readable reply with no finding outside `also_valid` |
 | Context | A mined bug whose line is in the diff but that needs one to three other files to recognise | Bugs found, in `--context repo` runs only |
 
 The target mix per framework is about 60% mined and 40% seeded bugs, plus clean tasks.

@@ -16,7 +16,7 @@ General coding benchmarks say little about mobile work: lifecycle and process de
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="review-bench/docs/images/tradeoff-dark.svg">
-  <img alt="Scatter of bugs found against clean-PR pass rate for four Claude models" src="review-bench/docs/images/tradeoff-light.svg" width="100%">
+  <img alt="Scatter of bugs found against correct approvals for four Claude models" src="review-bench/docs/images/tradeoff-light.svg" width="100%">
 </picture>
 
 *From Review Bench: the models that find the most bugs are not the ones that best leave clean pull requests alone. See the [full results](review-bench/README.md#results).*

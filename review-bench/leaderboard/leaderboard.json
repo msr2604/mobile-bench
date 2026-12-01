@@ -1,50 +1,50 @@
 {
-  "bench": "0.6",
-  "test_tasks": 29,
+  "bench": "0.7",
+  "test_tasks": 61,
   "rows": [
     {
       "model": "claudecode/sonnet",
-      "bench": "0.6",
+      "bench": "0.7",
       "contributors": 1,
-      "recall": 0.9123,
-      "high_severity_recall": 0.875,
-      "clean_pass_rate": 0.7667,
-      "false_positives_per_task": 1.1494,
-      "bucket_agreement": 0.7885,
-      "review_score": 0.8332
+      "recall": 0.8889,
+      "high_severity_recall": 0.8889,
+      "clean_pass_rate": 0.5455,
+      "false_positives_per_task": 1.1475,
+      "bucket_agreement": 0.85,
+      "review_score": 0.6761
     },
     {
       "model": "claudecode/opus",
-      "bench": "0.6",
+      "bench": "0.7",
       "contributors": 1,
-      "recall": 0.9298,
-      "high_severity_recall": 1.0,
-      "clean_pass_rate": 0.7,
-      "false_positives_per_task": 1.4598,
-      "bucket_agreement": 0.7547,
-      "review_score": 0.7987
+      "recall": 0.8778,
+      "high_severity_recall": 0.963,
+      "clean_pass_rate": 0.4343,
+      "false_positives_per_task": 1.5902,
+      "bucket_agreement": 0.8101,
+      "review_score": 0.5811
     },
     {
       "model": "claudecode/fable",
-      "bench": "0.6",
+      "bench": "0.7",
       "contributors": 1,
-      "recall": 0.9825,
+      "recall": 0.9222,
       "high_severity_recall": 1.0,
-      "clean_pass_rate": 0.4333,
-      "false_positives_per_task": 1.6782,
-      "bucket_agreement": 0.7143,
-      "review_score": 0.6014
+      "clean_pass_rate": 0.3333,
+      "false_positives_per_task": 1.6885,
+      "bucket_agreement": 0.7711,
+      "review_score": 0.4896
     },
     {
       "model": "claudecode/haiku",
-      "bench": "0.6",
+      "bench": "0.7",
       "contributors": 1,
-      "recall": 0.8596,
-      "high_severity_recall": 0.8333,
-      "clean_pass_rate": 0.1667,
-      "false_positives_per_task": 2.0575,
-      "bucket_agreement": 0.6122,
-      "review_score": 0.2792
+      "recall": 0.7333,
+      "high_severity_recall": 0.7407,
+      "clean_pass_rate": 0.2222,
+      "false_positives_per_task": 2.0219,
+      "bucket_agreement": 0.6515,
+      "review_score": 0.3411
     }
   ]
 }

@@ -8,6 +8,7 @@ Scores are not comparable with 0.6.
 
 - Test split grows from 31 to 72 tasks: 39 bug tasks (11 of them context tasks, scored only with `--context repo`) and 33 clean pull requests, up from 21 and 10. The 41 new tasks are mined from ten apps, including two new sources (Pocket Casts Android and ente). They favour subtler bugs: wrong state updates, stale snapshots, races, leaks, and lines a reviewer can only judge with another file in view.
 - 95% ranges for review score, bugs found and clean-PR pass rate, from resampling whole tasks. `review-bench report` shows them, and `review-bench figures --table` prints the README results table with them.
+- "Clean-PR pass rate" is renamed to **correct approvals**: the share of clean pull requests where the reviewer raised no false alarm. Run cards keep the `clean_pass_rate` field.
 - Every new label had an AI check with Claude Opus; three disagreements were resolved (one also_valid removed, two items confirmed by their own fix commits).
 
 ## 0.6.0

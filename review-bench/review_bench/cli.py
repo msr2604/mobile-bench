@@ -43,7 +43,7 @@ def _print_card(card: dict, path) -> None:
           f"false alarms/task {t['false_positives_per_task']:.2f}  parse failures {t['parse_failures']}  "
           f"({t['tasks']} tasks x {card['repeats']} repeats)")
     if t.get("clean_tasks"):
-        print(f"clean-PR pass rate {pct(t['clean_pass_rate'])} ({t['clean_tasks']} tasks)")
+        print(f"correct approvals {pct(t['clean_pass_rate'])} ({t['clean_tasks']} clean tasks)")
     if card["repeats"] > 1:
         st = card["stability"]
         print(f"bugs found per repeat {', '.join(pct(x) for x in st['recall_by_repeat'])}; "

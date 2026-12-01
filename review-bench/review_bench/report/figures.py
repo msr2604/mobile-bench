@@ -45,7 +45,7 @@ def _text(x, y, s, fill, size=13, anchor="start", weight=400, extra="") -> str:
 
 
 def tradeoff(cards: list[dict], mode: str = "light") -> str:
-    """Scatter: x = clean-PR pass rate, y = bugs found. One dot per model, labelled directly."""
+    """Scatter: x = correct approvals, y = bugs found. One dot per model, labelled directly."""
     t = THEMES[mode]
     w, h, left, right, top, bottom = 900, 440, 70, 230, 78, 58  # right margin leaves room for labels
     pw, ph = w - left - right, h - top - bottom
@@ -57,7 +57,7 @@ def tradeoff(cards: list[dict], mode: str = "light") -> str:
     def py(v):
         return top + (1 - (v - y_lo) / (1 - y_lo)) * ph
 
-    body = [_text(24, 32, "Bugs found vs clean-PR pass rate", t["ink"], 18, weight=600),
+    body = [_text(24, 32, "Bugs found vs correct approvals", t["ink"], 18, weight=600),
             _text(24, 54, "Each dot is a model. Up = finds more real bugs. Right = fewer false alarms on clean PRs.", t["ink2"], 13)]
     for i in range(6):  # x grid 0..100
         v = i / 5
@@ -68,7 +68,7 @@ def tradeoff(cards: list[dict], mode: str = "light") -> str:
         body.append(f'<line x1="{left}" y1="{py(v):.1f}" x2="{left + pw}" y2="{py(v):.1f}" stroke="{t["grid"]}" stroke-width="1"/>')
         body.append(_text(left - 10, py(v) + 4, f"{v:.0%}", t["muted"], 12, "end"))
     body.append(f'<line x1="{left}" y1="{top + ph}" x2="{left + pw}" y2="{top + ph}" stroke="{t["axis"]}" stroke-width="1"/>')
-    body.append(_text(left + pw / 2, h - 14, "Clean-PR pass rate", t["ink2"], 13, "middle"))
+    body.append(_text(left + pw / 2, h - 14, "Correct approvals", t["ink2"], 13, "middle"))
     body.append(_text(18, top + ph / 2, "Bugs found", t["ink2"], 13, "middle", extra=f'transform="rotate(-90 18 {top + ph / 2:.1f})"'))
     body.append(_text(left + pw - 6, top + ph - 10, "better ↗ (up and right)", t["muted"], 12, "end"))
 
@@ -94,7 +94,7 @@ def tradeoff(cards: list[dict], mode: str = "light") -> str:
         placed.append(box((lx, ly, anchor)))
         body.append(f'<circle cx="{cx:.1f}" cy="{cy:.1f}" r="6" fill="{t["series"]}" stroke="{t["surface"]}" stroke-width="2"/>')
         body.append(_text(lx, ly, label, t["ink"], 13, anchor))
-    return _svg(w, h, t, body, "Scatter of bugs found against clean-PR pass rate, one dot per model")
+    return _svg(w, h, t, body, "Scatter of bugs found against correct approvals, one dot per model")
 
 
 def bucket_heatmap(cards: list[dict], mode: str = "light") -> str:

@@ -73,9 +73,9 @@ def build() -> tuple[Path, Path]:
     lines = ["# Leaderboard", "",
              f"Bench {bench}, test split, diff mode: full runs of all {n_tasks} tasks only. Each contributor's latest run counts once per",
              "model, and each figure is the median across contributors. Ranked by review score, the harmonic mean of bugs found and",
-             "the clean-PR pass rate, so a reviewer cannot rank well by flagging everything. To add a run, see",
+             "correct approvals, so a reviewer cannot rank well by flagging everything. To add a run, see",
              "[CONTRIBUTING.md](../CONTRIBUTING.md).", "",
-             "| Model | Review score | Bugs found | Serious bugs found | Clean-PR pass rate | False alarms per task | Contributors |",
+             "| Model | Review score | Bugs found | Serious bugs found | Correct approvals | False alarms per task | Contributors |",
              "| --- | --- | --- | --- | --- | --- | --- |"]
     for r in rows:
         fp = "-" if r["false_positives_per_task"] is None else f"{r['false_positives_per_task']:.2f}"

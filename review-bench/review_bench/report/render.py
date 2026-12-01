@@ -29,7 +29,7 @@ def results_table(cards: list[dict], names: dict[str, str] | None = None) -> str
     """The README results table: one row per model, best review score first, with 95% ranges."""
     names = names or {}
     rows = sorted(cards, key=lambda c: -(c["totals"].get("review_score") or 0))
-    lines = ["| Model | Review score | Bugs found | Serious bugs found | Clean-PR pass rate | False alarms per task | Bucket agreement |",
+    lines = ["| Model | Review score | Bugs found | Serious bugs found | Correct approvals | False alarms per task | Bucket agreement |",
              "| --- | --- | --- | --- | --- | --- | --- |"]
     for c in rows:
         t = c["totals"]
@@ -58,7 +58,7 @@ def render(card: dict, leaderboard: list[dict] | None = None) -> str:
         "",
         "## Headline",
         "",
-        "| Review score | Bugs found | Serious bugs found | Clean-PR pass rate | False alarms per task | Bucket agreement |",
+        "| Review score | Bugs found | Serious bugs found | Correct approvals | False alarms per task | Bucket agreement |",
         "| --- | --- | --- | --- | --- | --- |",
         (f"| {_ranged(card, 'review_score')} | {_ranged(card, 'recall')} | {_pct(t['high_severity_recall'])} | "
         f"{_ranged(card, 'clean_pass_rate') if t.get('clean_tasks') else '-'} | {t['false_positives_per_task']:.2f} | "
@@ -102,7 +102,7 @@ def render(card: dict, leaderboard: list[dict] | None = None) -> str:
     lines += [f"- {x}" for x in tips]
     # The leaderboard only holds full test-split runs in diff mode.
     if leaderboard and sel.get("split") == "test" and (sel.get("context") or "diff") == "diff":
-        lines += ["", "## Leaderboard", "", "| Model | Review score | Bugs found | Clean-PR pass rate | False alarms/task | Contributors |",
+        lines += ["", "## Leaderboard", "", "| Model | Review score | Bugs found | Correct approvals | False alarms/task | Contributors |",
                   "| --- | --- | --- | --- | --- | --- |"]
         for r in leaderboard[:10]:
             mark = " (this model)" if r["model"] == card["model"] else ""

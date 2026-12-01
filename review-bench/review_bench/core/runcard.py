@@ -23,7 +23,7 @@ def _rate(num: float, den: float) -> float | None:
 
 
 def review_score(recall: float | None, clean_pass: float | None) -> float | None:
-    """Harmonic mean of bugs found and clean-PR pass rate: high only when a reviewer does both."""
+    """Harmonic mean of bugs found and correct approvals: high only when a reviewer does both."""
     if recall is None or clean_pass is None:
         return None
     return round(2 * recall * clean_pass / (recall + clean_pass), 4) if recall + clean_pass else 0.0

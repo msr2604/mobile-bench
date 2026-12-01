@@ -74,7 +74,7 @@ class Report(Sandbox):
 
         text = render(card("p/m", recall_hits=False, clean=True))
         self.assertIn("Weakest area", text)
-        self.assertIn("| 0% | 0% | 0% | 100% |", text)  # review score, bugs found, serious, clean-PR pass rate
+        self.assertIn("| 0% | 0% | 0% | 100% |", text)  # review score, bugs found, serious, correct approvals
         self.assertIn("Missed or unstable", text)
 
 
