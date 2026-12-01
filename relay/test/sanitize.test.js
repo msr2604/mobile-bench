@@ -1,4 +1,4 @@
-// Run: node --test relay/test/
+// Run: node --test relay/test/*.test.js
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { sanitize } from "../src/sanitize.js";

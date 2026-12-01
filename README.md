@@ -73,8 +73,9 @@ The code is split into modules with strict boundaries that talk through files, n
 | --- | --- | --- |
 | `core` | taxonomy, packs, tasks, scoring, prompt, run cards, lesson files | Python only |
 | `runner` | runs the bench, writes run cards | core, Inspect AI |
-| `mine` | finds candidate fix commits for new tasks | core, git |
+| `mine` | finds candidate fix commits and clean PRs; builds tasks from commits | core, git |
 | `learn` | turns run cards into generic lessons | core |
+| `label` | checks answer keys against fix commits (AI check); judges alarms on clean tasks | core, Inspect AI |
 | `product` | finds pain points and opportunities, drafts the next-version plan | core |
 | `maintainer` | adoption snapshots and impact report | Python, `gh` |
 | `usage` | anonymous usage events (OpenTelemetry), asked once, default no | Python |
@@ -95,7 +96,7 @@ On the first interactive command, review-bench asks once whether to share anonym
 
 ```
 packs/<framework>/           # pack.json + tasks.jsonl, data only
-review_bench/<module>/       # core, runner, mine, learn, product, maintainer, usage
+review_bench/<module>/       # core, runner, mine, label, learn, product, maintainer, usage
 review_bench/cli.py          # the review-bench command: the only file that wires modules together
 lessons/                     # proposed / accepted / rejected lessons (Markdown)
 relay/                       # Cloudflare Worker that cleans usage events and forwards them to Grafana

@@ -11,16 +11,15 @@ import json
 
 from inspect_ai import Task, task
 from inspect_ai.dataset import MemoryDataset, Sample
-from inspect_ai.model import ChatMessageSystem, ChatMessageUser
+from inspect_ai.model import ChatMessageSystem, ChatMessageUser, ModelOutput
 from inspect_ai.scorer import Metric, SampleScore, Score, Target, mean, metric, scorer
-from inspect_ai.model import ModelOutput
 from inspect_ai.solver import Generate, TaskState, generate, solver
 
 from review_bench.core import lessonfile, prompt, scoring
-from review_bench.runner import claude_code  # registers the claudecode/ model provider
-from review_bench.runner.context import CONTEXT_NOTE, snapshot
 from review_bench.core.packs import load_packs
 from review_bench.core.tasks import load_tasks
+from review_bench.runner import claude_code  # registers the claudecode/ model provider
+from review_bench.runner.context import CONTEXT_NOTE, snapshot
 
 
 def _split_arg(value: str | list[str] | None) -> list[str] | None:

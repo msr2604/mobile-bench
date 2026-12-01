@@ -24,6 +24,7 @@ from review_bench.core.diffs import new_file_lines
 from review_bench.core.packs import load_packs
 from review_bench.core.tasks import validate_task
 
+
 def file_diff(repo_dir: str, commit: str, path: str, hunks: list[str] | None = None) -> str:
     out = subprocess.run(["git", "-C", repo_dir, "show", "--format=", commit, "--", path],
                          capture_output=True, text=True, check=True).stdout.rstrip("\n")

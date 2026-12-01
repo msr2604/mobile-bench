@@ -42,7 +42,7 @@ class Lesson:
         )
 
     @classmethod
-    def from_markdown(cls, text: str) -> "Lesson":
+    def from_markdown(cls, text: str) -> Lesson:
         _, head, body = text.split("---\n", 2)
         meta = {}
         for line in head.strip().splitlines():
