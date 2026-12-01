@@ -1,0 +1,15 @@
+{
+  "task": "views-duckduckgo-intent-fallback-javascript",
+  "finding": {
+    "file": "app/src/main/java/com/duckduckgo/app/browser/BrowserTabFragment.kt",
+    "line": 380,
+    "severity": "high",
+    "why": "The page-supplied browser_fallback_url is passed to loadUrl without restricting it to http/https, so a malicious link can run javascript: in the current page's context or load other unsafe schemes."
+  },
+  "meta": {
+    "title": "A real catch: a page could run JavaScript through an intent:// fallback URL",
+    "subtitle": "DuckDuckGo Android. Introduced in 2018, fixed in 2026: the bug lived about 7 years.",
+    "reviewer": "Claude Sonnet 5.5",
+    "footer": "Excerpt from duckduckgo/Android (Apache-2.0), commit f7283611a0. Task views-duckduckgo-intent-fallback-javascript."
+  }
+}

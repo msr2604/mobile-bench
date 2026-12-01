@@ -18,7 +18,7 @@ from review_bench.core.diffs import changed_files, new_file_lines
 from review_bench.core.packs import load_packs
 from review_bench.core.paths import work_dir
 from review_bench.core.prompt import number_diff
-from review_bench.core.tasks import load_tasks
+from review_bench.core.tasks import load_tasks, rewrite_tasks
 
 MAX_FIX_LINES = 400
 
@@ -51,7 +51,7 @@ Reply with JSON only:
 
 
 CLEAN_PROMPT = """You are checking a CLEAN task in a benchmark for AI code review of mobile apps ({framework}).
-A clean task is a merged pull request believed to have no defect; reviewers are scored on staying quiet.
+A clean task is a merged pull request believed to have no defect; reviewers are scored on raising no false alarms.
 Review it as a strict senior engineer. List every real problem you would block or clearly flag
 (bugs, crash risks, leaks, races, missing error handling, accessibility, localization, privacy, security).
 Do not list style, naming or architecture opinions.
@@ -81,14 +81,14 @@ def fix_diff(task: dict) -> str | None:
 
     def show(paths: list[str]) -> str:
         out = subprocess.run(["git", "-C", str(repo), "show", "--format=%s%n%b", src["fix_commit"], "--", *paths],
-                             capture_output=True, text=True)
+                             capture_output=True, text=True, check=False)
         return out.stdout if out.returncode == 0 and "diff --git" in out.stdout else ""
 
     text = show(files)
     if not text:  # files moved between the PR and the fix: match by file name
         names = {Path(f).name for f in files}
         touched = subprocess.run(["git", "-C", str(repo), "show", "--format=", "--name-only", src["fix_commit"]],
-                                 capture_output=True, text=True).stdout.split()
+                                 capture_output=True, text=True, check=False).stdout.split()
         moved = [p for p in touched if Path(p).name in names]
         if not moved and len(touched) <= 5:  # renamed too: a small fix is shown whole
             moved = touched
@@ -211,27 +211,24 @@ async def check_all(model_name: str, tasks: list[dict], parallel: int = 3) -> li
 def record(results: list[dict], model_name: str) -> int:
     """Write ai_check into each task's labels, in place. Returns how many tasks were updated."""
     by_id = {r["id"]: r for r in results if "verdict" in r}
-    updated = 0
-    for pack in load_packs().values():
-        if not pack.tasks_file.exists():
-            continue
-        lines = pack.tasks_file.read_text(encoding="utf-8").splitlines()
-        for i, line in enumerate(lines):
-            if not line.strip():
-                continue
-            task = json.loads(line)
-            r = by_id.get(task["id"])
-            if not r:
-                continue
-            task["labels"]["ai_check"] = {
-                "model": model_name, "verdict": r["verdict"], "date": date.today().isoformat(),
-                "summary": r.get("summary", ""),
-                **({k: r[k] for k in ("defects", "also_valid_problems", "defects_found") if k in r} if r["verdict"] == "disagree" else {}),
-            }
-            lines[i] = json.dumps(task, ensure_ascii=False)
-            updated += 1
-        pack.tasks_file.write_text("\n".join(lines) + "\n", encoding="utf-8")
-    return updated
+
+    def update(task: dict) -> bool:
+        r = by_id.get(task["id"])
+        if not r:
+            return False
+        task["labels"]["ai_check"] = {
+            "model": model_name, "verdict": r["verdict"], "date": date.today().isoformat(),
+            "summary": r.get("summary", ""),
+            **({k: r[k] for k in ("defects", "also_valid_problems", "defects_found") if k in r} if r["verdict"] == "disagree" else {}),
+            **({"defects": r["defects"]} if r["verdict"] == "agree" and _bucket_flags(r) else {}),
+        }
+        return True
+
+    return rewrite_tasks(update)
+
+
+def _bucket_flags(r: dict) -> list[dict]:
+    return [d for d in r.get("defects", []) if d.get("bucket_ok") is False]
 
 
 def save_results(results: list[dict], out: Path) -> None:
@@ -248,8 +245,8 @@ def describe(r: dict) -> list[str]:
     if "skipped" in r:
         return [f"skipped   {r['id']}: {r['skipped']}"]
     lines = [f"{r['verdict']:<9} {r['id']}: {r.get('summary', '')}"]
-    if r["verdict"] != "disagree":
-        return lines
+    if r["verdict"] != "disagree":  # an agreeing check can still question the bucket
+        return lines + [f"          defect {d.get('index')}: bucket questioned - {d.get('note', '')}" for d in _bucket_flags(r)]
     for d in r.get("defects_found", []):
         lines.append(f"          found {d.get('severity')} at {d.get('file', '').split('/')[-1]}:{d.get('line')} - {d.get('why', '')}")
     for d in r.get("defects", []):

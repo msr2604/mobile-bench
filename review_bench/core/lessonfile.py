@@ -61,20 +61,21 @@ class Lesson:
                 sections[current].append(line)
         for name in ("lesson", "why", "how_to_apply"):
             meta[name] = "\n".join(sections.get(name, [])).strip()
-        return cls(**meta)
+        return cls(**{k: v for k, v in meta.items() if k in cls.__dataclass_fields__})  # newer files may add keys
 
 
 SPECIFIC = [
     (re.compile(r"\b[\w./-]+\.(kt|kts|java|xml|swift|m|h|mm|dart|tsx?|jsx?|gradle|plist)\b"), "file path"),
-    (re.compile(r"\bline\s+\d+", re.I), "line number"),
-    (re.compile(r"https?://|github\.com", re.I), "link or repo"),
-    (re.compile(r"\b(claude|gpt|gemini|llama|mistral|qwen|deepseek|mockllm|sonnet|opus|haiku)\b", re.I), "model name"),
+    (re.compile(r"\bline\s+\d+", re.IGNORECASE), "line number"),
+    (re.compile(r"https?://|github\.com", re.IGNORECASE), "link or repo"),
+    (re.compile(r"`|\b[a-z]+[A-Z][A-Za-z0-9]*\b|\b\w+\.\w+\(|\b[a-z]+_[a-z_]+\b"), "code identifier"),
+    (re.compile(r"\b(claude|gpt|gemini|llama|mistral|qwen|deepseek|mockllm|sonnet|opus|haiku|fable)\b", re.IGNORECASE), "model name"),
 ]
 
 
 def lint(lesson: Lesson, task_ids: set[str] = frozenset()) -> list[str]:
     """Problems that make a lesson specific to one run instead of generic."""
-    text = " ".join([lesson.title, lesson.lesson, lesson.why, lesson.how_to_apply])
+    text = f"{lesson.title} {lesson.lesson} {lesson.why} {lesson.how_to_apply}"
     problems = [f"mentions a {what}" for pattern, what in SPECIFIC if pattern.search(text)]
     problems += [f"mentions task id '{t}'" for t in task_ids if t and t in text]
     if len(lesson.lesson) < 40:
@@ -84,7 +85,12 @@ def lint(lesson: Lesson, task_ids: set[str] = frozenset()) -> list[str]:
 
 
 
+SAFE_ID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,120}$")
+
+
 def lesson_path(lesson: Lesson, root: Path | None = None) -> Path:
+    if not SAFE_ID.match(lesson.id) or ".." in lesson.id:
+        raise ValueError(f"unsafe lesson id {lesson.id!r}")
     return (root or lessons_dir()) / lesson.status / f"{lesson.id}.md"
 
 

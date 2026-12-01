@@ -17,8 +17,16 @@ from review_bench.core.paths import runs_dir
 SCHEMA = "review-bench/run-card@1"
 
 
-def _rate(num: float, den: float) -> float:
-    return round(num / den, 4) if den else 0.0
+def _rate(num: float, den: float) -> float | None:
+    """None when there is nothing to measure (no clean tasks, no high-severity defects), never a fake 0."""
+    return round(num / den, 4) if den else None
+
+
+def review_score(recall: float | None, clean_pass: float | None) -> float | None:
+    """Harmonic mean of bugs found and clean-PR pass rate: high only when a reviewer does both."""
+    if recall is None or clean_pass is None:
+        return None
+    return round(2 * recall * clean_pass / (recall + clean_pass), 4) if recall + clean_pass else 0.0
 
 
 def _group(results: list[dict], key) -> dict:
@@ -68,7 +76,8 @@ def repeat_stats(results: list[dict]) -> dict:
         recall_by_repeat.append(_rate(sum(len(r["found"]) for r in rs), total))
     unstable = sorted(t for t, rs in by_task.items() if len({tuple(sorted(r["found"])) for r in rs}) > 1)
     task_found_rate = {
-        t: _rate(sum(len(r["found"]) for r in rs), sum(len(r["expected_buckets"]) for r in rs)) for t, rs in sorted(by_task.items())
+        t: _rate(sum(len(r["found"]) for r in rs), sum(len(r["expected_buckets"]) for r in rs))
+        for t, rs in sorted(by_task.items()) if rs[0]["expected_buckets"]  # clean tasks have nothing to find
     }
     return {"recall_by_repeat": recall_by_repeat, "unstable_tasks": unstable, "task_found_rate": task_found_rate}
 
@@ -107,7 +116,9 @@ def build_card(meta: dict, results: list[dict]) -> dict:
             "also_valid_per_task": _rate(sum(r.get("also_valid_found") or 0 for r in results), len(results)),
             "parse_failures": sum(1 for r in results if not r["parsed_ok"]),
             "clean_tasks": len({r["task_id"] for r in results if not r["expected_buckets"]}),
-            "clean_pass_rate": _rate(sum(1 for r in results if r.get("clean_pass")), sum(1 for r in results if not r["expected_buckets"])),
+            "clean_pass_rate": (clean := _rate(sum(1 for r in results if r.get("clean_pass")),
+                                               sum(1 for r in results if not r["expected_buckets"]))),
+            "review_score": review_score(_rate(sum(len(r["found"]) for r in results), defects), clean),
             "noise_per_clean_task": _rate(sum(r["false_positives"] for r in results if not r["expected_buckets"]),
                                           sum(1 for r in results if not r["expected_buckets"])),
         },
@@ -128,8 +139,10 @@ def write_card(card: dict, directory: Path | None = None) -> Path:
 
 
 def load_cards(directory: Path | None = None) -> list[dict]:
+    """All run cards, oldest first. When one eval has several cards (rescored), the newest wins."""
     directory = directory or runs_dir()
-    cards, seen = [], set()
+    by_eval: dict[str, dict] = {}
+    cards = []
     for path in sorted(directory.glob("*.json")):
         try:
             card = json.loads(path.read_text(encoding="utf-8"))
@@ -137,8 +150,9 @@ def load_cards(directory: Path | None = None) -> list[dict]:
             continue
         if card.get("schema") != SCHEMA:
             continue
-        if card.get("eval_id") and card["eval_id"] in seen:
-            continue  # the same eval turned into a card twice
-        seen.add(card.get("eval_id"))
-        cards.append(card)
-    return cards
+        if card.get("eval_id"):
+            if card["eval_id"] not in by_eval or card["created"] >= by_eval[card["eval_id"]]["created"]:
+                by_eval[card["eval_id"]] = card
+        else:
+            cards.append(card)
+    return sorted(cards + list(by_eval.values()), key=lambda c: c["created"])

@@ -83,8 +83,8 @@ def update_store(observations: list[Observation], task_ids: set[str] = frozenset
     today = date.today().isoformat()
     summary = {"new": [], "updated": [], "skipped": [], "retired": []}
     current = {o.key for o in observations}
-    for lesson in existing.values():  # proposed lessons whose pattern is gone are retired; decided ones stay
-        if lesson.status == "proposed" and lesson.id not in current:
+    for lesson in existing.values():  # proposed lessons whose pattern is gone are retired; decided or tried ones stay
+        if lesson.status == "proposed" and not lesson.trials and lesson.id not in current:
             (lessonfile.lesson_path(lesson, root)).unlink(missing_ok=True)
             summary["retired"].append(lesson.id)
     for o in observations:

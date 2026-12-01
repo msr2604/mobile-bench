@@ -7,7 +7,7 @@ seen: 14
 first_seen: "2026-11-30"
 last_seen: "2026-11-30"
 source_splits: ["test"]
-evidence: ["20261130T231048Z-claudecode_fable-base:flutter-immich-memory-immersive-effect", "20261130T231048Z-claudecode_fable-base:flutter-immich-search-type-stale-default", "20261130T231133Z-claudecode_sonnet-base:flutter-immich-memory-immersive-effect", "20261130T231315Z-claudecode_haiku-base:compose-thunderbird-animatedvisibility-requirenotnull", "20261130T231315Z-claudecode_haiku-base:flutter-immich-memory-immersive-effect", "20261130T231315Z-claudecode_haiku-base:flutter-immich-search-type-stale-default"]
+evidence: []
 ---
 
 ## Lesson

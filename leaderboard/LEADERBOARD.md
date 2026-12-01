@@ -1,14 +1,13 @@
 # Leaderboard
 
-Full runs of the test split only (all packs, no task filters), base variant. Built from shared run summaries;
-see CONTRIBUTING.md to add yours.
+Bench 0.6, test split, diff mode: full runs of all 29 tasks only. Each contributor's latest run counts once per
+model, and each figure is the median across contributors. Ranked by review score, the harmonic mean of bugs found and
+the clean-PR pass rate, so a reviewer cannot rank well by flagging everything. To add a run, see
+[CONTRIBUTING.md](../CONTRIBUTING.md).
 
-## Bench 0.5 · test split · diff mode
-
-| Model | Bugs found | Serious bugs | Stays quiet on clean PRs | False alarms/task | Runs | Contributors |
+| Model | Review score | Bugs found | Serious bugs found | Clean-PR pass rate | False alarms per task | Contributors |
 | --- | --- | --- | --- | --- | --- | --- |
-| claudecode/opus | 95% | 100% | 63% | 1.37 | 1 | 1 |
-| claudecode/sonnet | 92% | 92% | 80% | 1.17 | 1 | 1 |
-| claudecode/fable | 90% | 96% | 77% | 1.32 | 1 | 1 |
-| claudecode/haiku | 83% | 75% | 10% | 2.40 | 1 | 1 |
-
+| claudecode/sonnet | 83% | 91% | 88% | 77% | 1.15 | 1 |
+| claudecode/opus | 80% | 93% | 100% | 70% | 1.46 | 1 |
+| claudecode/fable | 60% | 98% | 100% | 43% | 1.68 | 1 |
+| claudecode/haiku | 28% | 86% | 83% | 17% | 2.06 | 1 |

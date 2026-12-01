@@ -33,7 +33,12 @@ def file_diff(repo_dir: str, commit: str, path: str, hunks: list[str] | None = N
     out = "\n".join(line for line in out.splitlines() if not line.startswith("index "))
     if hunks:
         head, *parts = re.split(r"(?m)^(?=@@ )", out)
-        kept = [p for p in parts if any(p.startswith(h) for h in hunks)]
+        def ranges(header: str) -> str | None:  # "@@ -10,6 +10,9 @@ fun x()" -> "-10,6 +10,9"
+            m = re.match(r"@@ (-\d+(?:,\d+)? \+\d+(?:,\d+)?)", header)
+            return m.group(1) if m else None
+
+        wanted = {ranges(h) for h in hunks}
+        kept = [p for p in parts if ranges(p) in wanted]
         if len(kept) != len(hunks):
             raise ValueError(f"{path}: matched {len(kept)} of {len(hunks)} hunks")
         out = head + "".join(kept).rstrip("\n")
@@ -77,7 +82,9 @@ def build(spec: dict) -> tuple[dict, list[str]]:
 
 def append(task: dict, out: Path) -> None:
     existing = out.read_text(encoding="utf-8") if out.exists() else ""
-    if f'"id": "{task["id"]}"' in existing:
+    if any(line.strip() and json.loads(line).get("id") == task["id"] for line in existing.splitlines()):
         raise ValueError(f"{task['id']} already in {out}")
+    if existing and not existing.endswith("\n"):
+        existing += "\n"
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(existing + json.dumps(task, ensure_ascii=False) + "\n", encoding="utf-8")

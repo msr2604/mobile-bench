@@ -29,16 +29,16 @@ def render(card: dict, leaderboard: list[dict] | None = None) -> str:
     lines = [
         f"# Review report: {card['model']}",
         "",
-        f"{card['created'][:10]} · bench {card['bench_version']} · split {sel.get('split') or 'all'} · "
-        f"{sel.get('context') or 'diff'} mode · {t['tasks']} tasks x {card.get('repeats', 1)} repeats",
+        (f"{card['created'][:10]} · bench {card['bench_version']} · split {sel.get('split') or 'all'} · "
+        f"{sel.get('context') or 'diff'} mode · {t['tasks']} tasks x {card.get('repeats', 1)} repeats"),
         "",
         "## Headline",
         "",
-        "| Bugs found | Serious bugs found | Stays quiet on clean PRs | False alarms per task | Bucket agreement |",
-        "| --- | --- | --- | --- | --- |",
-        f"| {_pct(t['recall'])} | {_pct(t['high_severity_recall'])} | "
+        "| Review score | Bugs found | Serious bugs found | Clean-PR pass rate | False alarms per task | Bucket agreement |",
+        "| --- | --- | --- | --- | --- | --- |",
+        (f"| {_pct(t.get('review_score'))} | {_pct(t['recall'])} | {_pct(t['high_severity_recall'])} | "
         f"{_pct(t['clean_pass_rate']) if t.get('clean_tasks') else '-'} | {t['false_positives_per_task']:.2f} | "
-        f"{_pct(t.get('bucket_agreement'))} |",
+        f"{_pct(t.get('bucket_agreement'))} |"),
     ]
     if card.get("per_pack"):
         lines += ["", "## By framework", "", "| Pack | Tasks | Bugs found | False alarms per task |", "| --- | --- | --- | --- |"]
@@ -49,7 +49,7 @@ def render(card: dict, leaderboard: list[dict] | None = None) -> str:
         lines += ["", "## By kind of bug (weakest first)", "", "| Bucket | Defects | Found |", "| --- | --- | --- |"]
         lines += [f"| {b.replace('_', ' ')} | {v['defects']} | {_pct(v['recall'])} |" for b, v in weak]
     rates = (card.get("stability") or {}).get("task_found_rate", {})
-    missed = [(tid, r) for tid, r in rates.items() if r < 1 and tid in tasks and tasks[tid]["expected"]["defects"]]
+    missed = [(tid, r) for tid, r in rates.items() if r is not None and r < 1 and tid in tasks and tasks[tid]["expected"]["defects"]]
     if missed:
         lines += ["", "## Missed or unstable", ""]
         for tid, r in sorted(missed, key=lambda x: x[1]):
@@ -63,7 +63,7 @@ def render(card: dict, leaderboard: list[dict] | None = None) -> str:
         b = weak[0][0]
         tips.append(f"Weakest area: **{b.replace('_', ' ')}** ({BUCKETS[b]}). Typical misses: "
                     f"{', '.join(x.replace('_', ' ') for x in tags_for(b)[:5])}. Add a checklist line for these to your review prompt or rules.")
-    if t.get("clean_tasks") and t["clean_pass_rate"] < 0.6:
+    if t.get("clean_pass_rate") is not None and t["clean_pass_rate"] < 0.6:
         tips.append(f"Noisy: it raises something on {1 - t['clean_pass_rate']:.0%} of clean PRs. Teams tune these out; "
                     "ask the reviewer to flag only problems the changed lines show, or raise its confidence threshold.")
     if t["parse_failures"]:
@@ -74,13 +74,13 @@ def render(card: dict, leaderboard: list[dict] | None = None) -> str:
     if not tips:
         tips.append("Strong run. Try harder settings: the `test` split, `--context repo`, or more repeats.")
     lines += [f"- {x}" for x in tips]
-    if leaderboard:
-        same = [r for r in leaderboard if r.get("split") == sel.get("split") and r.get("context") == (sel.get("context") or "diff")]
-        if same:
-            lines += ["", "## Leaderboard (same split and mode)", "", "| Model | Bugs found | Clean pass | False alarms/task | Runs |",
-                      "| --- | --- | --- | --- | --- |"]
-            for r in sorted(same, key=lambda r: -r["recall"])[:10]:
-                mark = " ← you" if r["model"] == card["model"] else ""
-                lines.append(f"| {r['model']}{mark} | {_pct(r['recall'])} | {_pct(r.get('clean_pass_rate'))} | "
-                             f"{r['false_positives_per_task']:.2f} | {r['runs']} |")
+    # The leaderboard only holds full test-split runs in diff mode.
+    if leaderboard and sel.get("split") == "test" and (sel.get("context") or "diff") == "diff":
+        lines += ["", "## Leaderboard", "", "| Model | Review score | Bugs found | Clean-PR pass rate | False alarms/task | Contributors |",
+                  "| --- | --- | --- | --- | --- | --- |"]
+        for r in leaderboard[:10]:
+            mark = " (this model)" if r["model"] == card["model"] else ""
+            fp = r.get("false_positives_per_task")
+            lines.append(f"| {r['model']}{mark} | {_pct(r.get('review_score'))} | {_pct(r.get('recall'))} | "
+                         f"{_pct(r.get('clean_pass_rate'))} | {'-' if fp is None else f'{fp:.2f}'} | {r.get('contributors', 1)} |")
     return "\n".join(lines) + "\n"

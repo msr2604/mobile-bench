@@ -16,9 +16,11 @@ def card_from_log(log, rescore: bool = False) -> dict:
     from review_bench.core.tasks import load_tasks
 
     keys = {t["id"]: t["expected"] for t in load_tasks()} if rescore else {}
-    results = []
+    results, resolved, unscored = [], set(), 0
     for sample in log.samples or []:
+        resolved.update(((sample.output.metadata or {}).get("resolved_models") or []) if sample.output else [])
         if not sample.scores:
+            unscored += 1
             continue
         score = next(iter(sample.scores.values()))
         meta = sample.metadata or {}
@@ -63,7 +65,14 @@ def card_from_log(log, rescore: bool = False) -> dict:
         "tokens": tokens,
         "repeats": (log.eval.config.epochs if log.eval.config and log.eval.config.epochs else 1),
     }
-    return runcard.build_card(meta, results)
+    card = runcard.build_card(meta, results)
+    if resolved:
+        card["resolved_models"] = sorted(resolved)
+    cfg = log.eval.config
+    # A run limited to some samples, or with samples that never got a score, is not a full run.
+    if (cfg and (cfg.limit or cfg.sample_id)) or unscored:
+        card["partial"] = True
+    return card
 
 
 def run(model: str, runs_dir: Path | None = None, log_dir: str | None = None, repeats: int = 3,
@@ -71,11 +80,15 @@ def run(model: str, runs_dir: Path | None = None, log_dir: str | None = None, re
     """Run one eval; every task is attempted `repeats` times. task_args: packs, platform, split, buckets, lessons."""
     from inspect_ai import eval as inspect_eval
 
-    from review_bench.runner import claude_code  # noqa: F401  registers the claudecode/ model provider
+    from review_bench.runner import (
+        claude_code,  # registers the claudecode/ model provider
+    )
     from review_bench.runner.inspect_task import review_bench
 
     args = {k: v for k, v in task_args.items() if v is not None}
-    logs = inspect_eval(review_bench(**args), model=model, log_dir=log_dir, display="plain", epochs=repeats)
+    # Inspect's adaptive concurrency ignores a provider's own limit, so set it explicitly for the CLI provider.
+    limit = {"max_connections": claude_code.MAX_CONNECTIONS} if model.startswith("claudecode/") else {}
+    logs = inspect_eval(review_bench(**args), model=model, log_dir=log_dir, display="plain", epochs=repeats, **limit)
     log = logs[0]
     if log.status != "success":
         raise RuntimeError(f"eval did not finish: {log.status} {log.error.message if log.error else ''}")

@@ -6,55 +6,83 @@ import json
 from collections import defaultdict
 from pathlib import Path
 
+from review_bench.core import runcard
 from review_bench.core.paths import leaderboard_dir
+from review_bench.core.tasks import load_tasks
 
 
 def _minor(version: str) -> str:
     return ".".join(str(version).split(".")[:2])
 
 
+def expected_tasks() -> int:
+    """Tasks in a full diff-mode run of the current test split; a run that reports another count is partial."""
+    return len(load_tasks(split="test", context="diff"))
+
+
+def _cell(name: str) -> str:
+    return str(name).replace("|", "/").replace("\n", " ").replace("\r", " ")[:80]
+
+
+def eligible(s: dict, bench: str, n_tasks: int) -> bool:
+    sel = s.get("selection") or {}
+    return (s.get("variant") == "base" and not s.get("rescored") and not s.get("partial")
+            and (sel.get("split") or "") == "test" and (sel.get("context") or "diff") == "diff"
+            and not any(sel.get(k) for k in ("packs", "platform", "buckets", "ids", "exclude_licenses"))
+            and _minor(s.get("bench_version", "")) == bench and s.get("totals", {}).get("tasks") == n_tasks)
+
+
 def build() -> tuple[Path, Path]:
-    groups: dict[tuple, list[dict]] = defaultdict(list)
+    """One vote per (person, model): their latest eligible run. A model's row is the median over people."""
+    from review_bench.core import __version__
+
+    bench, n_tasks = _minor(__version__), expected_tasks()
+    latest: dict[tuple[str, str], dict] = {}
     for path in sorted((leaderboard_dir() / "submissions").glob("*.json")):
         s = json.loads(path.read_text(encoding="utf-8"))
-        sel = s.get("selection") or {}
-        if sel.get("packs") or sel.get("platform") or sel.get("buckets") or sel.get("ids") or sel.get("exclude_licenses") or s.get("variant") != "base":
-            continue  # the leaderboard compares full, base runs only (no quickstart or filtered runs)
-        if (sel.get("split") or "") != "test":
-            continue  # dev is for development and lesson trials; heldout stays private
-        groups[(s["model"], _minor(s["bench_version"]), sel.get("split") or "all", sel.get("context") or "diff")].append(s)
+        if eligible(s, bench, n_tasks):
+            key = (s.get("submitted_by", "?"), s["model"])
+            if key not in latest or s.get("created", "") > latest[key].get("created", ""):
+                latest[key] = s
+    by_model: dict[str, list[dict]] = defaultdict(list)
+    for (_, model), s in latest.items():
+        by_model[model].append(s)
 
-    def mean(runs: list[dict], key: str) -> float | None:
-        vals = [r["totals"].get(key) for r in runs if r["totals"].get(key) is not None]
-        return round(sum(vals) / len(vals), 4) if vals else None
+    def median(runs: list[dict], key: str) -> float | None:
+        vals = sorted(r["totals"][key] for r in runs if isinstance(r["totals"].get(key), (int, float)))
+        if not vals:
+            return None
+        mid = len(vals) // 2
+        return round(vals[mid] if len(vals) % 2 else (vals[mid - 1] + vals[mid]) / 2, 4)
 
     rows = []
-    for (model, version, split, context), runs in groups.items():
-        rows.append({"model": model, "bench": version, "split": split, "context": context, "runs": len(runs),
-                     "contributors": len({r.get("submitted_by") for r in runs}),
-                     "recall": mean(runs, "recall"), "high_severity_recall": mean(runs, "high_severity_recall"),
-                     "clean_pass_rate": mean(runs, "clean_pass_rate") if any(r["totals"].get("clean_tasks") for r in runs) else None,
-                     "false_positives_per_task": mean(runs, "false_positives_per_task"),
-                     "bucket_agreement": mean(runs, "bucket_agreement")})
-    rows.sort(key=lambda r: (r["bench"], r["split"], r["context"], -(r["recall"] or 0)))
+    for model, runs in by_model.items():
+        row = {"model": model, "bench": bench, "contributors": len(runs)}
+        for key in ("recall", "high_severity_recall", "clean_pass_rate", "false_positives_per_task", "bucket_agreement"):
+            row[key] = median(runs, key)
+        row["review_score"] = runcard.review_score(row["recall"], row["clean_pass_rate"])
+        rows.append(row)
+    rows.sort(key=lambda r: -(r["review_score"] or 0))
     leaderboard_dir().mkdir(parents=True, exist_ok=True)
     data_path = leaderboard_dir() / "leaderboard.json"
-    data_path.write_text(json.dumps({"rows": rows}, indent=2) + "\n", encoding="utf-8")
+    data_path.write_text(json.dumps({"bench": bench, "test_tasks": n_tasks, "rows": rows}, indent=2) + "\n", encoding="utf-8")
 
-    pct = lambda x: "-" if x is None else f"{x:.0%}"  # noqa: E731
+    def pct(x):
+        return "-" if x is None else f"{x:.0%}"
+
     lines = ["# Leaderboard", "",
-             "Full runs of the test split only (all packs, no task filters), base variant. Built from shared run summaries;",
-             "see CONTRIBUTING.md to add yours.", ""]
-    for key in sorted({(r["bench"], r["split"], r["context"]) for r in rows}, reverse=True):
-        lines += [f"## Bench {key[0]} · {key[1]} split · {key[2]} mode", "",
-                  "| Model | Bugs found | Serious bugs | Stays quiet on clean PRs | False alarms/task | Runs | Contributors |",
-                  "| --- | --- | --- | --- | --- | --- | --- |"]
-        for r in (r for r in rows if (r["bench"], r["split"], r["context"]) == key):
-            lines.append(f"| {r['model']} | {pct(r['recall'])} | {pct(r['high_severity_recall'])} | {pct(r['clean_pass_rate'])} | "
-                         f"{r['false_positives_per_task']:.2f} | {r['runs']} | {r['contributors']} |")
-        lines.append("")
+             f"Bench {bench}, test split, diff mode: full runs of all {n_tasks} tasks only. Each contributor's latest run counts once per",
+             "model, and each figure is the median across contributors. Ranked by review score, the harmonic mean of bugs found and",
+             "the clean-PR pass rate, so a reviewer cannot rank well by flagging everything. To add a run, see",
+             "[CONTRIBUTING.md](../CONTRIBUTING.md).", "",
+             "| Model | Review score | Bugs found | Serious bugs found | Clean-PR pass rate | False alarms per task | Contributors |",
+             "| --- | --- | --- | --- | --- | --- | --- |"]
+    for r in rows:
+        fp = "-" if r["false_positives_per_task"] is None else f"{r['false_positives_per_task']:.2f}"
+        lines.append(f"| {_cell(r['model'])} | {pct(r['review_score'])} | {pct(r['recall'])} | {pct(r['high_severity_recall'])} | "
+                     f"{pct(r['clean_pass_rate'])} | {fp} | {r['contributors']} |")
     if not rows:
-        lines.append("No submissions yet.")
+        lines.append("| No eligible runs yet | | | | | | |")
     md_path = leaderboard_dir() / "LEADERBOARD.md"
     md_path.write_text("\n".join(lines) + "\n", encoding="utf-8")
     return data_path, md_path

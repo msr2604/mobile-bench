@@ -12,7 +12,7 @@ import json
 from inspect_ai import Task, task
 from inspect_ai.dataset import MemoryDataset, Sample
 from inspect_ai.model import ChatMessageSystem, ChatMessageUser, ModelOutput
-from inspect_ai.scorer import Metric, SampleScore, Score, Target, mean, metric, scorer
+from inspect_ai.scorer import Metric, SampleScore, Score, Target, metric, scorer
 from inspect_ai.solver import Generate, TaskState, generate, solver
 
 from review_bench.core import lessonfile, prompt, scoring
@@ -47,6 +47,28 @@ def _sample(t: dict, system: str, packs: dict, context: str = "diff") -> Sample:
 
 
 @metric
+def recall() -> Metric:
+    """Pooled over defects, so a task with three defects weighs three times a task with one."""
+    def compute(scores: list[SampleScore]) -> float:
+        found = sum(len((s.score.metadata or {}).get("found", [])) for s in scores)
+        total = sum(len((s.score.metadata or {}).get("found", [])) + len((s.score.metadata or {}).get("missed", []))
+                    for s in scores)
+        return found / total if total else 0.0
+
+    return compute
+
+
+@metric
+def clean_pass() -> Metric:
+    def compute(scores: list[SampleScore]) -> float:
+        clean = [(s.score.metadata or {}).get("clean_pass") for s in scores]
+        clean = [c for c in clean if c is not None]
+        return sum(clean) / len(clean) if clean else 0.0
+
+    return compute
+
+
+@metric
 def false_positives() -> Metric:
     def compute(scores: list[SampleScore]) -> float:
         return sum((s.score.metadata or {}).get("false_positives", 0) for s in scores) / max(len(scores), 1)
@@ -74,7 +96,7 @@ def bucket_agreement() -> Metric:
     return compute
 
 
-@scorer(metrics=[mean(), false_positives(), high_severity_recall(), bucket_agreement()])
+@scorer(metrics=[recall(), clean_pass(), false_positives(), high_severity_recall(), bucket_agreement()])
 def review_scorer():
     async def run(state: TaskState, target: Target) -> Score:
         key = json.loads(target.text)
@@ -100,6 +122,7 @@ def context_review():
                                          flags=claude_code.CONTEXT_FLAGS)
         state.output = ModelOutput.from_content(model=model, content=data.get("result") or "")
         state.output.usage = claude_code.usage_of(data)
+        state.output.metadata = {"resolved_models": claude_code.resolved_models(data)}
         state.metadata["turns"] = data.get("num_turns")
         return state
 

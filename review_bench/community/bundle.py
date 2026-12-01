@@ -10,6 +10,7 @@ the only identity.
 from __future__ import annotations
 
 import json
+import re
 import shutil
 import subprocess
 from datetime import UTC, datetime
@@ -19,7 +20,7 @@ from review_bench.core.paths import judged_ledger, local_lessons_dir
 
 SCHEMA = "review-bench/bundle@1"
 RUN_KEYS = ("run_id", "eval_id", "created", "bench_version", "model", "variant", "repeats", "selection",
-            "totals", "per_pack", "per_split", "per_bucket")
+            "totals", "per_pack", "per_split", "per_bucket", "partial", "rescored", "resolved_models")
 MAX_ISSUE_BODY = 60000  # GitHub limit is 65536
 
 
@@ -43,21 +44,63 @@ def build(note: str = "", since: str | None = None) -> dict:
         "schema": SCHEMA,
         "created": datetime.now(UTC).isoformat(timespec="seconds"),
         "bench_version": __version__,
-        "note": note[:500],
+        "note": note.replace("`", "'")[:500],  # backticks would close the issue's code fence
         "runs": [{k: c.get(k) for k in RUN_KEYS} for c in cards],
         "lessons": lessons,
         "judgments": judgments,
     }
 
 
+SAFE_ID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,120}$")
+RATE_KEYS = ("recall", "high_severity_recall", "clean_pass_rate", "bucket_agreement")
+COUNT_KEYS = ("tasks", "attempts", "defects", "parse_failures", "clean_tasks")
+
+
+def _run_problems(r: dict) -> list[str]:
+    rid = str(r.get("run_id"))
+    out = []
+    if not isinstance(r.get("run_id"), str) or not SAFE_ID.match(r["run_id"]) or ".." in r["run_id"]:
+        out.append(f"run {rid!r}: run_id must be letters, digits, '.', '_' or '-'")
+    if not isinstance(r.get("model"), str) or not SAFE_ID.match(r["model"].replace("/", "_")):
+        out.append(f"run {rid}: model name has unexpected characters")
+    if not isinstance(r.get("selection"), dict):
+        out.append(f"run {rid}: selection must be an object")
+    rm = r.get("resolved_models")
+    if rm is not None and (not isinstance(rm, list) or not all(isinstance(m, str) and SAFE_ID.match(m) for m in rm)):
+        out.append(f"run {rid}: resolved_models must be a list of model ids")
+    t = r.get("totals")
+    if not isinstance(t, dict):
+        return out + [f"run {rid}: totals must be an object"]
+    for k in ("recall", "false_positives_per_task", "tasks"):
+        if k not in t:
+            out.append(f"run {rid}: totals.{k} is missing")
+    for k in RATE_KEYS:
+        v = t.get(k)
+        if v is not None and (not isinstance(v, (int, float)) or not 0 <= v <= 1):
+            out.append(f"run {rid}: totals.{k} must be between 0 and 1")
+    for k in COUNT_KEYS + ("false_positives_per_task",):
+        v = t.get(k)
+        if v is not None and (not isinstance(v, (int, float)) or v < 0):
+            out.append(f"run {rid}: totals.{k} must be a non-negative number")
+    return out
+
+
 def problems(bundle: dict) -> list[str]:
+    """Everything a bundle must satisfy before anything from it is written. Bundles come from strangers."""
     out = []
     if bundle.get("schema") != SCHEMA:
         out.append(f"schema must be {SCHEMA}")
+    for key in ("runs", "lessons", "judgments"):
+        if not isinstance(bundle.get(key, []), list):
+            out.append(f"{key} must be a list")
+    if out:
+        return out
     for r in bundle.get("runs", []):
-        if not r.get("run_id") or not isinstance(r.get("totals"), dict) or not r.get("model"):
-            out.append(f"run {r.get('run_id')}: needs run_id, model and totals")
+        out += _run_problems(r) if isinstance(r, dict) else ["each run must be an object"]
     for d in bundle.get("lessons", []):
+        if not isinstance(d, dict) or not isinstance(d.get("id"), str) or not SAFE_ID.match(d["id"]) or ".." in d["id"]:
+            out.append(f"lesson id {str(d.get('id') if isinstance(d, dict) else d)!r} must be letters, digits, '.', '_' or '-'")
+            continue
         try:
             lesson = lessonfile.Lesson(**{k: v for k, v in d.items() if k in lessonfile.Lesson.__dataclass_fields__})
         except TypeError as exc:
@@ -67,8 +110,10 @@ def problems(bundle: dict) -> list[str]:
             out.append(f"lesson {lesson.id}: unknown scope")
         out += [f"lesson {lesson.id}: {p}" for p in lessonfile.lint(lesson)]
     for j in bundle.get("judgments", []):
-        if j.get("verdict") not in ("real", "noise") or not j.get("task"):
-            out.append(f"judgment {j.get('task')}: needs task and verdict real|noise")
+        ok = (isinstance(j, dict) and j.get("verdict") in ("real", "noise") and isinstance(j.get("task"), str)
+              and isinstance(j.get("file"), str) and isinstance(j.get("line"), int) and not isinstance(j.get("line"), bool))
+        if not ok:
+            out.append(f"judgment {j.get('task') if isinstance(j, dict) else j}: needs task, file, an integer line and verdict real|noise")
     return out
 
 
@@ -80,6 +125,7 @@ def summary(bundle: dict) -> str:
 
 
 def issue_body(bundle: dict) -> str:
+    bundle = {**bundle, "note": str(bundle.get("note") or "").replace("`", "'")}  # a backtick would close the fence
     body = (f"Contribution from `review-bench share`: {summary(bundle)}.\n\n"
             + (f"Note: {bundle['note']}\n\n" if bundle.get("note") else "")
             + "The maintainers' weekly intake merges this into the leaderboard and shared lessons.\n\n"
@@ -106,11 +152,11 @@ def submit(bundle: dict, upstream: str, gh: str | None = None) -> str:
     if not gh:
         raise RuntimeError("the GitHub CLI (gh) is not installed; use --out and paste the file into a new issue")
     out = subprocess.run([gh, "issue", "create", "--repo", upstream, "--title", f"Contribution: {summary(bundle)[:120]}",
-                          "--label", "contribution", "--body-file", "-"], input=issue_body(bundle), capture_output=True, text=True)
+                          "--label", "contribution", "--body-file", "-"], input=issue_body(bundle), capture_output=True, text=True, check=False)
     if out.returncode != 0:
         # the label may not exist on a fork; retry without it
         out = subprocess.run([gh, "issue", "create", "--repo", upstream, "--title", f"Contribution: {summary(bundle)[:120]}",
-                              "--body-file", "-"], input=issue_body(bundle), capture_output=True, text=True)
+                              "--body-file", "-"], input=issue_body(bundle), capture_output=True, text=True, check=False)
     if out.returncode != 0:
         raise RuntimeError(out.stderr.strip()[:300])
     return out.stdout.strip()

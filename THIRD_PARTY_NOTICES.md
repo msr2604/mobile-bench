@@ -7,7 +7,7 @@ original licence and copyright**, listed below with the project it comes from. T
 (`source.pr_commit`, `source.fix_commit`) point to the full history. Seeded tasks are synthetic and covered
 by [DATA_LICENSE.md](DATA_LICENSE.md).
 
-Synthetic (seeded) tasks: 19.
+Synthetic (seeded) tasks: 16.
 
 | Project | Licence | Tasks |
 | --- | --- | --- |
@@ -25,9 +25,9 @@ Synthetic (seeded) tasks: 19.
 
 ## Copyleft excerpts
 
-Tasks from AGPL-3.0 projects carry those licences' terms for the excerpted code. They are marked
+Tasks from AGPL-3.0, MPL-2.0 projects carry those licences' terms for the excerpted code. They are marked
 with `source.license` in each task. To use only permissively licensed tasks, run with
-`--exclude-licenses AGPL-3.0`.
+`--exclude-licenses AGPL-3.0,MPL-2.0`.
 
 ## Tasks by project
 

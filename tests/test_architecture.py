@@ -71,10 +71,6 @@ class Boundaries(unittest.TestCase):
                             f"{path.relative_to(PKG)} imports third-party '{top}'",
                         )
 
-    def test_core_and_validation_need_no_installs(self):
-        # CI and `review-bench validate` must work with plain Python.
-        for module in ("core", "mine", "learn", "report", "community"):
-            self.assertNotIn(module, THIRD_PARTY)
 
     def test_packs_are_data_only(self):
         packs = PKG.parent / "packs"

@@ -7,7 +7,7 @@ seen: 12
 first_seen: "2026-11-30"
 last_seen: "2026-11-30"
 source_splits: ["test"]
-evidence: ["20261130T231048Z-claudecode_fable-base:views-wikipedia-dim-cache-key", "20261130T231133Z-claudecode_sonnet-base:views-wikipedia-dim-cache-key", "20261130T231213Z-claudecode_opus-base:views-wikipedia-dim-cache-key", "20261130T231315Z-claudecode_haiku-base:views-wikipedia-dim-cache-key"]
+evidence: []
 ---
 
 ## Lesson

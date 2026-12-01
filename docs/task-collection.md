@@ -1,48 +1,52 @@
 # Collecting and labelling tasks
 
-This guide explains how tasks are found, built and labelled. Contributions follow the same process; see [CONTRIBUTING.md](../CONTRIBUTING.md).
+This guide describes how tasks are found, built and labelled. Contributions follow the same process; see [CONTRIBUTING.md](../CONTRIBUTING.md).
 
 ## Task types
 
 | Type | What it is | How it is scored |
 | --- | --- | --- |
-| **Mined defect** | A real pull request that introduced a bug, paired with the later commit that fixed it | Recall: a finding at the right file and line |
-| **Seeded defect** | A synthetic snippet with exactly one planted problem; fills buckets that are rare in history | Recall |
-| **Clean** | A merged pull request with no known defect | Stays quiet: no finding outside `also_valid` |
-| **Context** | A mined defect whose buggy line is in the diff but needs 1–3 other files to recognise | Recall, in `--context repo` runs only |
+| Mined bug | A real pull request that introduced a bug, paired with the later commit that fixed it | Bugs found |
+| Seeded bug | Synthetic code with one planted problem, for buckets that are rare in history | Bugs found |
+| Clean | A merged pull request with no known defect | Clean-PR pass: a readable reply with no finding outside `also_valid` |
+| Context | A mined bug whose line is in the diff but that needs one to three other files to recognise | Bugs found, in `--context repo` runs only |
 
-Target mix per framework: about 60% mined and 40% seeded defects, plus clean tasks.
+The target mix per framework is about 60% mined and 40% seeded bugs, plus clean tasks.
 
-## Finding mined defects
+## Finding mined bugs
 
-1. Clone a source repository into `work/` (git-ignored), ideally with `git clone --filter=blob:none`. See [sources.md](sources.md).
-2. `review-bench mine work/<repo> --pack <pack> --since <date>` lists likely fix commits. The search strings live in `packs/<pack>/pack.json` (`miner_signals`).
-3. For each candidate fix, find the commit that introduced the problem: `git log -S '<buggy line>' -- <path>`, `git blame` or `git log -L`.
-4. Keep the task only if:
+1. Clone a source repository into `work/` (ignored by git), ideally with `git clone --filter=blob:none`. See [sources.md](sources.md).
+2. Run `review-bench mine work/<repo> --pack <pack> --since <date>` to list likely fix commits. The search strings are in `packs/<pack>/pack.json` under `miner_signals`.
+3. For each candidate fix, find the commit that introduced the problem with `git log -S '<buggy line>' -- <path>`, `git blame` or `git log -L`.
+4. Keep the task only if all of these hold:
    - it is a real bug, not a style change or a product decision;
-   - a careful reviewer could see it from the introducing diff alone (or, for context tasks, from the diff plus 1–3 named files);
-   - the introducing commit is a normal change, not a mass refactor, move, rename or language conversion;
+   - a careful reviewer could see it from the introducing diff alone, or for context tasks from the diff plus one to three named files;
+   - the introducing commit is an ordinary change, not a mass refactor, move, rename or language conversion;
    - the trimmed diff is under about 400 lines.
 5. Write a spec and run `review-bench build-task <spec> --check`. It builds the task, validates it and prints the code at every labelled line. Run it again without `--check` to add the task to its pack. The spec format is documented at the top of `review_bench/mine/build.py`.
 
-Prefer fixes made after the training cutoff of the models under test, so the answer is unlikely to be in their training data.
+The task's description is the original commit message body, with links, sign-offs and co-author lines removed and cut to 600 characters. It is never written by the labeller, so it cannot hint at the answer.
+
+Prefer fixes made after the training cutoff of the models under test, so the answer is less likely to be in their training data.
 
 ## Finding clean tasks
 
-`review-bench mine-clean work/<repo> --pack <pack>` lists merged commits at least six months old whose files no later fix, bug, crash or revert commit touched. Read each one in full and drop it if you see a real problem: in practice many candidates have one. Build clean tasks with `"clean": true` and `"defects": []`, and list minor real issues as `also_valid` so reviewers who mention them are not counted as noisy.
+`review-bench mine-clean work/<repo> --pack <pack>` lists merged commits, at least six months old, whose files were not touched by any later fix, bug, crash or revert commit. Read each candidate in full and drop it if you see a real problem; many candidates have one. Build clean tasks with `"clean": true` and `"defects": []`, and list minor real issues as `also_valid` so that reviewers who mention them are not counted as noisy.
 
 ## Labelling protocol
 
-One person labels each task. Trust comes from evidence rather than from a second rater: the answer key is what the code history proves, and every label is checked twice more before it counts.
+One person labels each task. Confidence comes from evidence rather than from a second rater: the answer key is what the code history shows, and each label is checked twice before it is accepted.
 
-1. **Answer from evidence.** For mined tasks, the defect is what the fix commit changed. For seeded tasks, it is the planted change. Never add a defect from opinion. Record the evidence in `labels.evidence`, for example "fix_commit abc123 adds contentDescription at line 76".
-2. **Label.** Set the bucket (`category`), 1–3 tags from that bucket ([taxonomy](taxonomy.md)), the file, the line in the new file and the severity. For a bug that spans a block, add `alt_lines` for its other key lines (for example the opening line of an effect whose closing line the fix changes). For a bug whose other end is in another changed file, add `alt_locations`. The status starts as `draft`.
-3. **AI check.** `review-bench ai-check --ids <id>` gives a model the diff, the fix (or the seeding note) and the label, and asks whether the label matches the evidence, whether the bug is real and whether it is visible from the diff. Clean tasks are instead searched for any real problem. Prefer a model family that is not under test. On a disagreement, fix the label or explain in `labels.notes` why the model is wrong.
-4. **Blind re-check.** At least seven days later, label the task again from the diff and the fix only, without looking at the first label. Record `labels.recheck` (date, match). It matches when bucket and file agree and lines are within 2.
-5. **Accept.** Set `status: accepted` only when the AI check agrees (or the disagreement is explained) and the re-check matches. The validator enforces this.
-6. **Report.** Publish the re-check agreement rate, the AI-check agreement rate and how many labels changed. After release, corrections are taken as issues and recorded.
+1. Base the answer on evidence. For mined tasks the bug is what the fix commit changed; for seeded tasks it is the planted change. Do not add a bug from opinion. Record the evidence in `labels.evidence`, for example "fix_commit abc123 adds contentDescription at line 76".
+2. Label it. Set the bucket (`category`), one to three tags from that bucket ([taxonomy](taxonomy.md)), the file, the new-file line and the severity. For a bug that spans a block, list its other key lines in `alt_lines`. For a bug whose other end is in another changed file, add `alt_locations`. The status starts as `draft`.
+3. Run the AI check. `review-bench ai-check --ids <id>` gives a model the diff, the fix (or the seeding note) and the label, and asks whether the label matches the evidence, whether the bug is real, whether it is visible from the diff, and whether the bucket fits. Clean tasks are instead searched for any real problem. Prefer a model family that is not under test. When the model disagrees, fix the label or explain in `labels.notes` why the model is wrong.
+4. Re-check blind. At least seven days later, label the task again from the diff and the fix alone, without looking at the first label, and record `labels.recheck` (date and whether it matches). It matches when the bucket and file agree and the lines are within two.
+5. Accept. Set `status: accepted` only when the AI check agrees (or the disagreement is explained) and the re-check matches. The validator enforces this.
+6. Report the re-check agreement rate, the AI-check agreement rate and how many labels changed.
 
-Expect 15–30 minutes per task, plus about 5 minutes for the re-check.
+Status in 0.6: all 55 labels are drafts. The 39 mined labels have had an AI check with Claude Opus; none has had its blind re-check yet.
+
+Expect 15 to 30 minutes per task, plus about 5 minutes for the re-check.
 
 ## Severity
 
@@ -56,11 +60,11 @@ Expect 15–30 minutes per task, plus about 5 minutes for the re-check.
 
 | Split | Use |
 | --- | --- |
-| `dev` | Open; for development and lesson trials |
-| `test` | Published; scored on the leaderboard; never used to tune prompts |
-| `heldout` | Never published; checks that leaderboard scores are not overfit |
+| `dev` | Open. Used for development, lesson trials and new `also_valid` entries |
+| `test` | Published and scored on the leaderboard. Its answer keys are frozen within a bench version |
+| `heldout` | Planned. Will be kept outside the public repository to check that leaderboard scores are not overfit |
 
-Refresh the test split about once a year and move older tasks to `dev`.
+Changes to test answer keys, including `also_valid` and `alt_lines`, need a new bench version and fresh runs. Rescoring old runs against changed keys is not allowed for published numbers. Refresh the test split about once a year and move older tasks to `dev`.
 
 ## Licences
 

@@ -28,6 +28,7 @@ from inspect_ai.model import (
 )
 
 TIMEOUT_S = 600
+MAX_CONNECTIONS = 3  # parallel CLI processes; keeps within subscription rate limits
 _COMMON = ["--strict-mcp-config", "--disable-slash-commands", "--no-session-persistence", "--output-format", "json"]
 # Diff-only review: no tools at all, no user settings.
 ISOLATION_FLAGS = ["--tools", "", "--setting-sources", "project", *_COMMON]
@@ -42,7 +43,7 @@ def claude_bin() -> str:
 
 # Repo-context review: read-only file tools, confined to the snapshot folder (--restricted), no commands.
 CONTEXT_FLAGS = ["--restricted", "--tools", "Read,Grep,Glob", "--allowedTools", "Read", "Grep", "Glob",
-                 *_COMMON, "--max-turns", "40"]
+                 "--setting-sources", "project", *_COMMON, "--max-turns", "40"]
 
 
 def command(model: str, system: str, flags: list[str] | None = None) -> list[str]:
@@ -57,14 +58,27 @@ async def run_cli(model: str, system: str, prompt: str, cwd: str | None = None, 
             *command(model, system, flags), cwd=cwd or empty, env=env,
             stdin=asyncio.subprocess.PIPE, stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.PIPE,
         )
-        out, err = await asyncio.wait_for(proc.communicate(prompt.encode("utf-8")), TIMEOUT_S)
+        try:
+            out, err = await asyncio.wait_for(proc.communicate(prompt.encode("utf-8")), TIMEOUT_S)
+        except BaseException:  # timeout or cancellation: never leave a CLI process running
+            if proc.returncode is None:
+                proc.kill()
+                await proc.wait()
+            raise
     try:
-        data = json.loads(out.decode("utf-8"))
+        data = json.loads(out.decode("utf-8", errors="replace"))
     except json.JSONDecodeError as exc:
-        raise RuntimeError(f"claude CLI gave no JSON (exit {proc.returncode}): {err.decode()[:300]}") from exc
+        raise RuntimeError(f"claude CLI gave no JSON (exit {proc.returncode}): {err.decode(errors='replace')[:300]}") from exc
+    if not isinstance(data, dict):
+        raise TypeError(f"claude CLI gave unexpected JSON (exit {proc.returncode})")
     if data.get("is_error") or proc.returncode != 0:
         raise RuntimeError(f"claude CLI error: {str(data.get('result'))[:300]}")
     return data
+
+
+def resolved_models(data: dict) -> list[str]:
+    """The exact model ids the CLI used (an alias like "sonnet" moves when a new model ships)."""
+    return sorted((data.get("modelUsage") or {}).keys())
 
 
 def usage_of(data: dict) -> ModelUsage:
@@ -80,7 +94,7 @@ class ClaudeCodeAPI(ModelAPI):
         super().__init__(model_name=model_name, base_url=base_url, api_key=api_key, config=config or GenerateConfig())
 
     def max_connections(self) -> int:
-        return 3  # parallel CLI processes; keeps within subscription rate limits
+        return MAX_CONNECTIONS
 
     async def generate(self, input: list[ChatMessage], tools, tool_choice, config: GenerateConfig) -> ModelOutput:
         system = "\n\n".join(m.text for m in input if m.role == "system") or "You are a helpful assistant."
@@ -88,7 +102,8 @@ class ClaudeCodeAPI(ModelAPI):
         data = await run_cli(self.model_name, system, prompt)
         output = ModelOutput.from_content(model=self.model_name, content=data.get("result") or "")
         output.usage = usage_of(data)
-        output.metadata = {"cli_cost_usd": data.get("total_cost_usd"), "duration_ms": data.get("duration_ms")}
+        output.metadata = {"cli_cost_usd": data.get("total_cost_usd"), "duration_ms": data.get("duration_ms"),
+                           "resolved_models": resolved_models(data)}
         return output
 
 

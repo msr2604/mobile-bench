@@ -7,7 +7,7 @@ seen: 5
 first_seen: "2026-11-30"
 last_seen: "2026-11-30"
 source_splits: ["test"]
-evidence: ["20261130T231048Z-claudecode_fable-base:views-wikipedia-utf8-indices", "20261130T231315Z-claudecode_haiku-base:rn-bluesky-language-history-selected", "20261130T231315Z-claudecode_haiku-base:views-wikipedia-utf8-indices"]
+evidence: []
 ---
 
 ## Lesson

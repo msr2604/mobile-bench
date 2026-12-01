@@ -7,7 +7,7 @@ seen: 5
 first_seen: "2026-11-30"
 last_seen: "2026-11-30"
 source_splits: ["test"]
-evidence: ["20261130T231133Z-claudecode_sonnet-base:flutter-immich-memory-immersive-effect", "20261130T231213Z-claudecode_opus-base:flutter-immich-memory-immersive-effect"]
+evidence: []
 ---
 
 ## Lesson

@@ -1,6 +1,6 @@
 """Adjudicate alarms raised on clean tasks: is each one a real problem or noise?
 
-Clean tasks score a reviewer on staying quiet, so every finding on them counts as noise, unless
+Clean tasks score a reviewer on raising no false alarms, so every finding on them counts as noise, unless
 it is a real problem we did not know about. This collects the findings from Inspect logs, groups
 them by spot (task, file, nearby lines), and asks a judge model whether the spot holds a real
 problem. Real ones can be added to the task's also_valid (`--apply`), so later runs do not count
@@ -19,9 +19,9 @@ from review_bench.core import scoring
 from review_bench.core.diffs import changed_files
 from review_bench.core.packs import load_packs
 from review_bench.core.prompt import number_diff
-from review_bench.core.tasks import load_tasks
+from review_bench.core.tasks import load_tasks, rewrite_tasks
 
-SPOT_LINES = 4  # findings within the same 4-line window of a file are one spot
+SPOT_LINES = scoring.SPOT_LINES
 
 PROMPT = """You are judging alarms raised by AI code reviewers on a merged pull request to a mobile app ({framework}).
 The PR is believed to have no defect. Several reviewers flagged the same spot. Decide whether the spot
@@ -104,35 +104,40 @@ async def judge_all(model_name: str, spots: list[dict], parallel: int = 3) -> li
                         if data.get("category") not in BUCKETS:
                             data["category"] = Counter(a["category"] for a in spot["alarms"]).most_common(1)[0][0]
                         return {**spot, **data, "judge": model_name}
-                except Exception:  # noqa: BLE001 - retry once, then report as unjudged
+                except Exception:  # noqa: BLE001, S112 - retry once, then report as unjudged
                     continue
         return {**spot, "verdict": "unjudged", "judge": model_name}
 
     return await asyncio.gather(*(one(s) for s in spots))
 
 
-def apply(judged: list[dict]) -> int:
-    """Add real spots to their task's also_valid. Returns how many were added."""
+def apply(judged: list[dict]) -> tuple[int, int]:
+    """Add real spots to their task's also_valid, on dev tasks only. Returns (added, skipped_non_dev).
+
+    Test and held-out answer keys are frozen within a bench version: changing them needs a version
+    bump and fresh runs, never a rescore, so that published scores stay comparable."""
     real = [j for j in judged if j["verdict"] == "real"]
-    added = 0
-    for pack in load_packs().values():
-        if not pack.tasks_file.exists():
-            continue
-        lines = pack.tasks_file.read_text(encoding="utf-8").splitlines()
-        for i, line in enumerate(lines):
-            if not line.strip():
+    added, skipped = 0, 0
+
+    def update(task: dict) -> bool:
+        nonlocal added, skipped
+        mine = [r for r in real if r["task"] == task["id"]]
+        if mine and task["split"] != "dev":
+            skipped += len(mine)
+            return False
+        changed = False
+        for j in mine:
+            also = task["expected"].setdefault("also_valid", [])
+            if any(scoring.same_path(a["file"], j["file"]) and abs(a["line"] - j["line"]) <= scoring.LINE_TOLERANCE for a in also):
                 continue
-            task = json.loads(line)
-            for j in (r for r in real if r["task"] == task["id"]):
-                also = task["expected"].setdefault("also_valid", [])
-                if any(a["file"] == j["file"] and abs(a["line"] - j["line"]) <= scoring.LINE_TOLERANCE for a in also):
-                    continue
-                also.append({"file": j["file"], "line": j["line"], "category": j["category"],
-                             "note": f"{j['note']} (found by reviewers; judged real by {j['judge']} on {date.today().isoformat()})"})
-                added += 1
-            lines[i] = json.dumps(task, ensure_ascii=False)
-        pack.tasks_file.write_text("\n".join(lines) + "\n", encoding="utf-8")
-    return added
+            also.append({"file": j["file"], "line": j["line"], "category": j["category"],
+                         "note": f"{j['note']} (found by reviewers; judged real by {j['judge']} on {date.today().isoformat()})"})
+            added += 1
+            changed = True
+        return changed
+
+    rewrite_tasks(update)
+    return added, skipped
 
 
 def save(judged: list[dict], out: Path) -> None:

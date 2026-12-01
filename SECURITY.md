@@ -2,7 +2,7 @@
 
 ## Reporting a vulnerability
 
-Please do not open a public issue for security problems. Report them privately with GitHub's private reporting: open the repository's **Security** tab and choose **Report a vulnerability**. Only maintainers can read the report.
+Please do not open a public issue for security problems. Report them privately through GitHub: open the repository's Security tab and choose Report a vulnerability. Only maintainers can read the report.
 
 Include what you found, how to reproduce it, and its impact. We aim to acknowledge reports within seven days and to keep you informed until the issue is resolved.
 
@@ -14,4 +14,4 @@ Out of scope: bugs in the open-source apps that tasks are taken from. Those bugs
 
 ## Supported versions
 
-Only the latest release receives fixes.
+Fixes are made on the `main` branch only.

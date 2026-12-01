@@ -7,7 +7,7 @@ seen: 4
 first_seen: "2026-11-30"
 last_seen: "2026-11-30"
 source_splits: ["test"]
-evidence: ["20261130T231048Z-claudecode_fable-base:flutter-immich-locked-folder-no-relock", "20261130T231048Z-claudecode_fable-base:uikit-firefox-privacy-window-async-notification", "20261130T231213Z-claudecode_opus-base:flutter-immich-locked-folder-no-relock", "20261130T231315Z-claudecode_haiku-base:uikit-firefox-privacy-window-async-notification"]
+evidence: []
 ---
 
 ## Lesson

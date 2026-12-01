@@ -35,14 +35,18 @@ def _model(args) -> str:
 def _print_card(card: dict, path) -> None:
     t = card["totals"]
     print(f"\nRun card: {path}")
-    print(f"bugs found {t['recall']:.0%}  serious {t['high_severity_recall']:.0%}  bucket agreement {t['bucket_agreement']:.0%}  "
+    def pct(x):
+        return "-" if x is None else f"{x:.0%}"
+
+    print(f"review score {pct(t.get('review_score'))}  bugs found {pct(t['recall'])}  serious {pct(t['high_severity_recall'])}  "
+          f"bucket agreement {pct(t['bucket_agreement'])}  "
           f"false alarms/task {t['false_positives_per_task']:.2f}  parse failures {t['parse_failures']}  "
           f"({t['tasks']} tasks x {card['repeats']} repeats)")
     if t.get("clean_tasks"):
-        print(f"clean PRs: stays quiet on {t['clean_pass_rate']:.0%} ({t['clean_tasks']} tasks)")
+        print(f"clean-PR pass rate {pct(t['clean_pass_rate'])} ({t['clean_tasks']} tasks)")
     if card["repeats"] > 1:
         st = card["stability"]
-        print(f"bugs found per repeat {', '.join(f'{x:.0%}' for x in st['recall_by_repeat'])}; "
+        print(f"bugs found per repeat {', '.join(pct(x) for x in st['recall_by_repeat'])}; "
               f"unstable tasks: {', '.join(st['unstable_tasks']) or 'none'}")
 
 
@@ -153,6 +157,35 @@ def cmd_validate(args) -> int:
     return 1 if problems else 0
 
 
+def cmd_figures(args) -> int:
+    from review_bench.core import runcard
+    from review_bench.report.figures import bucket_heatmap, example_catch, tradeoff
+
+    latest: dict[str, dict] = {}
+    for c in runcard.load_cards():
+        sel = c.get("selection") or {}
+        full = sel.get("split") == "test" and not any(sel.get(k) for k in ("packs", "platform", "buckets", "ids", "exclude_licenses"))
+        if full and (sel.get("context") or "diff") == "diff" and c.get("variant") == "base" and c["repeats"] >= 3:
+            latest[c["model"]] = c  # cards load oldest first, so the newest full run per model wins
+    if not latest:
+        raise SystemExit("No full test-split runs with 3+ repeats yet: run `review-bench run --split test` first.")
+    cards = list(latest.values())
+    out = Path(args.out)
+    out.mkdir(parents=True, exist_ok=True)
+    for mode in ("light", "dark"):
+        (out / f"tradeoff-{mode}.svg").write_text(tradeoff(cards, mode), encoding="utf-8")
+        (out / f"buckets-{mode}.svg").write_text(bucket_heatmap(cards, mode), encoding="utf-8")
+    if args.example:
+        from review_bench.core.tasks import load_tasks
+
+        spec = json.loads(Path(args.example).read_text(encoding="utf-8"))
+        task = next(t for t in load_tasks() if t["id"] == spec["task"])
+        for mode in ("light", "dark"):
+            (out / f"example-{mode}.svg").write_text(example_catch(task, spec["finding"], spec["meta"], mode), encoding="utf-8")
+    print(f"Wrote figures for {len(cards)} model(s) to {out}")
+    return 0
+
+
 # --- improve -----------------------------------------------------------------------------------------------
 
 
@@ -198,8 +231,13 @@ def cmd_trial(args) -> int:
     ids = _list(args.ids) or [x.id for x in lessonfile.load_merged(status="proposed") if x.scope == "reviewer"]
     if not ids:
         print("No proposed reviewer lessons to try.")
+    base = None
+    if ids:  # one base run shared by every trial
+        from review_bench.runner.run import run
+
+        base, _ = run(model, split="dev", repeats=args.repeats)
     for lesson_id in ids:
-        r = trial(lesson_id, model, repeats=args.repeats)
+        r = trial(lesson_id, model, repeats=args.repeats, base=base)
         print(f"{lesson_id}: {r['outcome']} (bugs found {r['deltas']['recall']:+.0%}, false alarms/task {r['deltas']['noise_per_task']:+.2f})")
     return 0
 
@@ -294,12 +332,20 @@ def cmd_adjudicate(args) -> int:
     from review_bench.core.paths import runs_dir
     from review_bench.label import adjudicate
 
-    out = runs_dir() / "adjudication" / f"clean-alarms-{date.today().isoformat()}.json"
+    out = Path(args.file) if args.file else runs_dir() / "adjudication" / f"clean-alarms-{date.today().isoformat()}.json"
     if args.apply:
-        print(f"Added {adjudicate.apply(json.loads(out.read_text(encoding='utf-8')))} real spot(s) to also_valid from {out}")
+        added, skipped = adjudicate.apply(json.loads(out.read_text(encoding="utf-8")))
+        print(f"Added {added} real spot(s) to also_valid from {out}."
+              + (f" Skipped {skipped} on test or held-out tasks: their keys change only with a new bench version." if skipped else ""))
         return 0
+    if not args.logs:
+        print("Give one or more .eval logs to judge, or --apply to apply a saved file.")
+        return 2
     judged = asyncio.run(adjudicate.judge_all(args.model, adjudicate.collect(args.logs)))
     adjudicate.save(judged, out)
+    from review_bench.flows.loop import record_judgments
+
+    record_judgments(judged)  # also into the shared ledger, so `share` sends them
     for j in sorted(judged, key=lambda j: (j["verdict"], j["task"])):
         models = sorted({a["model"].split("/")[-1] for a in j["alarms"]})
         print(f"{j['verdict']:<8} {j.get('severity', ''):<6} {j['task']} {j['file'].split('/')[-1]}:{j['line']} "
@@ -400,6 +446,10 @@ def build_parser() -> argparse.ArgumentParser:
     rp.add_argument("card", nargs="?")
     rp.add_argument("--out")
     rp.set_defaults(fn=cmd_report)
+    fg = sub.add_parser("figures", help="SVG figures (light and dark) from the latest full test-split runs")
+    fg.add_argument("--out", default="docs/images")
+    fg.add_argument("--example", help="JSON file: {task, finding, meta} for the example figure")
+    fg.set_defaults(fn=cmd_figures)
     sub.add_parser("packs", help="list framework packs").set_defaults(fn=cmd_packs)
     sub.add_parser("validate", help="check every pack and task").set_defaults(fn=cmd_validate)
 
@@ -456,7 +506,8 @@ def build_parser() -> argparse.ArgumentParser:
     ad = sub.add_parser("adjudicate", help="judge alarms on clean tasks: real problem or noise")
     ad.add_argument("logs", nargs="*", help="Inspect .eval logs to read")
     ad.add_argument("--model", default="claudecode/fable")
-    ad.add_argument("--apply", action="store_true", help="add the saved real spots to also_valid")
+    ad.add_argument("--apply", action="store_true", help="add the saved real spots to also_valid (dev tasks only)")
+    ad.add_argument("--file", help="judgments file to write or apply (default: today's file in runs/adjudication/)")
     ad.set_defaults(fn=cmd_adjudicate)
     c = sub.add_parser("card", help="make a run card from an Inspect log (or rescore one after keys change)")
     c.add_argument("log")

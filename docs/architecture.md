@@ -18,7 +18,7 @@ packs/<pack>/  ──►  runner  ──►  runs/*.json (run cards)  ──► 
 | Module | Reads | Writes | May import |
 | --- | --- | --- | --- |
 | `core` | packs, tasks, run cards, lesson files, settings | the shared formats and rules | standard library only |
-| `runner` | packs and a model | run cards in `runs/`; repository snapshots for `--context repo` in `work/.snapshots/` | `core`, Inspect AI |
+| `runner` | packs and a model | run cards in `runs/`; repository snapshots for `--context repo` in `~/.cache/review-bench/snapshots/` (or `$REVIEW_BENCH_SNAPSHOTS`) | `core`, Inspect AI |
 | `mine` | a cloned app repository and a pack | candidate fix commits, candidate clean PRs, built tasks | `core` |
 | `label` | tasks, fix commits in `work/`, Inspect logs | `labels.ai_check` in each task; judgments of clean-task alarms | `core`, Inspect AI |
 | `learn` | run cards | local lessons in `runs/lessons/` | `core` |
@@ -46,7 +46,7 @@ packs/<pack>/  ──►  runner  ──►  runs/*.json (run cards)  ──► 
 
 ## Locations
 
-Every data folder can be moved with an environment variable:
+Each data folder can be moved with an environment variable:
 
 | Variable | Default |
 | --- | --- |
@@ -58,9 +58,11 @@ Every data folder can be moved with an environment variable:
 | `REVIEW_BENCH_COMMUNITY` | `community/` |
 | `REVIEW_BENCH_LEADERBOARD` | `leaderboard/` |
 | `REVIEW_BENCH_FEEDBACK` | `feedback/` |
+| `REVIEW_BENCH_SNAPSHOTS` | `~/.cache/review-bench/snapshots/` (repository snapshots for `--context repo`) |
+| `CLAUDE_BIN` | `claude` on your `PATH` (the Claude Code CLI used by `claudecode/` models) |
 
 ## Extending
 
-- **A framework:** add `packs/<id>/` with `pack.json` and `tasks.jsonl`. No code changes.
-- **A bucket or tag:** edit `core/taxonomy.py` and [taxonomy.md](taxonomy.md).
-- **A module:** add `review_bench/<name>/`, a row in `ALLOWED` in `tests/test_architecture.py`, and a command in `cli.py`.
+- A framework: add `packs/<id>/` with `pack.json` and `tasks.jsonl`. No code changes.
+- A bucket or tag: edit `core/taxonomy.py` and [taxonomy.md](taxonomy.md).
+- A module: add `review_bench/<name>/`, a row in `ALLOWED` in `tests/test_architecture.py`, and a command in `cli.py`.

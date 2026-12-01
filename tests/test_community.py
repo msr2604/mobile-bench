@@ -13,12 +13,16 @@ from review_bench.core.lessonfile import Lesson
 A11Y = {"category": "accessibility", "tags": ["missing_label"], "file": "Row.kt", "line": 20, "severity": "high"}
 
 
-def card(model: str, recall_hits: bool, noise: int = 0, split: str = "test") -> dict:
+def card(model: str, recall_hits: bool, noise: int = 0, split: str = "test", clean: bool = False) -> dict:
     findings = ([{"category": "accessibility", "file": "Row.kt", "line": 20}] if recall_hits else [])
     findings += [{"category": "correctness", "file": "Other.kt", "line": 1}] * noise
     r = {"task_id": "compose-wikipedia-yir-wrong-status", "repeat": 1, "pack": "compose", "split": split, "origin": "mined",
          "expected_buckets": ["accessibility"], "expected_severities": ["high"], **scoring.score([A11Y], findings)}
-    return runcard.build_card({"model": model, "selection": {"split": split, "context": "diff"}, "repeats": 1}, [r])
+    rows = [r]
+    if clean:  # a clean task that the reviewer passed
+        rows.append({"task_id": "compose-thunderbird-clean-button-filled-api", "repeat": 1, "pack": "compose", "split": split,
+                     "origin": "mined", "expected_buckets": [], "expected_severities": [], **scoring.score([], [])})
+    return runcard.build_card({"model": model, "selection": {"split": split, "context": "diff"}, "repeats": 1}, rows)
 
 
 class Sandbox(unittest.TestCase):
@@ -68,8 +72,9 @@ class Report(Sandbox):
     def test_report_names_weak_area_and_misses(self):
         from review_bench.report.render import render
 
-        text = render(card("p/m", recall_hits=False))
+        text = render(card("p/m", recall_hits=False, clean=True))
         self.assertIn("Weakest area", text)
+        self.assertIn("| 0% | 0% | 0% | 100% |", text)  # review score, bugs found, serious, clean-PR pass rate
         self.assertIn("Missed or unstable", text)
 
 
@@ -192,11 +197,32 @@ class Community(Sandbox):
         intake.merge({**b, "runs": [{k: quick.get(k) for k in ("run_id", "eval_id", "created", "bench_version", "model", "variant",
                                                                "repeats", "selection", "totals", "per_pack", "per_split", "per_bucket")}],
                       "judgments": []}, "carol")
-        data, md = build()
+        with mock.patch("review_bench.community.leaderboard.expected_tasks", return_value=1):
+            data, md = build()
         rows = json.loads(data.read_text())["rows"]
         self.assertNotIn("p/quick", [r["model"] for r in rows])  # quickstart-style runs stay off the leaderboard
-        self.assertEqual((rows[0]["model"], rows[0]["runs"]), ("p/m", 1))  # the same run shared twice is stored once
+        self.assertEqual((rows[0]["model"], rows[0]["contributors"]), ("p/m", 1))  # the same run shared twice is stored once
         self.assertIn("p/m", md.read_text())
+
+    def test_hostile_bundles_are_rejected_before_anything_is_written(self):
+        from review_bench.community import bundle, intake
+
+        good = self.bundle_from("helps")
+        attacks = {
+            "lesson path": {**good, "lessons": [{**good["lessons"][0], "id": "../accepted/evil"}]},
+            "run path": {**good, "runs": [{**good["runs"][0], "run_id": "../../escaped"}]},
+            "impossible rate": {**good, "runs": [{**good["runs"][0], "totals": {**good["runs"][0]["totals"], "recall": 1.7}}]},
+            "bad judgment": {**good, "judgments": [{"task": "t", "file": "a.kt", "line": "twelve", "verdict": "real"}]},
+            "names a task": {**good, "lessons": [{**good["lessons"][0], "lesson": "Watch compose-wikipedia-yir-wrong-status closely here."}]},
+            "code identifier": {**good, "lessons": [{**good["lessons"][0], "lesson": "Check draftReplies before the activity is destroyed."}]},
+        }
+        for name, b in attacks.items():
+            with self.subTest(name), self.assertRaises(ValueError):
+                intake.merge(b, "mallory")
+        self.assertFalse((self.root / "escaped.json").exists())
+        self.assertEqual(list((self.root / "leaderboard").rglob("*.json")), [])
+        self.assertIn("```", bundle.issue_body({**good, "note": "a ``` b"}))
+        self.assertEqual(bundle.parse_issue_body(bundle.issue_body({**good, "note": "a ``` b"}))["schema"], bundle.SCHEMA)
 
 
 if __name__ == "__main__":

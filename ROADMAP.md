@@ -1,55 +1,59 @@
 # Roadmap
 
-Mobile Review Bench measures how well AI reviewers catch real problems in mobile pull requests, and how often they raise false alarms, across Android, iOS, Flutter and React Native. This page lists what exists, what comes next, and what is out of scope. Suggestions are welcome as issues.
+Mobile Review Bench is a work in progress. This page records what exists today, what is planned for version 1, and what is out of scope. Suggestions are welcome as issues.
 
-## Done
+## Current state (0.6)
 
-- **Six framework packs**: Jetpack Compose, Android Views, SwiftUI, UIKit, Flutter and React Native.
-- **Three task types**: defect tasks (real and seeded bugs), clean tasks (no known defect; measures false alarms) and context tasks (the bug needs the surrounding repository to see).
-- **Real tasks from real history**: bugs mined from fix commits in eleven open-source apps, each checked against its fix commit.
-- **Scoring**: a defect is found at the right file and line (±2) whatever bucket the reviewer gives it; bucket agreement, clean pass rate, false alarms per task, high-severity recall and stability over repeats are reported separately.
-- **Repository-context mode** (`--context repo`) for reviewers that read beyond the diff.
-- **Feedback loop**: lessons from every run, lesson trials, sharing, and a weekly intake that merges contributions.
-- **Onboarding**: `doctor`, `init`, `quickstart` and `report`.
+- Six framework packs: Jetpack Compose, Android Views, SwiftUI, UIKit, Flutter and React Native.
+- 55 tasks: 27 mined bugs and 12 clean pull requests from 11 open-source apps, and 16 seeded bugs. Two mined tasks need repository context.
+- Scoring by file and line, with the first five findings credited one bug each, a clean-PR pass rate, and a review score that combines the two.
+- Repository-context mode (`--context repo`) for `claudecode/` models.
+- A feedback loop: lessons proposed from runs, lesson trials on the dev split, sharing, and a weekly intake of shared results.
+- Onboarding commands: `doctor`, `init`, `quickstart` and `report`.
+- Baselines for four Claude models. Results for more models are coming soon.
 
-## Next (v1)
+## Version 1
 
 | Goal | Done when |
 | --- | --- |
-| About 50 tasks per framework (about 300), roughly 60% mined and 40% seeded, plus clean tasks in every pack | Every pack has at least 40 defect tasks and 8 clean tasks |
-| Every label accepted under the [labelling protocol](docs/task-collection.md#labelling-protocol) | No `draft` labels in the test split |
+| About 50 tasks per framework, roughly 60% mined and 40% seeded, with clean tasks in every pack | Every pack has at least 40 bug tasks and 8 clean tasks |
+| Test-split coverage of every bucket | Each of the eight buckets has at least 5 test bugs |
+| Labels reviewed under the [labelling protocol](docs/task-collection.md#labelling-protocol) | No `draft` labels in the test split |
 | Baselines across model families and review tools | The leaderboard compares at least five reviewers from at least three providers |
+| A private held-out split | Held-out tasks are kept outside the public repository and scored on request |
 | Public release | Repository, dataset on Hugging Face, leaderboard and a technical report |
 
 ## Later
 
-- More context tasks and context mode for every model provider, not only the Claude Code CLI.
-- Screenshot-based accessibility tasks.
-- A sister benchmark for implementing and fixing mobile features.
+- More context tasks, and context mode for every model provider.
+- Accessibility tasks based on screenshots.
+- A companion benchmark for implementing and fixing mobile features.
 
 ## Out of scope
 
-- Style, naming and architecture opinions: they have no checkable answer.
-- Building or running apps on devices: the bench reads diffs (and, in context mode, source files) only.
+- Style, naming and architecture opinions, which have no checkable answer.
+- Building or running apps on devices. The benchmark reads diffs and, in context mode, source files.
 
 ## Metrics
 
-| Metric | Meaning |
-| --- | --- |
-| Bugs found (recall) | Share of labelled defects with a finding at the right file and line (±2) |
-| Serious bugs found | The same, high-severity defects only |
-| Stays quiet on clean PRs | Share of clean tasks with no finding outside `also_valid` |
-| False alarms per task | Findings that match no defect and no `also_valid` item |
-| Bucket agreement | Share of found defects filed under the key's bucket |
-| Stability | Recall per repeat, and tasks whose outcome changes between repeats |
+| Metric | Meaning | Reported by |
+| --- | --- | --- |
+| Bugs found | Share of labelled bugs credited to one of the first five findings (matching path, line within ±2) | Run, framework, bucket |
+| Serious bugs found | The same, for high-severity bugs | Run |
+| Clean-PR pass rate | Share of clean tasks with a readable reply and no false alarm | Run |
+| Review score | Harmonic mean of bugs found and clean-PR pass rate | Run |
+| False alarms per task | Findings that match no bug and no `also_valid` item | Run, framework |
+| Bucket agreement | Share of found bugs where the reviewer chose the key's bucket | Run |
+| Stability | Bugs found per repeat, and tasks whose outcome changes between repeats | Run |
 
-All metrics are reported per framework and per bucket, and runs with repository access (`--context repo`) are reported apart from diff-only runs.
+Runs with repository access (`--context repo`) are reported separately from diff-only runs.
 
 ## Risks
 
 | Risk | Mitigation |
 | --- | --- |
-| Labels are subjective | Answer keys come only from fix commits or planted changes, then an AI check and a blind re-check; agreement rates are published; corrections are taken as issues |
-| Models have seen the code in training | Prefer recent fixes; keep a private held-out split |
+| Labels are subjective | Answer keys come only from fix commits or planted changes. Each mined key has an AI check against its fix commit; a second human review, done blind at least a week later, is planned for every test label. Corrections are welcome as issues |
+| Models may have seen the code in training | Prefer recent fixes, and add a private held-out split |
+| The test split shaped the scoring rules | Its answer keys are frozen from 0.6; changes need a new bench version and fresh runs |
 | Some buckets are rare in history | Seed tasks for those buckets |
 | Licences of source projects | Short excerpts, licence and attribution per task, [third-party notices](THIRD_PARTY_NOTICES.md), and `--exclude-licenses` |

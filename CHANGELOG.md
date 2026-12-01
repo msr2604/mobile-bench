@@ -1,14 +1,30 @@
 # Changelog
 
-Notable changes to Mobile Review Bench. The bench version (in `review_bench/core/__init__.py`) changes whenever scores stop being comparable with earlier versions, for example after a scoring or split change.
+Notable changes to Mobile Review Bench. The bench version (in `review_bench/core/__init__.py`) changes whenever scores stop being comparable with earlier versions: after a change to scoring, the reviewer prompt, the splits or the test answer keys. Scores from different versions should not be compared.
+
+## 0.6.0
+
+Scores are not comparable with 0.5.
+
+- Scoring: only the first five findings can be credited, each for one bug. Reviewers are asked for at most five findings, most important first. This stops a reviewer from scoring by listing many guesses.
+- New headline metric, the review score: the harmonic mean of bugs found and clean-PR pass rate. The leaderboard is sorted by it. "Stays quiet on clean PRs" is renamed to clean-PR pass rate.
+- Rates with nothing to measure (for example a clean-PR pass rate on a run without clean tasks) are reported as empty instead of 0.
+- Run cards record the exact model ids used, and mark runs limited to some samples as partial. Partial and rescored runs are not eligible for the leaderboard.
+- Task data: descriptions of mined tasks are now the original commit messages instead of labeller-written summaries, and the per-task "diff trimmed" notes are gone. Every reviewer is told instead that the diff may be partial. The Firefox alert task now has one bug with alternative lines instead of two bugs.
+- The three seeded held-out tasks were removed from the public repository: published tasks cannot serve as a held-out check. A private held-out split is planned.
+- Test answer keys are frozen within a version. `adjudicate --apply` changes dev tasks only.
+- Lesson trials add only the lesson under test and share one base run. Shipped lessons no longer carry run or task ids.
+- Shared bundles, lessons and leaderboard input are validated more strictly; the leaderboard takes each person's latest run per model and shows the median across people.
+- Repository snapshots for `--context repo` moved to `~/.cache/review-bench/snapshots` and now include the files at the repository root.
+- The Claude Code CLI process is stopped when a call times out or is cancelled.
 
 ## 0.5.0
 
-- **Feedback loop.** Lessons refresh after every run; `review-bench trial` keeps a reviewer lesson only if it helps on the dev split; `review-bench share` and a weekly intake merge results, lessons and judgments from all users; the leaderboard is built from shared full test-split runs.
-- **Onboarding.** `doctor`, `init`, `quickstart` and `report`, with settings in `review-bench.toml`.
-- **Clean tasks and context tasks.** Clean pull requests measure false alarms; context tasks run with `--context repo`, where the reviewer reads the repository at the pull request commit.
-- **Tasks.** 58 tasks across six frameworks, from eleven open-source apps; the dev split gains real tasks so lesson trials have signal (split change: scores are not comparable with 0.4).
-- **Licences.** Apache-2.0 for code, CC BY 4.0 for data, third-party notices per source project, and `--exclude-licenses`.
+- Feedback loop: Lessons refresh after every run; `review-bench trial` keeps a reviewer lesson only if it helps on the dev split; `review-bench share` and a weekly intake merge results, lessons and judgments from all users; the leaderboard is built from shared full test-split runs.
+- Onboarding: `doctor`, `init`, `quickstart` and `report`, with settings in `review-bench.toml`.
+- Clean tasks and context tasks: Clean pull requests measure false alarms; context tasks run with `--context repo`, where the reviewer reads the repository at the pull request commit.
+- Tasks: 58 tasks across six frameworks, from eleven open-source apps; the dev split gains real tasks so lesson trials have signal (split change: scores are not comparable with 0.4).
+- Licences: Apache-2.0 for code, CC BY 4.0 for data, third-party notices per source project, and `--exclude-licenses`.
 
 ## 0.4.0
 

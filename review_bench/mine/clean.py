@@ -18,12 +18,12 @@ from datetime import UTC, datetime, timedelta
 
 from review_bench.core.packs import select_packs
 
-BUGGY_SUBJECT = re.compile(r"\b(fix|fixes|fixed|bug|crash|revert|regression|hotfix|broken)\b", re.I)
-SKIP_PATH = re.compile(r"(^|/)(test|tests|androidTest|UITests|__tests__|e2e)(/|$)|\.(g|freezed|generated)\.|Test\.|Tests\.|\.test\.|\.spec\.", re.I)
+BUGGY_SUBJECT = re.compile(r"\b(fix|fixes|fixed|bug|crash|revert|regression|hotfix|broken)\b", re.IGNORECASE)
+SKIP_PATH = re.compile(r"(^|/)(test|tests|androidTest|UITests|__tests__|e2e)(/|$)|\.(g|freezed|generated)\.|Test\.|Tests\.|\.test\.|\.spec\.", re.IGNORECASE)
 
 
 def _git(repo: str, *args: str) -> str:
-    out = subprocess.run(["git", "-C", repo, *args], capture_output=True, text=True)
+    out = subprocess.run(["git", "-C", repo, *args], capture_output=True, text=True, check=False)
     if out.returncode != 0:
         raise SystemExit(f"git {args[0]} failed in {repo}: {out.stderr.strip()[:300]}")
     return out.stdout

@@ -15,6 +15,30 @@ STATUSES = {"draft", "accepted"}
 REQUIRED = ("id", "track", "framework", "platforms", "origin", "split", "source", "input", "expected", "labels")
 
 
+def rewrite_tasks(update) -> int:
+    """Rewrite every pack's tasks.jsonl in place. update(task) returns True when it changed the task.
+    Untouched lines are written back byte for byte. Returns how many tasks changed."""
+    from review_bench.core.packs import load_packs
+
+    changed = 0
+    for pack in load_packs().values():
+        if not pack.tasks_file.exists():
+            continue
+        lines = pack.tasks_file.read_text(encoding="utf-8").splitlines()
+        dirty = False
+        for i, line in enumerate(lines):
+            if not line.strip():
+                continue
+            task = json.loads(line)
+            if update(task):
+                lines[i] = json.dumps(task, ensure_ascii=False)
+                changed += 1
+                dirty = True
+        if dirty:
+            pack.tasks_file.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    return changed
+
+
 def load_tasks(
     packs: list[str] | None = None,
     platform: str | None = None,
@@ -137,7 +161,9 @@ def validate_task(task: dict, pack: Pack) -> list[str]:
         alt = d.get("alt_lines", [])
         if not isinstance(alt, list) or not all(isinstance(n, int) and n > 0 for n in alt):
             problems.append("alt_lines must be a list of positive integers")
-        if d.get("file") and f"+++ b/{d['file']}" not in diff:
+        if not d.get("file"):
+            problems.append("defect needs a file")
+        elif f"+++ b/{d['file']}" not in diff:
             problems.append(f"defect file '{d.get('file')}' is not a changed file in the diff")
     for a in task["expected"].get("also_valid") or []:
         if not a.get("note"):

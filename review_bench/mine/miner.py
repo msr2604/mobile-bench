@@ -18,7 +18,7 @@ from review_bench.core.packs import select_packs
 
 
 def git(repo: str, *args: str) -> str:
-    result = subprocess.run(["git", "-C", repo, *args], capture_output=True, text=True)
+    result = subprocess.run(["git", "-C", repo, *args], capture_output=True, text=True, check=False)
     if result.returncode != 0:
         raise SystemExit(f"git {args[0]} failed in {repo}: {result.stderr.strip()}")
     return result.stdout

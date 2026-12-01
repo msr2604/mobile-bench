@@ -11,32 +11,20 @@ EXPECTED = [{"category": "accessibility", "tags": ["missing_label"], "file": "ap
 
 
 class Packs(unittest.TestCase):
-    def test_all_frameworks_present(self):
-        self.assertEqual(set(load_packs()), {"compose", "android_views", "swiftui", "uikit", "flutter", "react_native"})
-
-    def test_select_by_platform(self):
-        ios = {p.id for p in select_packs(platform="ios")}
-        self.assertEqual(ios, {"swiftui", "uikit", "flutter", "react_native"})
-
-    def test_unknown_pack_fails(self):
-        with self.assertRaises(ValueError):
-            select_packs(["kmp"])
-
-    def test_every_pack_has_tasks_and_all_valid(self):
+    def test_six_frameworks_all_tasks_valid(self):
         tasks, problems = validate_all()
         self.assertEqual(problems, [])
-        self.assertEqual({t["_pack"] for t in tasks}, set(load_packs()))
+        self.assertEqual({t["_pack"] for t in tasks}, {"compose", "android_views", "swiftui", "uikit", "flutter", "react_native"})
 
-    def test_one_pack_only(self):
-        tasks = load_tasks(packs=["uikit"])
-        self.assertTrue(tasks)
-        self.assertEqual({t["framework"] for t in tasks}, {"uikit"})
-
-    def test_bucket_filter(self):
-        tasks = load_tasks(buckets=["localization"])
-        self.assertTrue(tasks)
-        for t in tasks:
+    def test_selection_filters(self):
+        self.assertEqual({p.id for p in select_packs(platform="ios")}, {"swiftui", "uikit", "flutter", "react_native"})
+        with self.assertRaises(ValueError):
+            select_packs(["kmp"])
+        self.assertEqual({t["framework"] for t in load_tasks(packs=["uikit"])}, {"uikit"})
+        for t in load_tasks(buckets=["localization"]):
             self.assertIn("localization", [d["category"] for d in t["expected"]["defects"]])
+        self.assertNotIn("AGPL-3.0", {t["source"]["license"] for t in load_tasks(exclude_licenses=["AGPL-3.0"])})
+        self.assertFalse([t for t in load_tasks(context="diff") if t.get("needs_context")])
 
 
 class Licences(unittest.TestCase):
@@ -54,10 +42,6 @@ class Licences(unittest.TestCase):
             lic = t["source"]["license"]
             self.assertTrue(lic == "synthetic" or lic in LICENSE_URLS, f"{t['id']}: unknown licence {lic}")
 
-    def test_exclude_licenses(self):
-        tasks = load_tasks(exclude_licenses=["AGPL-3.0"])
-        self.assertTrue(tasks)
-        self.assertNotIn("AGPL-3.0", {t["source"]["license"] for t in tasks})
 
 
 class Scoring(unittest.TestCase):
@@ -74,15 +58,11 @@ class Scoring(unittest.TestCase):
         s = scoring.score(EXPECTED, [{"category": "accessibility", "file": "Row.kt", "line": 25}])
         self.assertEqual(s["near_misses"][0]["kind"], "line_off")
 
-    def test_alt_lines_count_as_hits(self):
-        key = [{**EXPECTED[0], "line": 56, "alt_lines": [49]}]
-        s = scoring.score(key, [{"category": "correctness", "file": "Row.kt", "line": 49}])
-        self.assertEqual(s["recall"], 1.0)
-
-    def test_alt_locations_in_other_files_count(self):
-        key = [{**EXPECTED[0], "alt_locations": [{"file": "app/src/Sink.kt", "line": 80}]}]
-        s = scoring.score(key, [{"category": "security_privacy", "file": "Sink.kt", "line": 81}])
-        self.assertEqual(s["recall"], 1.0)
+    def test_alt_lines_and_alt_locations_count_as_hits(self):
+        key = [{**EXPECTED[0], "line": 56, "alt_lines": [49], "alt_locations": [{"file": "app/src/Sink.kt", "line": 80}]}]
+        for finding in ({"file": "Row.kt", "line": 49}, {"file": "Sink.kt", "line": 81}):
+            self.assertEqual(scoring.score(key, [{"category": "correctness", **finding}])["recall"], 1.0)
+        self.assertEqual(scoring.score(key, [{"category": "correctness", "file": "Sink.kt", "line": 49}])["recall"], 0.0)
 
     def test_hit_ignores_bucket_but_reports_agreement(self):
         s = scoring.score(EXPECTED, [{"category": "localization", "file": "Row.kt", "line": 20}])
@@ -92,6 +72,16 @@ class Scoring(unittest.TestCase):
                                      {"category": "accessibility", "file": "Row.kt", "line": 21}])
         self.assertEqual((s["bucket_agreed"], s["bucket_mismatches"], s["false_positives"]), ([0], [], 0))
 
+
+    def test_spraying_does_not_pay(self):
+        """Only the first five findings are credited, one defect each; everything else unmatched is noise."""
+        spray = [{"category": "correctness", "file": "Row.kt", "line": n} for n in range(100, 140, 5)] + [
+            {"category": "accessibility", "file": "Row.kt", "line": 20}]
+        s = scoring.score(EXPECTED, spray)
+        self.assertEqual((s["recall"], s["false_positives"]), (0.0, 8))
+        two = [{**EXPECTED[0], "line": 20}, {**EXPECTED[0], "line": 22}]
+        s = scoring.score(two, [{"category": "accessibility", "file": "Row.kt", "line": 21}])
+        self.assertEqual(s["recall"], 0.5)  # one finding between two defects earns one, not both
 
     def test_also_valid_is_not_noise(self):
         also = [{"file": "app/src/Row.kt", "line": 30, "note": "no error state"}]

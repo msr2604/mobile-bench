@@ -1,8 +1,8 @@
 {
-  "run_id": "20261201T031003Z-claudecode_haiku-base",
-  "eval_id": "T95k6G86RKBMeUqJzJjdzH",
-  "created": "2026-12-01T03:10:03+00:00",
-  "bench_version": "0.5.0",
+  "run_id": "20261201T035642Z-claudecode_haiku-base",
+  "eval_id": "HyhuPk9XWtxNfESvA6jW97",
+  "created": "2026-12-01T03:56:42+00:00",
+  "bench_version": "0.6.0",
   "model": "claudecode/haiku",
   "variant": "base",
   "repeats": 3,
@@ -18,68 +18,69 @@
   "totals": {
     "tasks": 29,
     "attempts": 87,
-    "defects": 60,
-    "recall": 0.8333,
-    "high_severity_recall": 0.75,
-    "bucket_agreement": 0.64,
-    "false_positives_per_task": 2.4023,
-    "also_valid_per_task": 0.2069,
+    "defects": 57,
+    "recall": 0.8596,
+    "high_severity_recall": 0.8333,
+    "bucket_agreement": 0.6122,
+    "false_positives_per_task": 2.0575,
+    "also_valid_per_task": 0.1954,
     "parse_failures": 0,
     "clean_tasks": 10,
-    "clean_pass_rate": 0.1,
-    "noise_per_clean_task": 1.6
+    "clean_pass_rate": 0.1667,
+    "review_score": 0.2792,
+    "noise_per_clean_task": 1.5667
   },
   "per_pack": {
     "android_views": {
       "tasks": 6,
       "attempts": 18,
       "defects": 15,
-      "recall": 1.0,
-      "false_positives_per_task": 3.3333
+      "recall": 0.9333,
+      "false_positives_per_task": 2.3333
     },
     "compose": {
       "tasks": 3,
       "attempts": 9,
       "defects": 3,
       "recall": 1.0,
-      "false_positives_per_task": 1.6667
+      "false_positives_per_task": 1.5556
     },
     "flutter": {
       "tasks": 4,
       "attempts": 12,
       "defects": 9,
       "recall": 0.6667,
-      "false_positives_per_task": 3.8333
+      "false_positives_per_task": 2.6667
     },
     "react_native": {
       "tasks": 5,
       "attempts": 15,
       "defects": 9,
-      "recall": 0.6667,
-      "false_positives_per_task": 1.6
+      "recall": 0.7778,
+      "false_positives_per_task": 1.8
     },
     "swiftui": {
       "tasks": 4,
       "attempts": 12,
       "defects": 6,
       "recall": 1.0,
-      "false_positives_per_task": 1.25
+      "false_positives_per_task": 1.4167
     },
     "uikit": {
       "tasks": 7,
       "attempts": 21,
-      "defects": 18,
-      "recall": 0.7778,
-      "false_positives_per_task": 2.3333
+      "defects": 15,
+      "recall": 0.8667,
+      "false_positives_per_task": 2.2381
     }
   },
   "per_split": {
     "test": {
       "tasks": 29,
       "attempts": 87,
-      "defects": 60,
-      "recall": 0.8333,
-      "false_positives_per_task": 2.4023
+      "defects": 57,
+      "recall": 0.8596,
+      "false_positives_per_task": 2.0575
     }
   },
   "per_bucket": {
@@ -89,21 +90,26 @@
     },
     "lifecycle_concurrency": {
       "defects": 18,
-      "recall": 0.8889
+      "recall": 0.8333
     },
     "network_offline_data": {
       "defects": 3,
       "recall": 1.0
     },
     "performance_resources": {
-      "defects": 6,
-      "recall": 0.6667
+      "defects": 3,
+      "recall": 1.0
     },
     "security_privacy": {
       "defects": 12,
-      "recall": 0.75
+      "recall": 0.8333
     }
   },
+  "partial": null,
+  "rescored": null,
+  "resolved_models": [
+    "claude-haiku-5-5"
+  ],
   "submitted_by": "msr2604",
-  "source": "maintainer baseline runs"
+  "source": "v06-bundle.json"
 }

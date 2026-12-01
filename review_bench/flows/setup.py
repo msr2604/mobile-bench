@@ -9,7 +9,7 @@ import sys
 from pathlib import Path
 
 from review_bench.core import config
-from review_bench.core.paths import ROOT, packs_dir
+from review_bench.core.paths import packs_dir, work_dir
 from review_bench.core.tasks import load_tasks, validate_all
 
 KEY_ROUTES = [  # (env var, example model)
@@ -49,10 +49,13 @@ def doctor() -> list[tuple[bool, str, str]]:
     model = cfg["defaults"]["model"]
     checks.append((bool(model), f"default model in settings: {model or 'not set'}", "run `review-bench init`"))
     checks.append((shutil.which("git") is not None, "git available (mining tasks, repo mode)", "install git"))
-    clones = sorted({t["source"]["repo"].split("/")[-1] for t in load_tasks() if t["origin"] == "mined"})
-    have = [c for c in clones if (ROOT / "work" / c).exists()]
-    checks.append((True, f"source repos cloned in work/: {len(have)} of {len(clones)} (only needed for --context repo and ai-check)",
-                   "git clone --filter=blob:none <repo> work/<name>"))
+    try:
+        clones = sorted({t["source"]["repo"].split("/")[-1] for t in load_tasks() if t["origin"] == "mined"})
+        have = [c for c in clones if (work_dir() / c).exists()]
+        note = f"source repos cloned in {work_dir()}: {len(have)} of {len(clones)} (only needed for --context repo and ai-check)"
+        checks.append((True, note, "git clone --filter=blob:none <repo> work/<name>"))
+    except Exception:  # noqa: BLE001, S110 - already reported by the packs check above
+        pass
     return checks
 
 
@@ -75,7 +78,14 @@ def init(answers: dict | None = None, interactive: bool = True, path: Path | Non
     strongest = "claudecode/fable" if any(ex.startswith("claudecode/") for _, ex in routes) else cfg["defaults"]["model"]
     judge = answers.get("judge_model", cfg["loop"]["judge_model"] or strongest)
     cfg["loop"]["judge_model"] = ask("Model that judges alarms on clean PRs (empty = never)", judge)
-    cfg["loop"]["auto_judge"] = bool(cfg["loop"]["judge_model"]) and answers.get("auto_judge", True)
+    if cfg["loop"]["judge_model"]:
+        auto = answers.get("auto_judge")
+        if auto is None:
+            auto = ask("Judge new alarms automatically after every run? It costs one judge call per new alarm (yes/no)",
+                       "yes" if cfg["loop"]["auto_judge"] else "no").lower().startswith("y")
+        cfg["loop"]["auto_judge"] = bool(auto)
+    else:
+        cfg["loop"]["auto_judge"] = False
     cfg["community"]["share"] = answers.get("share") or ask("Suggest sharing results and lessons after runs? (ask/off)",
                                                             cfg["community"]["share"])
     return config.save(cfg, path or config.project_path())
@@ -86,8 +96,9 @@ def quickstart_ids(per_pack: int = 1, clean: int = 2) -> list[str]:
     ids, seen = [], {}
     for t in load_tasks(split="test", context="diff"):
         if t["expected"].get("clean"):
-            if sum(1 for i in ids if "-clean-" in i) < clean:
+            if seen.get("clean", 0) < clean:
                 ids.append(t["id"])
+                seen["clean"] = seen.get("clean", 0) + 1
         elif t["origin"] == "mined" and seen.get(t["_pack"], 0) < per_pack:
             ids.append(t["id"])
             seen[t["_pack"]] = seen.get(t["_pack"], 0) + 1

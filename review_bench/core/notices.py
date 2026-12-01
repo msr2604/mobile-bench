@@ -17,6 +17,7 @@ LICENSE_URLS = {
     "GPL-3.0": "https://www.gnu.org/licenses/gpl-3.0.html",
 }
 STRONG_COPYLEFT = {"AGPL-3.0", "GPL-3.0"}
+WEAK_COPYLEFT = {"MPL-2.0"}  # file-level copyleft
 
 
 def render() -> str:
@@ -47,15 +48,15 @@ def render() -> str:
         url = LICENSE_URLS.get(lic)
         lic_md = f"[{lic}]({url})" if url else lic
         lines.append(f"| [{repo}](https://github.com/{repo}) | {lic_md} | {len(ids)} |")
-    strong = sorted({lic for _, lic in by_repo if lic in STRONG_COPYLEFT})
-    if strong:
+    copyleft = sorted({lic for _, lic in by_repo if lic in STRONG_COPYLEFT | WEAK_COPYLEFT})
+    if copyleft:
         lines += [
             "",
             "## Copyleft excerpts",
             "",
-            f"Tasks from {', '.join(strong)} projects carry those licences' terms for the excerpted code. They are marked",
+            f"Tasks from {', '.join(copyleft)} projects carry those licences' terms for the excerpted code. They are marked",
             "with `source.license` in each task. To use only permissively licensed tasks, run with",
-            "`--exclude-licenses " + ",".join(strong) + "`.",
+            "`--exclude-licenses " + ",".join(copyleft) + "`.",
         ]
     lines += ["", "## Tasks by project", ""]
     for (repo, lic), ids in sorted(by_repo.items()):

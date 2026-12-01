@@ -18,6 +18,8 @@ from pathlib import Path
 from review_bench.community.bundle import parse_issue_body, problems
 from review_bench.core import lessonfile
 from review_bench.core.paths import community_dir, leaderboard_dir
+from review_bench.core.scoring import SPOT_LINES
+from review_bench.core.tasks import load_tasks
 
 ACCEPT_REPORTERS = 2
 
@@ -29,6 +31,10 @@ def submissions_dir() -> Path:
 def merge(bundle: dict, reporter: str, source: str = "") -> dict:
     """Merge one bundle. Returns counts. Raises ValueError if the bundle is invalid."""
     bad = problems(bundle)
+    task_ids = {t["id"] for t in load_tasks()}
+    for d in bundle["lessons"]:  # also reject lessons that name a task
+        fields = {k: v for k, v in d.items() if k in lessonfile.Lesson.__dataclass_fields__}
+        bad += [f"lesson {d['id']}: {p}" for p in lessonfile.lint(lessonfile.Lesson(**fields), task_ids)]
     if bad:
         raise ValueError("; ".join(bad[:5]))
     counts = {"runs": 0, "lessons_new": 0, "lessons_updated": 0, "judgments": 0}
@@ -47,14 +53,15 @@ def merge(bundle: dict, reporter: str, source: str = "") -> dict:
         trials = [{**t, "reporter": reporter} for t in fields.pop("trials", [])]
         old = existing.get(fields["id"])
         if old is None:
-            lesson = lessonfile.Lesson(**{**fields, "status": "proposed", "evidence": [], "reporters": [reporter], "trials": trials})
+            lesson = lessonfile.Lesson(**{**fields, "status": "proposed", "evidence": [], "reporters": [reporter], "trials": trials,
+                                          "seen": 1})
             lessonfile.save(lesson)
             existing[lesson.id] = lesson
             counts["lessons_new"] += 1
             continue
         if reporter not in old.reporters:
             old.reporters.append(reporter)
-            old.seen += int(fields.get("seen", 1))
+            old.seen += 1  # one per person; a sender's own count is not trusted
         known = {(t.get("reporter"), t.get("base_run"), t.get("learned_run")) for t in old.trials}
         old.trials += [t for t in trials if (t.get("reporter"), t.get("base_run"), t.get("learned_run")) not in known]
         old.source_splits = sorted(set(old.source_splits) | set(fields.get("source_splits", [])))
@@ -68,10 +75,10 @@ def merge(bundle: dict, reporter: str, source: str = "") -> dict:
         for line in ledger.read_text(encoding="utf-8").splitlines():
             if line.strip():
                 j = json.loads(line)
-                seen.add((j["reporter"], j["task"], j["file"], j["line"] // 4))
+                seen.add((j["reporter"], j["task"], j["file"], j["line"] // SPOT_LINES))
     with ledger.open("a", encoding="utf-8") as f:
         for j in bundle["judgments"]:
-            key = (reporter, j["task"], j["file"], int(j["line"]) // 4)
+            key = (reporter, j["task"], j["file"], int(j["line"]) // SPOT_LINES)
             if key in seen:
                 continue
             seen.add(key)
@@ -99,7 +106,7 @@ def promote() -> dict:
         for line in ledger.read_text(encoding="utf-8").splitlines():
             if line.strip():
                 j = json.loads(line)
-                v = votes[(j["task"], j["file"], int(j["line"]) // 4)]
+                v = votes[(j["task"], j["file"], int(j["line"]) // SPOT_LINES)]
                 v[j["verdict"]].add(j["reporter"])
                 v["notes"].append(j.get("note") or "")
                 v["line"] = j["line"]

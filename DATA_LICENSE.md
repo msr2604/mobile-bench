@@ -11,7 +11,7 @@ This repository holds code and data under different terms.
 ## Using the data
 
 - Attribute this benchmark when you use our data (CC BY 4.0), and keep the source projects' notices with any excerpts you redistribute.
-- Some excerpts come from copyleft projects (AGPL-3.0 and MPL-2.0). Their terms apply to those excerpts. If you need permissively licensed tasks only, filter on `source.license` or run with `--exclude-licenses AGPL-3.0` (add `MPL-2.0` to exclude file-level copyleft too).
+- Some excerpts come from copyleft projects (AGPL-3.0 and MPL-2.0). Their terms apply to those excerpts. If you need permissively licensed tasks only, filter on `source.license` or run with `--exclude-licenses AGPL-3.0,MPL-2.0`.
 - Excerpts are short pull request diffs used for evaluation and research; each task links to the original commits.
 
 ## Removal requests

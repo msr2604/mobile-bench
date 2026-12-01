@@ -67,6 +67,8 @@ def observe(cards: list[dict]) -> list[Observation]:
     hard = []
     for task_id, runs in by_task.items():
         models = {c.get("model") for c, _ in runs}
+        if not runs[0][1].get("expected_buckets"):
+            continue  # clean task: nothing to find
         missed_everywhere = all(not r.get("found") and r.get("parsed_ok") for _, r in runs)
         if len(models) >= 2 and missed_everywhere:
             hard.append((task_id, runs))
