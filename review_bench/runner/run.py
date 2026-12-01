@@ -7,8 +7,15 @@ from pathlib import Path
 from review_bench.core import runcard
 
 
-def card_from_log(log) -> dict:
-    """Build a run card from an Inspect EvalLog (returned by eval() or read from disk)."""
+def card_from_log(log, rescore: bool = False) -> dict:
+    """Build a run card from an Inspect EvalLog (returned by eval() or read from disk).
+
+    rescore: score the saved reviewer answers again against the current answer keys (after keys
+    gain also_valid, alt_lines, ...), instead of using the scores stored in the log."""
+    from review_bench.core import scoring
+    from review_bench.core.tasks import load_tasks
+
+    keys = {t["id"]: t["expected"] for t in load_tasks()} if rescore else {}
     results = []
     for sample in log.samples or []:
         if not sample.scores:
@@ -16,6 +23,12 @@ def card_from_log(log) -> dict:
         score = next(iter(sample.scores.values()))
         meta = sample.metadata or {}
         detail = score.metadata or {}
+        if rescore and str(sample.id) in keys and sample.output:
+            key = keys[str(sample.id)]
+            findings, ok = scoring.parse_findings(sample.output.completion)
+            detail = scoring.score(key["defects"], findings, ok, also_valid=key.get("also_valid", []))
+            meta = {**meta, "expected_buckets": [d["category"] for d in key["defects"]],
+                    "expected_severities": [d["severity"] for d in key["defects"]]}
         results.append(
             {
                 "task_id": str(sample.id),
@@ -71,9 +84,11 @@ def run(model: str, runs_dir: Path | None = None, log_dir: str | None = None, re
     return card, runcard.write_card(card, runs_dir)
 
 
-def card_from_file(path: str, runs_dir: Path | None = None) -> tuple[dict, Path]:
-    """For people who ran `inspect eval` themselves."""
+def card_from_file(path: str, runs_dir: Path | None = None, rescore: bool = False) -> tuple[dict, Path]:
+    """For people who ran `inspect eval` themselves, or to rescore a run after answer keys changed."""
     from inspect_ai.log import read_eval_log
 
-    card = card_from_log(read_eval_log(path))
+    card = card_from_log(read_eval_log(path), rescore=rescore)
+    if rescore:
+        card["rescored"] = True
     return card, runcard.write_card(card, runs_dir)

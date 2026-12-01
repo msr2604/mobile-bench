@@ -99,7 +99,7 @@ def cmd_run(args) -> int:
 def cmd_card(args) -> int:
     from review_bench.runner.run import card_from_file
 
-    _, path = card_from_file(args.log)
+    _, path = card_from_file(args.log, rescore=args.rescore)
     print(f"Run card: {path}")
     return cmd_learn(args) if not args.no_learn else 0
 
@@ -206,6 +206,30 @@ def cmd_mine_clean(args) -> int:
     return 0
 
 
+def cmd_adjudicate(args) -> int:
+    import asyncio
+    from datetime import date
+
+    from review_bench.core.paths import runs_dir
+    from review_bench.label import adjudicate
+
+    out = runs_dir() / "adjudication" / f"clean-alarms-{date.today().isoformat()}.json"
+    if args.apply:
+        judged = json.loads(out.read_text(encoding="utf-8"))
+        print(f"Added {adjudicate.apply(judged)} real spot(s) to also_valid from {out}")
+        return 0
+    spots = adjudicate.collect(args.logs)
+    judged = asyncio.run(adjudicate.judge_all(args.model, spots))
+    adjudicate.save(judged, out)
+    for j in sorted(judged, key=lambda j: (j["verdict"], j["task"])):
+        models = sorted({a["model"].split("/")[-1] for a in j["alarms"]})
+        print(f"{j['verdict']:<8} {j.get('severity', ''):<6} {j['task']} {j['file'].split('/')[-1]}:{j['line']} "
+              f"({len(j['alarms'])} alarms: {', '.join(models)}) - {j.get('note', '')}")
+    counts = {v: sum(1 for j in judged if j["verdict"] == v) for v in ("real", "noise", "unjudged")}
+    print(f"\n{len(judged)} spots: {counts}. Saved {out}. Read the real ones, then run with --apply.")
+    return 0
+
+
 def cmd_maintainer(args) -> int:
     if args.action == "collect":
         from review_bench.maintainer.collect import collect
@@ -258,6 +282,7 @@ def build_parser() -> argparse.ArgumentParser:
     c = sub.add_parser("card", help="make a run card from an Inspect log you ran yourself")
     c.add_argument("log")
     c.add_argument("--no-learn", action="store_true")
+    c.add_argument("--rescore", action="store_true", help="score the saved answers against the current answer keys")
     c.set_defaults(fn=cmd_card)
 
     lr = sub.add_parser("learn", help="refresh proposed lessons from all run cards")
@@ -305,6 +330,12 @@ def build_parser() -> argparse.ArgumentParser:
     mc.add_argument("--limit", type=int, default=20)
     mc.add_argument("--path-prefix", default="", help="only files under this folder, e.g. mobile/")
     mc.set_defaults(fn=cmd_mine_clean)
+
+    ad = sub.add_parser("adjudicate", help="judge alarms on clean tasks: real problem or noise")
+    ad.add_argument("logs", nargs="*", help="Inspect .eval logs to read")
+    ad.add_argument("--model", default="claudecode/fable")
+    ad.add_argument("--apply", action="store_true", help="add the saved real spots to also_valid")
+    ad.set_defaults(fn=cmd_adjudicate)
 
     mt = sub.add_parser("maintainer", help="adoption snapshots and impact report (project owner)")
     mt.add_argument("action", choices=["collect", "report"])

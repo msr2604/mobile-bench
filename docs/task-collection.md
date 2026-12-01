@@ -14,7 +14,7 @@
 
 Target mix for v1: about 60% mined, 40% seeded, per framework.
 
-**Clean (no known defect).** `review-bench mine-clean work/<repo> --pack <pack>` lists merged commits at least 6 months old whose files no later fix, bug, crash or revert commit touched. Read each in full and drop any with a real problem. Build with `"clean": true, "defects": []`; list minor real nits as `also_valid`. The AI check hunts for defects in clean tasks; a medium or high finding drops the task or becomes a label.
+**Clean (no known defect).** `review-bench mine-clean work/<repo> --pack <pack>` lists merged commits at least 6 months old whose files no later fix, bug, crash or revert commit touched. Read each in full and drop any with a real problem. Build with `"clean": true, "defects": []`; list minor real nits as `also_valid`. The AI check hunts for defects in clean tasks; a medium or high finding drops the task or becomes a label. After model runs, `review-bench adjudicate <logs>` groups every alarm raised on clean tasks by spot and has a judge model call each one real or noise; read the real ones, then `review-bench adjudicate --apply` adds them to also_valid, and `review-bench card <log> --rescore` rescores past runs against the updated keys.
 
 **Context (needs the repository).** The buggy line is in the diff, but seeing that it is wrong needs 1-3 other files (a callee's contract, a type, a threading rule). Set `"needs_context": true` and name those files in the evidence. Diff-only runs skip these tasks; `--context repo` runs include them.
 
