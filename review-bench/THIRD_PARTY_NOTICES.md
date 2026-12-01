@@ -11,17 +11,19 @@ Synthetic (seeded) tasks: 16.
 
 | Project | Licence | Tasks |
 | --- | --- | --- |
-| [Dimillian/IceCubesApp](https://github.com/Dimillian/IceCubesApp) | [AGPL-3.0](https://www.gnu.org/licenses/agpl-3.0.html) | 1 |
-| [immich-app/immich](https://github.com/immich-app/immich) | [AGPL-3.0](https://www.gnu.org/licenses/agpl-3.0.html) | 6 |
-| [duckduckgo/Android](https://github.com/duckduckgo/Android) | [Apache-2.0](https://www.apache.org/licenses/LICENSE-2.0) | 1 |
-| [duckduckgo/apple-browsers](https://github.com/duckduckgo/apple-browsers) | [Apache-2.0](https://www.apache.org/licenses/LICENSE-2.0) | 1 |
-| [mattermost/mattermost-mobile](https://github.com/mattermost/mattermost-mobile) | [Apache-2.0](https://www.apache.org/licenses/LICENSE-2.0) | 1 |
-| [thunderbird/thunderbird-android](https://github.com/thunderbird/thunderbird-android) | [Apache-2.0](https://www.apache.org/licenses/LICENSE-2.0) | 4 |
-| [wikimedia/apps-android-wikipedia](https://github.com/wikimedia/apps-android-wikipedia) | [Apache-2.0](https://www.apache.org/licenses/LICENSE-2.0) | 8 |
-| [bluesky-social/social-app](https://github.com/bluesky-social/social-app) | [MIT](https://opensource.org/license/mit) | 5 |
-| [wikimedia/wikipedia-ios](https://github.com/wikimedia/wikipedia-ios) | [MIT](https://opensource.org/license/mit) | 4 |
-| [Automattic/pocket-casts-ios](https://github.com/Automattic/pocket-casts-ios) | [MPL-2.0](https://www.mozilla.org/en-US/MPL/2.0/) | 5 |
-| [mozilla-mobile/firefox-ios](https://github.com/mozilla-mobile/firefox-ios) | [MPL-2.0](https://www.mozilla.org/en-US/MPL/2.0/) | 3 |
+| [Dimillian/IceCubesApp](https://github.com/Dimillian/IceCubesApp) | [AGPL-3.0](https://www.gnu.org/licenses/agpl-3.0.html) | 2 |
+| [ente-io/ente](https://github.com/ente-io/ente) | [AGPL-3.0](https://www.gnu.org/licenses/agpl-3.0.html) | 3 |
+| [immich-app/immich](https://github.com/immich-app/immich) | [AGPL-3.0](https://www.gnu.org/licenses/agpl-3.0.html) | 8 |
+| [duckduckgo/Android](https://github.com/duckduckgo/Android) | [Apache-2.0](https://www.apache.org/licenses/LICENSE-2.0) | 4 |
+| [duckduckgo/apple-browsers](https://github.com/duckduckgo/apple-browsers) | [Apache-2.0](https://www.apache.org/licenses/LICENSE-2.0) | 2 |
+| [mattermost/mattermost-mobile](https://github.com/mattermost/mattermost-mobile) | [Apache-2.0](https://www.apache.org/licenses/LICENSE-2.0) | 5 |
+| [thunderbird/thunderbird-android](https://github.com/thunderbird/thunderbird-android) | [Apache-2.0](https://www.apache.org/licenses/LICENSE-2.0) | 8 |
+| [wikimedia/apps-android-wikipedia](https://github.com/wikimedia/apps-android-wikipedia) | [Apache-2.0](https://www.apache.org/licenses/LICENSE-2.0) | 12 |
+| [bluesky-social/social-app](https://github.com/bluesky-social/social-app) | [MIT](https://opensource.org/license/mit) | 8 |
+| [wikimedia/wikipedia-ios](https://github.com/wikimedia/wikipedia-ios) | [MIT](https://opensource.org/license/mit) | 6 |
+| [Automattic/pocket-casts-android](https://github.com/Automattic/pocket-casts-android) | [MPL-2.0](https://www.mozilla.org/en-US/MPL/2.0/) | 6 |
+| [Automattic/pocket-casts-ios](https://github.com/Automattic/pocket-casts-ios) | [MPL-2.0](https://www.mozilla.org/en-US/MPL/2.0/) | 12 |
+| [mozilla-mobile/firefox-ios](https://github.com/mozilla-mobile/firefox-ios) | [MPL-2.0](https://www.mozilla.org/en-US/MPL/2.0/) | 4 |
 
 ## Copyleft excerpts
 
@@ -31,14 +33,16 @@ with `source.license` in each task. To use only permissively licensed tasks, run
 
 ## Tasks by project
 
-- **Automattic/pocket-casts-ios** (MPL-2.0): `swiftui-pocketcasts-clean-rule-row-view`, `swiftui-pocketcasts-share-style-decrement-crash`, `swiftui-pocketcasts-shuffle-task-leak`, `uikit-pocketcasts-clean-full-sync-refresh`, `uikit-pocketcasts-clean-playlist-sheet`
-- **Dimillian/IceCubesApp** (AGPL-3.0): `swiftui-icecubes-boost-disabled-non-public`
-- **bluesky-social/social-app** (MIT): `rn-bluesky-clean-birthdate-errors`, `rn-bluesky-clean-join-request-count`, `rn-bluesky-copy-to-cache-platform-check`, `rn-bluesky-join-request-unbound-method`, `rn-bluesky-language-history-selected`
-- **duckduckgo/Android** (Apache-2.0): `views-duckduckgo-intent-fallback-javascript`
-- **duckduckgo/apple-browsers** (Apache-2.0): `uikit-ddg-location-services-enabled-main-thread`
-- **immich-app/immich** (AGPL-3.0): `flutter-immich-clean-partner-repository`, `flutter-immich-clean-trash-delete-dialog`, `flutter-immich-locked-folder-no-relock`, `flutter-immich-memory-immersive-effect`, `flutter-immich-search-type-stale-default`, `flutter-immich-trash-after-cancel`
-- **mattermost/mattermost-mobile** (Apache-2.0): `rn-mattermost-preauth-secret-keychain-scope`
-- **mozilla-mobile/firefox-ios** (MPL-2.0): `uikit-firefox-js-alert-action-retain-cycle`, `uikit-firefox-privacy-window-async-notification`, `uikit-firefox-translation-await-wrong-document`
-- **thunderbird/thunderbird-android** (Apache-2.0): `compose-thunderbird-animatedvisibility-requirenotnull`, `compose-thunderbird-clean-button-filled-api`, `views-thunderbird-camera-uri-process-death`, `views-thunderbird-funding-fragment-detach-observer`
-- **wikimedia/apps-android-wikipedia** (Apache-2.0): `compose-wikipedia-android-ctx-top-topic-sample-key`, `compose-wikipedia-clean-message-card`, `compose-wikipedia-yir-wrong-status`, `views-wikipedia-clean-campaign-params`, `views-wikipedia-clean-shake-to-shuffle`, `views-wikipedia-dim-cache-key`, `views-wikipedia-talk-draft-leak`, `views-wikipedia-utf8-indices`
-- **wikimedia/wikipedia-ios** (MIT): `swiftui-wikipedia-clean-tabs-mainactor`, `uikit-wikipedia-evergreen-guard-removed`, `uikit-wikipedia-ios-ctx-edit-bar-button-type`, `uikit-wikipedia-session-id-wrong-key`
+- **Automattic/pocket-casts-android** (MPL-2.0): `compose-pocketcasts-clean-wear-last-refresh`, `compose-pocketcasts-clean-wear-pull-to-refresh`, `compose-pocketcasts-clean-whats-new-transcripts`, `compose-pocketcasts-ctx-player-tint-fallback`, `compose-pocketcasts-effects-summary-volume-boost`, `views-pocketcasts-featured-categories-duplicates`
+- **Automattic/pocket-casts-ios** (MPL-2.0): `swiftui-pocketcasts-clean-rule-row-view`, `swiftui-pocketcasts-clean-share-profile-safe-area-inset`, `swiftui-pocketcasts-clean-support-form-tweaks`, `swiftui-pocketcasts-search-error-tap-wrong-retry`, `swiftui-pocketcasts-share-style-decrement-crash`, `swiftui-pocketcasts-shuffle-task-leak`, `uikit-pocketcasts-clean-full-sync-refresh`, `uikit-pocketcasts-clean-legacy-fake-nav-bar`, `uikit-pocketcasts-clean-playlist-sheet`, `uikit-pocketcasts-clean-reorder-handle-view`, `uikit-pocketcasts-paywall-background-constraint-crash`, `uikit-pocketcasts-playlist-count-double-counted`
+- **Dimillian/IceCubesApp** (AGPL-3.0): `swiftui-icecubes-boost-disabled-non-public`, `swiftui-icecubes-clean-autocomplete-service`
+- **bluesky-social/social-app** (MIT): `rn-bluesky-clean-birthdate-errors`, `rn-bluesky-clean-join-request-count`, `rn-bluesky-clean-new-chat-errors`, `rn-bluesky-copy-to-cache-platform-check`, `rn-bluesky-join-request-unbound-method`, `rn-bluesky-language-history-selected`, `rn-bluesky-reactions-dialog-stale-snapshot`, `rn-bluesky-starter-pack-limit-off-by-one`
+- **duckduckgo/Android** (Apache-2.0): `views-duckduckgo-clean-adaptive-shortcut-icons`, `views-duckduckgo-clean-sort-other-settings`, `views-duckduckgo-ctx-ntp-claim-release`, `views-duckduckgo-intent-fallback-javascript`
+- **duckduckgo/apple-browsers** (Apache-2.0): `uikit-ddg-fire-tip-task-strong-self`, `uikit-ddg-location-services-enabled-main-thread`
+- **ente-io/ente** (AGPL-3.0): `flutter-ente-clean-auth-import-file-cleanup`, `flutter-ente-clean-hide-hotp-share`, `flutter-ente-clean-offline-id-chunking`
+- **immich-app/immich** (AGPL-3.0): `flutter-immich-clean-partner-repository`, `flutter-immich-clean-trash-delete-dialog`, `flutter-immich-locked-folder-no-relock`, `flutter-immich-memory-date-unsupported-locale`, `flutter-immich-memory-immersive-effect`, `flutter-immich-search-type-stale-default`, `flutter-immich-stack-upload-onto-itself`, `flutter-immich-trash-after-cancel`
+- **mattermost/mattermost-mobile** (Apache-2.0): `rn-mattermost-clean-autotranslation-dm-gm`, `rn-mattermost-clean-delete-checklist-task`, `rn-mattermost-clean-playbook-run-summary`, `rn-mattermost-clean-shared-channel-system-message`, `rn-mattermost-preauth-secret-keychain-scope`
+- **mozilla-mobile/firefox-ios** (MPL-2.0): `uikit-firefox-js-alert-action-retain-cycle`, `uikit-firefox-privacy-window-async-notification`, `uikit-firefox-translation-await-wrong-document`, `uikit-firefox-vpn-flag-read-once`
+- **thunderbird/thunderbird-android** (Apache-2.0): `compose-thunderbird-animatedvisibility-requirenotnull`, `compose-thunderbird-button-disabled-content-color`, `compose-thunderbird-clean-button-filled-api`, `compose-thunderbird-clean-swipe-behaviours`, `compose-thunderbird-clean-swipeable-item-extract`, `views-thunderbird-camera-uri-process-death`, `views-thunderbird-clean-iso-date-format`, `views-thunderbird-funding-fragment-detach-observer`
+- **wikimedia/apps-android-wikipedia** (Apache-2.0): `compose-wikipedia-android-ctx-top-topic-sample-key`, `compose-wikipedia-clean-message-card`, `compose-wikipedia-ctx-continue-reading-dup-pages`, `compose-wikipedia-yir-wrong-status`, `views-wikipedia-clean-campaign-params`, `views-wikipedia-clean-hcaptcha-disclaimer`, `views-wikipedia-clean-shake-to-shuffle`, `views-wikipedia-dim-cache-key`, `views-wikipedia-gallery-info-stays-hidden`, `views-wikipedia-talk-draft-leak`, `views-wikipedia-utf8-indices`, `views-wikipedia-wikigames-refresh-stale-index`
+- **wikimedia/wikipedia-ios** (MIT): `swiftui-wikipedia-clean-games-results-dynamic-type`, `swiftui-wikipedia-clean-tabs-mainactor`, `swiftui-wikipedia-saved-list-toggle-stale-binding`, `uikit-wikipedia-evergreen-guard-removed`, `uikit-wikipedia-ios-ctx-edit-bar-button-type`, `uikit-wikipedia-session-id-wrong-key`

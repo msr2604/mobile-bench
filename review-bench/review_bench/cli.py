@@ -165,11 +165,18 @@ def cmd_figures(args) -> int:
     for c in runcard.load_cards():
         sel = c.get("selection") or {}
         full = sel.get("split") == "test" and not any(sel.get(k) for k in ("packs", "platform", "buckets", "ids", "exclude_licenses"))
-        if full and (sel.get("context") or "diff") == "diff" and c.get("variant") == "base" and c["repeats"] >= 3:
+        if (full and (sel.get("context") or "diff") == args.context and c.get("variant") == "base" and c["repeats"] >= 3
+                and not c.get("partial") and c.get("bench_version") == __version__):
             latest[c["model"]] = c  # cards load oldest first, so the newest full run per model wins
     if not latest:
         raise SystemExit("No full test-split runs with 3+ repeats yet: run `review-bench run --split test` first.")
     cards = list(latest.values())
+    if args.table:
+        from review_bench.report.figures import NAMES
+        from review_bench.report.render import results_table
+
+        print(results_table(cards, NAMES))
+        return 0
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
     for mode in ("light", "dark"):
@@ -449,6 +456,8 @@ def build_parser() -> argparse.ArgumentParser:
     fg = sub.add_parser("figures", help="SVG figures (light and dark) from the latest full test-split runs")
     fg.add_argument("--out", default="docs/images")
     fg.add_argument("--example", help="JSON file: {task, finding, meta} for the example figure")
+    fg.add_argument("--table", action="store_true", help="print the README results table (with 95%% ranges) instead")
+    fg.add_argument("--context", choices=["diff", "repo"], default="diff", help="which runs to use (default: diff)")
     fg.set_defaults(fn=cmd_figures)
     sub.add_parser("packs", help="list framework packs").set_defaults(fn=cmd_packs)
     sub.add_parser("validate", help="check every pack and task").set_defaults(fn=cmd_validate)

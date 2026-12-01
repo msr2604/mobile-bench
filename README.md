@@ -11,7 +11,7 @@ General coding benchmarks say little about mobile work: lifecycle and process de
 
 | Benchmark | Question it answers | Status |
 | --- | --- | --- |
-| [Review Bench](review-bench/) | Does an AI reviewer find real bugs in a mobile pull request, without raising false alarms on clean ones? | 0.6, 55 tasks, four models measured |
+| [Review Bench](review-bench/) | Does an AI reviewer find real bugs in a mobile pull request, without raising false alarms on clean ones? | 0.7, 96 tasks, four models measured |
 | [Implementation Bench](impl-bench/) | Can an AI agent implement or fix a mobile feature so that it builds and its tests pass? | 0.1, harness and demo tasks; real-app tasks in progress |
 
 <picture>

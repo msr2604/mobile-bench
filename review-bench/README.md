@@ -20,11 +20,11 @@ Review Bench asks an AI reviewer to review real mobile pull requests and checks 
 
 ## What it covers
 
-The benchmark has 55 tasks across six UI frameworks: Jetpack Compose, Android Views, SwiftUI, UIKit, Flutter and React Native. Of these, 39 are mined from 11 open-source apps (27 pull requests that introduced a bug and 12 clean pull requests) and 16 are seeded, with a planted bug in synthetic code.
+The benchmark has 96 tasks across six UI frameworks: Jetpack Compose, Android Views, SwiftUI, UIKit, Flutter and React Native. Of these, 80 are mined from 13 open-source apps (45 pull requests that introduced a bug and 35 clean pull requests) and 16 are seeded, with a planted bug in synthetic code.
 
 Clean pull requests matter as much as bugs. A reviewer that comments on everything finds every bug but is ignored in practice, so the benchmark reports a clean-PR pass rate next to the share of bugs found, and ranks models by a review score that needs both.
 
-Two tasks need code outside the diff. In `--context repo` mode the reviewer can read the repository at the pull request's commit (currently for `claudecode/` models only).
+Eleven tasks need code outside the diff. In `--context repo` mode the reviewer can read the repository at the pull request's commit (currently for `claudecode/` models only).
 
 The harness is built on [Inspect AI](https://inspect.aisi.org.uk), so it runs against OpenAI, Google, Anthropic, OpenRouter and other providers. Claude Code users can run `claudecode/<model>` with their Claude login instead of an API key.
 
@@ -43,21 +43,23 @@ review-bench report       # what the reviewer caught, what it missed, how noisy 
 To run the full test split, draw the charts below from your own runs, and share the result:
 
 ```bash
-review-bench run --split test     # 29 tasks, 3 attempts each
+review-bench run --split test     # 61 tasks, 3 attempts each
 review-bench figures              # writes the charts to docs/images
 review-bench share --submit       # sends your run to the leaderboard
 ```
 
 ## Results
 
-Results on bench 0.6, test split: 29 diff-mode tasks (19 bugs in 19 pull requests, and 10 clean pull requests), three attempts per task. These are early numbers: the task set is small and the labels are drafts.
+Results on bench 0.7, test split: 61 diff-mode tasks (30 bugs in 28 pull requests, and 33 clean pull requests), three attempts per task. The labels are still drafts.
 
 | Model | Review score | Bugs found | Serious bugs found | Clean-PR pass rate | False alarms per task | Bucket agreement |
 | --- | --- | --- | --- | --- | --- | --- |
-| Claude Sonnet 5.5 | 83% | 91% | 88% | 77% | 1.15 | 79% |
-| Claude Opus 5.5 | 80% | 93% | 100% | 70% | 1.46 | 75% |
-| Claude Fable 5.2 | 60% | 98% | 100% | 43% | 1.68 | 71% |
-| Claude Haiku 5.5 | 28% | 86% | 83% | 17% | 2.06 | 61% |
+| Claude Sonnet 5.5 | 68% (54–79) | 89% (77–99) | 89% | 55% (39–71) | 1.15 | 85% |
+| Claude Opus 5.5 | 58% (43–71) | 88% (77–96) | 96% | 43% (28–60) | 1.59 | 81% |
+| Claude Fable 5.2 | 49% (32–64) | 92% (83–100) | 100% | 33% (19–48) | 1.69 | 77% |
+| Claude Haiku 5.5 | 34% (18–48) | 73% (61–86) | 74% | 22% (10–36) | 2.02 | 65% |
+
+Brackets give a 95% range, found by resampling the tasks 2,000 times (all attempts at a task stay together). Sonnet leads; Opus, Fable and Haiku follow in that order, though neighbouring models' ranges still overlap. Reproduce the table with `review-bench figures --table`.
 
 All four models ran through the Claude Code CLI (`claudecode/<model>`). Results for more models, including other providers, are coming soon.
 
@@ -71,18 +73,31 @@ All four models ran through the Claude Code CLI (`claudecode/<model>`). Results 
   <img alt="Heatmap of the share of bugs found per model and kind of bug" src="docs/images/buckets-light.svg" width="100%">
 </picture>
 
-Finding bugs and leaving clean code alone pull in different directions. Fable finds almost every bug but raises a false alarm on more than half of the clean pull requests. Sonnet and Opus balance the two best, and Haiku flags nearly every clean pull request. With only ten clean tasks, the clean-PR pass rate is the least stable number here: Fable passed 77% of them on bench 0.5 and 43% on 0.6, after task descriptions changed to the original commit messages, which give the reviewer less context on some clean pull requests.
+Finding bugs and leaving clean code alone pull in different directions. The top three models find about nine bugs in ten, so what separates them is how often they raise a false alarm on a clean pull request: Sonnet passes about half of them, Fable a third. No model passes more than about 70% of clean pull requests even at the top of its range, which leaves real room to improve.
+
+### With the repository
+
+In `--context repo` mode the reviewer can also read the app's code at the pull request's commit, and the test split adds 11 context tasks whose bug can only be judged with another file in view (72 tasks in all).
+
+| Model | Review score | Bugs found | Serious bugs found | Clean-PR pass rate | False alarms per task | Bucket agreement |
+| --- | --- | --- | --- | --- | --- | --- |
+| Claude Sonnet 5.5 | 67% (52–79) | 88% (79–96) | 91% | 54% (37–71) | 1.13 | 84% |
+| Claude Opus 5.5 | 58% (43–71) | 87% (77–95) | 91% | 43% (28–60) | 1.33 | 84% |
+| Claude Fable 5.2 | 49% (33–63) | 90% (84–96) | 100% | 33% (20–47) | 1.81 | 80% |
+| Claude Haiku 5.5 | 39% (23–52) | 73% (61–84) | 82% | 26% (14–40) | 1.64 | 74% |
+
+Reading the repository barely changes the headline. On the 11 context tasks, models find nothing from the diff alone (by design) but 78–94% once they can read the code, so these tasks test whether a reviewer looks, more than whether it can reason across files. Clean-PR pass rates stay the same.
 
 ### By framework
 
 Bugs found per framework. The bracket gives the number of bugs in the test split; with this few, one missed bug moves a cell by a large step.
 
-| Model | Android Views (5) | Compose (1) | Flutter (3) | React Native (3) | SwiftUI (2) | UIKit (5) |
+| Model | Android Views (8) | Compose (4) | Flutter (3) | React Native (4) | SwiftUI (4) | UIKit (7) |
 | --- | --- | --- | --- | --- | --- | --- |
-| Claude Sonnet 5.5 | 100% | 100% | 67% | 100% | 100% | 87% |
-| Claude Opus 5.5 | 93% | 100% | 100% | 100% | 100% | 80% |
-| Claude Fable 5.2 | 100% | 100% | 100% | 100% | 100% | 93% |
-| Claude Haiku 5.5 | 93% | 100% | 67% | 78% | 100% | 87% |
+| Claude Sonnet 5.5 | 100% | 100% | 67% | 100% | 75% | 81% |
+| Claude Opus 5.5 | 88% | 100% | 89% | 92% | 92% | 76% |
+| Claude Fable 5.2 | 96% | 100% | 100% | 100% | 75% | 86% |
+| Claude Haiku 5.5 | 75% | 92% | 56% | 75% | 75% | 67% |
 
 Bugs found: share of labelled bugs credited to one of the first five findings, at a matching file path and within two lines. Clean-PR pass rate: share of clean pull requests with a readable reply and no false alarm. Review score: the harmonic mean of the two. See the [leaderboard](leaderboard/LEADERBOARD.md) for shared runs.
 

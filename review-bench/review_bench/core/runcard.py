@@ -156,3 +156,39 @@ def load_cards(directory: Path | None = None) -> list[dict]:
         else:
             cards.append(card)
     return sorted(cards + list(by_eval.values()), key=lambda c: c["created"])
+
+
+def intervals(results: list[dict], draws: int = 2000, seed: int = 0, level: float = 0.95) -> dict:
+    """95% bootstrap ranges for the headline rates, resampling whole tasks (all attempts of a task stay together).
+
+    Tasks, not attempts, are the unit: three attempts at one task are not three independent samples.
+    Returns {metric: (low, high)}; a metric with nothing to measure is left out.
+    """
+    import random
+
+    by_task: dict[str, list[dict]] = defaultdict(list)
+    for r in results:
+        by_task[r["task_id"]].append(r)
+    bug_ids = sorted(t for t, rs in by_task.items() if rs[0]["expected_buckets"])
+    clean_ids = sorted(t for t, rs in by_task.items() if not rs[0]["expected_buckets"])
+    rng = random.Random(seed)
+    samples: dict[str, list[float]] = defaultdict(list)
+    for _ in range(draws):
+        # resample bug and clean tasks separately so every draw keeps the real mix
+        picked = [by_task[t] for t in rng.choices(bug_ids, k=len(bug_ids))] if bug_ids else []
+        cleans = [by_task[t] for t in rng.choices(clean_ids, k=len(clean_ids))] if clean_ids else []
+        found = sum(len(r["found"]) for rs in picked for r in rs)
+        total = sum(len(r["expected_buckets"]) for rs in picked for r in rs)
+        recall = found / total if total else None
+        n_clean = sum(len(rs) for rs in cleans)
+        clean = sum(1 for rs in cleans for r in rs if r.get("clean_pass")) / n_clean if n_clean else None
+        for name, value in (("recall", recall), ("clean_pass_rate", clean), ("review_score", review_score(recall, clean))):
+            if value is not None:
+                samples[name].append(value)
+    out = {}
+    for name, values in samples.items():
+        values.sort()
+        lo = values[int((1 - level) / 2 * len(values))]
+        hi = values[min(len(values) - 1, int((1 + level) / 2 * len(values)))]
+        out[name] = (round(lo, 4), round(hi, 4))
+    return out

@@ -6,6 +6,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
+from review_bench.core import runcard
 from review_bench.core.paths import leaderboard_dir
 from review_bench.core.tasks import load_tasks
 from review_bench.core.taxonomy import BUCKETS, tags_for
@@ -13,6 +14,29 @@ from review_bench.core.taxonomy import BUCKETS, tags_for
 
 def _pct(x: float | None) -> str:
     return "-" if x is None else f"{x:.0%}"
+
+
+def _ranged(card: dict, metric: str) -> str:
+    """A rate with its 95% range over tasks, for example "83% (63-96)"."""
+    value = card["totals"].get(metric)
+    rng = runcard.intervals(card.get("results") or []).get(metric)
+    if value is None or not rng or rng[0] == rng[1]:
+        return _pct(value)
+    return f"{value:.0%} ({rng[0] * 100:.0f}–{rng[1] * 100:.0f})"
+
+
+def results_table(cards: list[dict], names: dict[str, str] | None = None) -> str:
+    """The README results table: one row per model, best review score first, with 95% ranges."""
+    names = names or {}
+    rows = sorted(cards, key=lambda c: -(c["totals"].get("review_score") or 0))
+    lines = ["| Model | Review score | Bugs found | Serious bugs found | Clean-PR pass rate | False alarms per task | Bucket agreement |",
+             "| --- | --- | --- | --- | --- | --- | --- |"]
+    for c in rows:
+        t = c["totals"]
+        lines.append(f"| {names.get(c['model'], c['model'])} | {_ranged(c, 'review_score')} | {_ranged(c, 'recall')} | "
+                     f"{_pct(t['high_severity_recall'])} | {_ranged(c, 'clean_pass_rate')} | {t['false_positives_per_task']:.2f} | "
+                     f"{_pct(t['bucket_agreement'])} |")
+    return "\n".join(lines)
 
 
 def leaderboard_rows(path: Path | None = None) -> list[dict]:
@@ -36,9 +60,11 @@ def render(card: dict, leaderboard: list[dict] | None = None) -> str:
         "",
         "| Review score | Bugs found | Serious bugs found | Clean-PR pass rate | False alarms per task | Bucket agreement |",
         "| --- | --- | --- | --- | --- | --- |",
-        (f"| {_pct(t.get('review_score'))} | {_pct(t['recall'])} | {_pct(t['high_severity_recall'])} | "
-        f"{_pct(t['clean_pass_rate']) if t.get('clean_tasks') else '-'} | {t['false_positives_per_task']:.2f} | "
+        (f"| {_ranged(card, 'review_score')} | {_ranged(card, 'recall')} | {_pct(t['high_severity_recall'])} | "
+        f"{_ranged(card, 'clean_pass_rate') if t.get('clean_tasks') else '-'} | {t['false_positives_per_task']:.2f} | "
         f"{_pct(t.get('bucket_agreement'))} |"),
+        "",
+        "Brackets give a 95% range from resampling tasks. Two models whose ranges overlap a lot are not clearly different.",
     ]
     if card.get("per_pack"):
         lines += ["", "## By framework", "", "| Pack | Tasks | Bugs found | False alarms per task |", "| --- | --- | --- | --- |"]

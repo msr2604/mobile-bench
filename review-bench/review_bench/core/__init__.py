@@ -5,4 +5,4 @@ other modules only through files whose formats are defined here: packs, tasks,
 run cards and lesson files.
 """
 
-__version__ = "0.6.0"
+__version__ = "0.7.0"

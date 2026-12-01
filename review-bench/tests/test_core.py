@@ -188,3 +188,24 @@ class Files(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+
+class Intervals(unittest.TestCase):
+    def test_resample_whole_tasks(self):
+        from review_bench.core.runcard import intervals
+
+        def r(task, found, expected, clean=None):
+            return {"task_id": task, "found": found, "expected_buckets": expected, "clean_pass": clean}
+
+        results = [r("b1", [0], ["correctness"]), r("b1", [0], ["correctness"]), r("b2", [], ["correctness"]),
+                   r("b2", [], ["correctness"]), r("c1", [], [], True), r("c1", [], [], True), r("c2", [], [], False),
+                   r("c2", [], [], False)]
+        out = intervals(results, draws=500)
+        for metric in ("recall", "clean_pass_rate", "review_score"):
+            lo, hi = out[metric]
+            self.assertTrue(0 <= lo <= hi <= 1)
+        self.assertEqual(out["recall"], (0.0, 1.0))
+        one = [r("b1", [0], ["correctness"])]
+        self.assertEqual(intervals(one)["recall"], (1.0, 1.0))
+        self.assertNotIn("clean_pass_rate", intervals(one))

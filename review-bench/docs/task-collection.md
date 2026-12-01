@@ -44,7 +44,7 @@ One person labels each task. Confidence comes from evidence rather than from a s
 5. Accept. Set `status: accepted` only when the AI check agrees (or the disagreement is explained) and the re-check matches. The validator enforces this.
 6. Report the re-check agreement rate, the AI-check agreement rate and how many labels changed.
 
-Status in 0.6: all 55 labels are drafts. The 39 mined labels have had an AI check with Claude Opus; none has had its blind re-check yet.
+Status in 0.7: all 96 labels are drafts. The 80 mined labels have had an AI check with Claude Opus; none has had its blind re-check yet.
 
 Expect 15 to 30 minutes per task, plus about 5 minutes for the re-check.
 
