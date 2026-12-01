@@ -46,3 +46,6 @@ Track time per task. Expect 15–30 minutes, plus ~5 minutes for the re-check.
 - `dev` — open, for development.
 - `test` — published, scored on the leaderboard.
 - `heldout` — never published; used to check that leaderboard scores are not overfit.
+
+
+Licences: record the source project's SPDX licence in `source.license`, then run `review-bench notices` (a test fails if THIRD_PARTY_NOTICES.md is stale).

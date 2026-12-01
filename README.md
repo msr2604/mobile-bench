@@ -133,6 +133,10 @@ docs/                        # plan, taxonomy, architecture, learning loop, task
 
 19 seeded sample tasks across all six frameworks (draft labels), runner, scorer, learning loop, planner and adoption tracking working end to end on Inspect's mock model. Not yet run against a real model. See [docs/plan.md](docs/plan.md).
 
+## License
+
+Code: [Apache-2.0](LICENSE). Our data (seeded tasks, answer keys, labels, lessons, docs): CC BY 4.0. Excerpts of open-source apps inside mined tasks keep their original licences; see [DATA_LICENSE.md](DATA_LICENSE.md) and [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). For permissively licensed tasks only: `--exclude-licenses AGPL-3.0`.
+
 ## Rules
 
 - Only code from open-source repos whose licence allows it; every task records its source repo and licence.

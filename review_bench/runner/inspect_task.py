@@ -116,6 +116,7 @@ def review_bench(
     context: str = "diff",
     ids: str | None = None,
     lesson_ids: str | None = None,
+    exclude_licenses: str | None = None,
 ) -> Task:
     """packs: comma list of pack ids (default all). platform: android or ios.
     buckets: comma list of buckets. lessons: add accepted reviewer lessons ('learned' variant)."""
@@ -123,7 +124,7 @@ def review_bench(
     if context not in ("diff", "repo"):
         raise ValueError("context must be 'diff' or 'repo'")
     tasks = load_tasks(packs=_split_arg(packs), platform=platform, split=split, buckets=_split_arg(buckets), context=context,
-                       ids=_split_arg(ids))
+                       ids=_split_arg(ids), exclude_licenses=_split_arg(exclude_licenses))
     if context == "repo":
         tasks = [t for t in tasks if t["origin"] == "mined"]  # seeded tasks have no repository
     if not tasks:

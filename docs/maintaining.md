@@ -21,7 +21,7 @@ review-bench maintainer collect      # one snapshot: GitHub (stars, forks, traff
 review-bench maintainer report       # writes impact-report.md from all snapshots + adopters.md
 ```
 
-- GitHub keeps traffic for **14 days only**: collect at least weekly, ideally daily (cron or a scheduled GitHub Action in a private repo).
+- GitHub keeps traffic for **14 days only**: run `review-bench maintainer schedule` once to collect daily (macOS LaunchAgent; prints a cron line elsewhere). `schedule-status` and `unschedule` manage it.
 - `config.json` is created on first run: set `pypi_package`, `hf_dataset` and `arxiv_ids` as they come to exist.
 - `adopters.md` is the hand-kept log for things no API sees: teams using it, papers citing it, talks, articles, leaderboard submissions, tool makers quoting results. Keep a link or file as proof for each.
 - A source that fails is recorded under `errors` in the snapshot. Values are never estimated.

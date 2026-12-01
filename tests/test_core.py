@@ -39,6 +39,27 @@ class Packs(unittest.TestCase):
             self.assertIn("localization", [d["category"] for d in t["expected"]["defects"]])
 
 
+class Licences(unittest.TestCase):
+    def test_notices_are_up_to_date(self):
+        from review_bench.core.notices import render
+        from review_bench.core.paths import ROOT
+
+        self.assertEqual((ROOT / "THIRD_PARTY_NOTICES.md").read_text(encoding="utf-8"), render(),
+                         "run `review-bench notices` after adding or changing tasks")
+
+    def test_every_mined_task_names_a_known_licence(self):
+        from review_bench.core.notices import LICENSE_URLS
+
+        for t in load_tasks():
+            lic = t["source"]["license"]
+            self.assertTrue(lic == "synthetic" or lic in LICENSE_URLS, f"{t['id']}: unknown licence {lic}")
+
+    def test_exclude_licenses(self):
+        tasks = load_tasks(exclude_licenses=["AGPL-3.0"])
+        self.assertTrue(tasks)
+        self.assertNotIn("AGPL-3.0", {t["source"]["license"] for t in tasks})
+
+
 class Scoring(unittest.TestCase):
     def test_parse(self):
         self.assertEqual(scoring.parse_findings("```json\n[]\n```"), ([], True))

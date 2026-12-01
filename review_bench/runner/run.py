@@ -57,7 +57,7 @@ def card_from_log(log, rescore: bool = False) -> dict:
         "model": log.eval.model,
         "eval_id": log.eval.eval_id,
         "variant": "learned" if (task_meta.get("lessons") or task_meta.get("lesson_ids")) else "base",
-        "selection": {**{k: task_meta.get(k) for k in ("packs", "platform", "split", "buckets", "ids")},
+        "selection": {**{k: task_meta.get(k) for k in ("packs", "platform", "split", "buckets", "ids", "exclude_licenses")},
                       "context": task_meta.get("context") or "diff"},
         "duration_s": duration,
         "tokens": tokens,

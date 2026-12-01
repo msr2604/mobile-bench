@@ -23,6 +23,7 @@ def load_tasks(
     root: Path | None = None,
     context: str | None = None,
     ids: list[str] | None = None,
+    exclude_licenses: list[str] | None = None,
 ) -> list[dict]:
     """Tasks from the chosen packs. Private keys `_pack`, `_file`, `_line` are added.
 
@@ -51,6 +52,8 @@ def load_tasks(
                 if context == "diff" and task.get("needs_context"):
                     continue
                 if ids and task["id"] not in ids:
+                    continue
+                if exclude_licenses and task["source"].get("license") in exclude_licenses:
                     continue
                 tasks.append(task)
     return tasks

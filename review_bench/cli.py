@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import sys
 from pathlib import Path
 
@@ -108,7 +109,8 @@ def cmd_run(args) -> int:
     context = args.context or cfg["defaults"]["context"]
     args.event = {"packs": _list(args.packs) or [], "model_provider": model.split("/")[0]}
     card, path = run(model, packs=args.packs, platform=args.platform, split=split, buckets=args.buckets,
-                     lessons=args.lessons or None, repeats=repeats, context=context, ids=args.ids)
+                     lessons=args.lessons or None, repeats=repeats, context=context, ids=args.ids,
+                     exclude_licenses=args.exclude_licenses)
     args.event = {"packs": list(card.get("per_pack", {})), "model_provider": model.split("/")[0],
                   "tasks": card["totals"]["tasks"]}
     _print_card(card, path)
@@ -393,7 +395,31 @@ def cmd_leaderboard(args) -> int:
     return 0
 
 
+def cmd_notices(args) -> int:
+    from review_bench.core.notices import render
+    from review_bench.core.paths import ROOT
+
+    path = ROOT / "THIRD_PARTY_NOTICES.md"
+    path.write_text(render(), encoding="utf-8")
+    print(f"Wrote {path}")
+    return 0
+
+
 def cmd_maintainer(args) -> int:
+    if args.action in ("schedule", "unschedule", "schedule-status"):
+        import shutil
+        import sys
+
+        from review_bench.core.paths import ROOT
+        from review_bench.maintainer import schedule
+
+        if args.action == "schedule":
+            print(schedule.install(sys.executable, str(ROOT), hour=args.hour, gh_bin=os.environ.get("GH_BIN") or shutil.which("gh")))
+        elif args.action == "unschedule":
+            print(schedule.uninstall())
+        else:
+            print(schedule.status())
+        return 0
     if args.action == "collect":
         from review_bench.maintainer.collect import collect
 
@@ -438,6 +464,7 @@ def build_parser() -> argparse.ArgumentParser:
     r.add_argument("--platform", choices=["android", "ios"])
     r.add_argument("--split", choices=["dev", "test", "heldout"], help="default: from settings (dev)")
     r.add_argument("--ids", help="comma list of task ids")
+    r.add_argument("--exclude-licenses", help="skip tasks whose source licence is listed, e.g. AGPL-3.0")
     r.add_argument("--buckets", help="comma list of buckets")
     r.add_argument("--context", choices=["diff", "repo"],
                    help="repo: the reviewer can read the app's code at the PR commit (claudecode/ models)")
@@ -537,8 +564,11 @@ def build_parser() -> argparse.ArgumentParser:
     ik.set_defaults(fn=cmd_intake)
     sub.add_parser("leaderboard", help="rebuild leaderboard/LEADERBOARD.md from submissions").set_defaults(fn=cmd_leaderboard)
 
+    sub.add_parser("notices", help="regenerate THIRD_PARTY_NOTICES.md from task sources").set_defaults(fn=cmd_notices)
+
     mt = sub.add_parser("maintainer", help="adoption snapshots and impact report (project owner)")
-    mt.add_argument("action", choices=["collect", "report"])
+    mt.add_argument("action", choices=["collect", "report", "schedule", "unschedule", "schedule-status"])
+    mt.add_argument("--hour", type=int, default=9, help="schedule: hour of day (local time)")
     mt.set_defaults(fn=cmd_maintainer)
 
     u = sub.add_parser("usage", help="anonymous usage events: asked once, default off")

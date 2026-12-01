@@ -18,7 +18,7 @@ def build() -> tuple[Path, Path]:
     for path in sorted((leaderboard_dir() / "submissions").glob("*.json")):
         s = json.loads(path.read_text(encoding="utf-8"))
         sel = s.get("selection") or {}
-        if sel.get("packs") or sel.get("platform") or sel.get("buckets") or sel.get("ids") or s.get("variant") != "base":
+        if sel.get("packs") or sel.get("platform") or sel.get("buckets") or sel.get("ids") or sel.get("exclude_licenses") or s.get("variant") != "base":
             continue  # the leaderboard compares full, base runs only (no quickstart or filtered runs)
         if (sel.get("split") or "") != "test":
             continue  # dev is for development and lesson trials; heldout stays private
