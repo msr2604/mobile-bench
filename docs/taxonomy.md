@@ -1,6 +1,10 @@
 # Taxonomy
 
-Each defect has one **bucket** (the task's `category`; recall is reported per bucket, and bucket agreement is its own metric, but a finding at the right line counts as found whatever its bucket) and 1–3 **tags** from that bucket (for analysis). The source of truth is [`review_bench/core/taxonomy.py`](../review_bench/core/taxonomy.py); the validator rejects unknown tags and tags from the wrong bucket.
+Every defect has one **bucket** (the task's `category`) and one to three **tags** from that bucket. Buckets are broad enough to report stable scores; tags are specific enough to explain misses, and most point to an outside standard.
+
+A finding counts as a catch at the right file and line whatever bucket the reviewer chooses. Recall is reported per bucket, and bucket agreement (how often the reviewer's bucket matches the key) is reported separately.
+
+The source of truth is [`review_bench/core/taxonomy.py`](../review_bench/core/taxonomy.py); the validator rejects unknown tags and tags from the wrong bucket.
 
 ## Why two levels
 

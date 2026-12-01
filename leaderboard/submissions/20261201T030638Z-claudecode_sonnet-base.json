@@ -1,0 +1,109 @@
+{
+  "run_id": "20261201T030638Z-claudecode_sonnet-base",
+  "eval_id": "Z3ZDcLP5cwYacqpSbhZnre",
+  "created": "2026-12-01T03:06:38+00:00",
+  "bench_version": "0.5.0",
+  "model": "claudecode/sonnet",
+  "variant": "base",
+  "repeats": 3,
+  "selection": {
+    "packs": null,
+    "platform": null,
+    "split": "test",
+    "buckets": null,
+    "ids": null,
+    "exclude_licenses": null,
+    "context": "diff"
+  },
+  "totals": {
+    "tasks": 29,
+    "attempts": 87,
+    "defects": 60,
+    "recall": 0.9167,
+    "high_severity_recall": 0.9167,
+    "bucket_agreement": 0.8182,
+    "false_positives_per_task": 1.1724,
+    "also_valid_per_task": 0.1494,
+    "parse_failures": 0,
+    "clean_tasks": 10,
+    "clean_pass_rate": 0.8,
+    "noise_per_clean_task": 0.2
+  },
+  "per_pack": {
+    "android_views": {
+      "tasks": 6,
+      "attempts": 18,
+      "defects": 15,
+      "recall": 1.0,
+      "false_positives_per_task": 1.8889
+    },
+    "compose": {
+      "tasks": 3,
+      "attempts": 9,
+      "defects": 3,
+      "recall": 1.0,
+      "false_positives_per_task": 0.8889
+    },
+    "flutter": {
+      "tasks": 4,
+      "attempts": 12,
+      "defects": 9,
+      "recall": 0.7778,
+      "false_positives_per_task": 2.5833
+    },
+    "react_native": {
+      "tasks": 5,
+      "attempts": 15,
+      "defects": 9,
+      "recall": 1.0,
+      "false_positives_per_task": 0.6667
+    },
+    "swiftui": {
+      "tasks": 4,
+      "attempts": 12,
+      "defects": 6,
+      "recall": 1.0,
+      "false_positives_per_task": 0.3333
+    },
+    "uikit": {
+      "tasks": 7,
+      "attempts": 21,
+      "defects": 18,
+      "recall": 0.8333,
+      "false_positives_per_task": 0.7143
+    }
+  },
+  "per_split": {
+    "test": {
+      "tasks": 29,
+      "attempts": 87,
+      "defects": 60,
+      "recall": 0.9167,
+      "false_positives_per_task": 1.1724
+    }
+  },
+  "per_bucket": {
+    "correctness": {
+      "defects": 21,
+      "recall": 1.0
+    },
+    "lifecycle_concurrency": {
+      "defects": 18,
+      "recall": 0.8889
+    },
+    "network_offline_data": {
+      "defects": 3,
+      "recall": 1.0
+    },
+    "performance_resources": {
+      "defects": 6,
+      "recall": 0.8333
+    },
+    "security_privacy": {
+      "defects": 12,
+      "recall": 0.8333
+    }
+  },
+  "submitted_by": "msr2604",
+  "source": "maintainer baseline runs"
+}

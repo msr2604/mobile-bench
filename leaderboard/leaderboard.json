@@ -1,0 +1,56 @@
+{
+  "rows": [
+    {
+      "model": "claudecode/opus",
+      "bench": "0.5",
+      "split": "test",
+      "context": "diff",
+      "runs": 1,
+      "contributors": 1,
+      "recall": 0.95,
+      "high_severity_recall": 1.0,
+      "clean_pass_rate": 0.6333,
+      "false_positives_per_task": 1.3678,
+      "bucket_agreement": 0.7895
+    },
+    {
+      "model": "claudecode/sonnet",
+      "bench": "0.5",
+      "split": "test",
+      "context": "diff",
+      "runs": 1,
+      "contributors": 1,
+      "recall": 0.9167,
+      "high_severity_recall": 0.9167,
+      "clean_pass_rate": 0.8,
+      "false_positives_per_task": 1.1724,
+      "bucket_agreement": 0.8182
+    },
+    {
+      "model": "claudecode/fable",
+      "bench": "0.5",
+      "split": "test",
+      "context": "diff",
+      "runs": 1,
+      "contributors": 1,
+      "recall": 0.9,
+      "high_severity_recall": 0.9583,
+      "clean_pass_rate": 0.7667,
+      "false_positives_per_task": 1.3218,
+      "bucket_agreement": 0.7222
+    },
+    {
+      "model": "claudecode/haiku",
+      "bench": "0.5",
+      "split": "test",
+      "context": "diff",
+      "runs": 1,
+      "contributors": 1,
+      "recall": 0.8333,
+      "high_severity_recall": 0.75,
+      "clean_pass_rate": 0.1,
+      "false_positives_per_task": 2.4023,
+      "bucket_agreement": 0.64
+    }
+  ]
+}

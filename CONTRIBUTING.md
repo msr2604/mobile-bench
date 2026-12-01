@@ -1,57 +1,77 @@
-# Contributing
+# Contributing to Mobile Review Bench
 
-Every run of the bench can make it better for everyone. There are four ways to help, from easiest to most involved.
+Thank you for helping. Every run of the benchmark can make it better for everyone, and the most valuable contributions are real bugs from open-source mobile apps. This guide covers the ways to help, from a two-minute share to adding tasks and code.
 
-## 1. Share your results and lessons (2 minutes)
+By taking part you agree to follow the [Code of Conduct](CODE_OF_CONDUCT.md). Report security problems privately as described in [SECURITY.md](SECURITY.md).
 
-After you run the bench:
+## Ways to contribute
+
+| Contribution | Effort | How |
+| --- | --- | --- |
+| Share your results and lessons | 2 minutes | `review-bench share --submit` |
+| Try out proposed lessons | 1 command | `review-bench trial` |
+| Judge alarms on clean tasks | 1 setting | `[loop] judge_model` in `review-bench.toml` |
+| Report a wrong answer key or an unfair task | An issue | Use the bug report template |
+| Add tasks | 20–30 minutes per task | [Adding tasks](#adding-tasks) |
+| Improve the code or docs | A pull request | [Development](#development) |
+
+## Sharing results and lessons
 
 ```bash
 review-bench share            # preview exactly what would be sent
-review-bench share --submit   # open an issue on this repo with the GitHub CLI (gh)
+review-bench share --submit   # open an issue on this repository with the GitHub CLI (gh)
 ```
 
-No `gh`? `review-bench share --out bundle.json`, then open a "Share results and lessons" issue and paste the file.
+Without the GitHub CLI, run `review-bench share --out bundle.json` and paste the file into a new "Share results and lessons" issue.
 
-A bundle holds only: run summaries (scores and counts), generic lessons and their trial results, and judgments of alarms on clean tasks. Never code, prompts, keys, file paths or anything about you; your GitHub account is the only identity.
+A bundle contains only run summaries (scores and counts), generic lessons with their trial results, and judgments of alarms on clean tasks. It never contains code, prompts, keys, file paths or personal information; your GitHub account is the only identity.
 
-Each Monday a GitHub Action merges shared bundles and opens a pull request (`.github/workflows/intake.yml`):
+Every Monday a GitHub Action merges shared bundles and opens a pull request:
 
-- **Leaderboard**: your full, base runs appear in [leaderboard/LEADERBOARD.md](leaderboard/LEADERBOARD.md).
-- **Lessons**: a reviewer lesson whose trials helped for at least two people, and hurt for nobody, is accepted for everyone and used by the `--lessons` variant in the next release. Authoring, scoring and tooling lessons go to a maintainer.
-- **Judgments**: an alarm on a clean task that at least two people's judges called real is listed in `community/also_valid_candidates.md`; a maintainer adds it to the answer key.
+- **Leaderboard.** Full test-split runs appear in [leaderboard/LEADERBOARD.md](leaderboard/LEADERBOARD.md).
+- **Lessons.** A reviewer lesson whose trials helped for at least two people, and hurt for nobody, is accepted for everyone and used by the `--lessons` variant in the next release. Authoring, scoring and tooling lessons go to a maintainer.
+- **Judgments.** An alarm on a clean task that at least two people's judges called real is listed in `community/also_valid_candidates.md` for a maintainer to add to the answer key.
 
-Trust: the cross-user rules count GitHub accounts, so one person with two accounts could fake agreement. That is why the weekly intake opens a pull request instead of committing: a maintainer reviews every merged lesson and candidate before it ships.
+The cross-user rules count GitHub accounts, so one person with two accounts could fake agreement. For that reason the intake opens a pull request instead of committing directly, and a maintainer reviews every lesson and candidate before it ships.
 
-## 2. Try out lessons (one command)
+## Trying out lessons and judging alarms
 
 ```bash
-review-bench lessons list
-review-bench trial            # tries every proposed reviewer lesson on the dev split: base vs with-lesson
+review-bench lessons list     # shipped and local lessons
+review-bench trial            # each proposed reviewer lesson on the dev split, without and with the lesson
 ```
 
-A lesson that helps is kept on your machine right away; share the trial so it can count for everyone.
+A lesson that helps is kept on your machine immediately; share the trial so it counts for everyone. To judge alarms on clean tasks after every run, set `judge_model` and `auto_judge = true` under `[loop]` in `review-bench.toml`, or judge past runs with `review-bench adjudicate logs/<file>.eval`.
 
-## 3. Judge alarms on clean tasks
+## Adding tasks
 
-Set a judge model in `review-bench.toml` (`[loop] judge_model`, `auto_judge = true`) and every run judges new alarms on clean PRs automatically. Or judge past runs with `review-bench adjudicate logs/<file>.eval`. Judgments are shared with `review-bench share`.
+Follow [docs/task-collection.md](docs/task-collection.md). In short:
 
-## 4. Add tasks
+1. `review-bench mine work/<repo> --pack <pack>` lists likely fix commits; `review-bench mine-clean` lists clean pull requests.
+2. Write a spec and run `review-bench build-task <spec>`. It builds the task and prints the code at every labelled line, so mistakes are easy to spot.
+3. `review-bench ai-check --ids <id>` checks your answer key against the fix commit.
+4. `review-bench notices` updates the third-party notices.
+5. Open a pull request with the new lines in `packs/<pack>/tasks.jsonl`.
 
-Real bugs from open-source mobile apps are the most valuable contribution. See [docs/task-collection.md](docs/task-collection.md):
+Rules: use only repositories whose licence allows redistributing short excerpts, record the licence in every task, use synthetic data in seeded tasks, and never include real personal data.
 
-1. `review-bench mine work/<repo> --pack <pack>` lists likely fix commits; `review-bench mine-clean` lists clean PRs.
-2. Write a spec and `review-bench build-task <spec>`: it builds the task and prints the code at every labelled line.
-3. `review-bench ai-check --ids <id>` checks your key against the fix commit.
-4. Open a pull request with the task line added to `packs/<pack>/tasks.jsonl`.
-
-Rules: code from repos whose licence allows it, licence recorded per task, synthetic data only in seeded tasks, never real personal data.
-
-## Code
+## Development
 
 ```bash
-python -m unittest discover -s tests -t .   # standard library only
-python -m review_bench validate
+git clone https://github.com/msr2604/mobile-review-bench && cd mobile-review-bench
+python3 -m venv .venv && source .venv/bin/activate && pip install -e .
+
+python -m unittest discover -s tests -t .   # standard library only, about a second
+python -m review_bench validate             # every pack and task
 ```
 
-Modules have strict boundaries ([docs/architecture.md](docs/architecture.md)); `tests/test_architecture.py` fails if a module imports something outside its row.
+Before opening a pull request:
+
+- [ ] Tests and `review-bench validate` pass.
+- [ ] New code stays inside its module's boundaries ([docs/architecture.md](docs/architecture.md)); `tests/test_architecture.py` enforces them.
+- [ ] Docs and `CHANGELOG.md` are updated for user-visible changes.
+- [ ] Changes to scoring or task splits bump the bench version in `review_bench/core/__init__.py`, because scores from different versions are not comparable.
+
+## License
+
+Code contributions are licensed under [Apache-2.0](LICENSE). Task data and documentation contributions are licensed under CC BY 4.0, with excerpts of third-party code keeping their original licences ([DATA_LICENSE.md](DATA_LICENSE.md)).

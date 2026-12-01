@@ -1,6 +1,6 @@
 # Related work
 
-Checked 28 Nov 2026, extended 30 Nov 2026. Numbers are from the linked pages; re-check before quoting.
+How Mobile Review Bench relates to other benchmarks and tools. Last reviewed November 2026; figures come from the linked pages and change often, so check the sources before quoting them.
 
 ## Benchmarks for agents that write mobile code
 
@@ -45,15 +45,12 @@ Claude Code Review, CodeRabbit, GitHub Copilot code review and Qodo are widely d
 - Accessibility detection: [ScreenAudit](https://arxiv.org/pdf/2504.02110), [TaskAudit](https://arxiv.org/html/2510.12972v1). A11y repair benchmark exists for web only (A11y-Bench).
 - A 2026 survey ([arXiv 2606.15932](https://arxiv.org/pdf/2606.15932)) notes mobile benchmarks lack the code → render → interaction loop that web evaluation has.
 
-## Gaps these two benchmarks fill
+## Where this benchmark fits
 
-1. **Review of mobile PRs** across frameworks: none found (Mobile Review Bench).
-2. **Open native iOS implementation tasks**: SWE-Bench Mobile is hosted only (Mobile Implementation Bench).
-3. **The same task on Android and iOS** for Flutter and React Native, to catch fixes that work on one platform and break the other (Mobile Implementation Bench).
-4. **Compose and SwiftUI as first-class splits**, rather than "Android" and "iOS" as one bucket.
-5. **On-device checks of AI-written code** (accessibility, jank, app size, startup, permissions and privacy manifests): no benchmark found.
-
-Other gaps seen but out of scope here: mobile UI test writing (Espresso/XCUITest/Maestro), mobile design-to-code, open migration tasks (Views to Compose, UIKit to SwiftUI).
+1. **Review, not repair.** Mobile benchmarks so far test agents that write or fix code, or agents that use a phone. None scores AI review of mobile pull requests, although review is where AI tools are most widely deployed.
+2. **Every major framework, as separate packs.** Jetpack Compose, Android Views, SwiftUI, UIKit, Flutter and React Native are scored separately, rather than as "Android" and "iOS".
+3. **False alarms are measured, not just catches.** Clean pull requests with no known defect measure how often a reviewer raises noise, the most common complaint about AI reviewers.
+4. **Real bugs with traceable answers.** Mined tasks come from fix commits in open-source apps, so every answer key points to the commit that proves it.
 
 ## Tools
 

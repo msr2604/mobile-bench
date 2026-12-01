@@ -7,7 +7,7 @@ review-bench plan                                   # rule-based: pain points, o
 review-bench plan --model <model>                   # plus an agent-written next-version plan
 ```
 
-Drop free-text notes into `feedback/*.md` (exported issues, questions from talks, emails, with personal details removed). `feedback/` is git-ignored. Plans are saved to `runs/product/`; copy what you decide into [plan.md](plan.md).
+Drop free-text notes into `feedback/*.md` (exported issues, questions from talks, emails, with personal details removed). `feedback/` is git-ignored. Plans are saved to `runs/product/`; copy what you decide into the [roadmap](../ROADMAP.md).
 
 ## Weekly intake
 

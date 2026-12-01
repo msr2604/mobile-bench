@@ -1,0 +1,20 @@
+cff-version: 1.2.0
+message: "If you use Mobile Review Bench, please cite it as below."
+title: "Mobile Review Bench: a benchmark for AI code review of mobile pull requests"
+type: software
+authors:
+  - family-names: Raut
+    given-names: Mayuresh
+repository-code: "https://github.com/msr2604/mobile-review-bench"
+license: Apache-2.0
+version: 0.5.0
+date-released: "2026-12-01"
+keywords:
+  - benchmark
+  - code review
+  - mobile
+  - android
+  - ios
+  - flutter
+  - react native
+  - large language models

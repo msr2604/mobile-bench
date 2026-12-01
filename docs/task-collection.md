@@ -1,51 +1,67 @@
 # Collecting and labelling tasks
 
-## Two kinds of task
+This guide explains how tasks are found, built and labelled. Contributions follow the same process; see [CONTRIBUTING.md](../CONTRIBUTING.md).
 
-**Mined (real history).** A PR that shipped a problem, paired with the later commit that fixed it.
+## Task types
 
-1. Clone a [candidate repo](candidate-repos.md) into `work/` (git-ignored).
-2. Run `review-bench mine work/<repo> --pack <pack> --since <date>` to list likely fix commits. Search strings live in `packs/<pack>/pack.json` (`miner_signals`).
-3. For each, find the commit that introduced the problem (`git blame` / `git log -L` on the fixed lines).
-4. Keep it only if the problem is visible in that commit's diff alone, and a reviewer could reasonably have caught it.
-5. Trim the diff to the files that matter (keep it under ~400 lines), record `pr_commit`, `fix_commit`, repo and licence.
+| Type | What it is | How it is scored |
+| --- | --- | --- |
+| **Mined defect** | A real pull request that introduced a bug, paired with the later commit that fixed it | Recall: a finding at the right file and line |
+| **Seeded defect** | A synthetic snippet with exactly one planted problem; fills buckets that are rare in history | Recall |
+| **Clean** | A merged pull request with no known defect | Stays quiet: no finding outside `also_valid` |
+| **Context** | A mined defect whose buggy line is in the diff but needs 1–3 other files to recognise | Recall, in `--context repo` runs only |
 
-**Seeded (planted).** Take a real or synthetic snippet and plant exactly one problem. Seeded tasks fill buckets that are rare in history (security_privacy, network_offline_data, compatibility) and give exact answers. Synthetic data only.
+Target mix per framework: about 60% mined and 40% seeded defects, plus clean tasks.
 
-Target mix for v1: about 60% mined, 40% seeded, per framework.
+## Finding mined defects
 
-**Clean (no known defect).** `review-bench mine-clean work/<repo> --pack <pack>` lists merged commits at least 6 months old whose files no later fix, bug, crash or revert commit touched. Read each in full and drop any with a real problem. Build with `"clean": true, "defects": []`; list minor real nits as `also_valid`. The AI check hunts for defects in clean tasks; a medium or high finding drops the task or becomes a label. After model runs, `review-bench adjudicate <logs>` groups every alarm raised on clean tasks by spot and has a judge model call each one real or noise; read the real ones, then `review-bench adjudicate --apply` adds them to also_valid, and `review-bench card <log> --rescore` rescores past runs against the updated keys.
+1. Clone a source repository into `work/` (git-ignored), ideally with `git clone --filter=blob:none`. See [sources.md](sources.md).
+2. `review-bench mine work/<repo> --pack <pack> --since <date>` lists likely fix commits. The search strings live in `packs/<pack>/pack.json` (`miner_signals`).
+3. For each candidate fix, find the commit that introduced the problem: `git log -S '<buggy line>' -- <path>`, `git blame` or `git log -L`.
+4. Keep the task only if:
+   - it is a real bug, not a style change or a product decision;
+   - a careful reviewer could see it from the introducing diff alone (or, for context tasks, from the diff plus 1–3 named files);
+   - the introducing commit is a normal change, not a mass refactor, move, rename or language conversion;
+   - the trimmed diff is under about 400 lines.
+5. Write a spec and run `review-bench build-task <spec> --check`. It builds the task, validates it and prints the code at every labelled line. Run it again without `--check` to add the task to its pack. The spec format is documented at the top of `review_bench/mine/build.py`.
 
-**Context (needs the repository).** The buggy line is in the diff, but seeing that it is wrong needs 1-3 other files (a callee's contract, a type, a threading rule). Set `"needs_context": true` and name those files in the evidence. Diff-only runs skip these tasks; `--context repo` runs include them.
+Prefer fixes made after the training cutoff of the models under test, so the answer is unlikely to be in their training data.
 
-## Freshness
+## Finding clean tasks
 
-Use commits after the training cutoff of the models being tested where possible (`--since`). Refresh the test split once a year; keep old tasks as `dev`.
+`review-bench mine-clean work/<repo> --pack <pack>` lists merged commits at least six months old whose files no later fix, bug, crash or revert commit touched. Read each one in full and drop it if you see a real problem: in practice many candidates have one. Build clean tasks with `"clean": true` and `"defects": []`, and list minor real issues as `also_valid` so reviewers who mention them are not counted as noisy.
 
 ## Labelling protocol
 
-One person labels every task. Trust comes from evidence, not from a second rater: the answer key is what the code history proves, and each label is checked twice more before it counts.
+One person labels each task. Trust comes from evidence rather than from a second rater: the answer key is what the code history proves, and every label is checked twice more before it counts.
 
-1. **Answer key from evidence.** Mined: the defect is what the later fix commit changed. Seeded: the defect is the planted change. Label only what that evidence shows; never add a defect from opinion. Write the evidence in `labels.evidence` (for example "fix_commit abc123 adds contentDescription at line 76").
-2. **Label.** Bucket (`category`), 1–3 tags from that bucket ([taxonomy](taxonomy.md)), file, line (in the new file), severity. For a bug that spans a block, add `alt_lines` for its other key lines (e.g. the opening line of an effect whose closing line the fix changes). Status `draft`. For mined tasks, `review-bench build-task <spec>` builds the task and prints the code at every labelled line.
-3. **AI check.** Run `review-bench ai-check --split test` (needs the source repo cloned in `work/`). It gives a model the diff, the fix (or seeding note) and the label, and ask whether the label matches the evidence. Use a model family not under test on that split where possible. Record `labels.ai_check` (model, verdict, date). On `disagree`, re-read the evidence and fix the label or write why the model is wrong in `labels.notes`.
-4. **Cool-off re-check.** At least 7 days later, label the task again from the diff and fix only, without looking at the first label. Record `labels.recheck` (date, match). It matches when bucket and file agree and lines are within 2. If not, resolve it, note why, and re-check again later.
-5. **Accept.** Set status `accepted` only when the AI check agrees (or the disagreement is explained) and the re-check matches. The validator enforces this.
-6. **Report it honestly.** Publish the self-agreement rate from step 4, the AI-check agreement rate, and how many labels changed. After release, take corrections through GitHub issues and keep an errata log.
+1. **Answer from evidence.** For mined tasks, the defect is what the fix commit changed. For seeded tasks, it is the planted change. Never add a defect from opinion. Record the evidence in `labels.evidence`, for example "fix_commit abc123 adds contentDescription at line 76".
+2. **Label.** Set the bucket (`category`), 1–3 tags from that bucket ([taxonomy](taxonomy.md)), the file, the line in the new file and the severity. For a bug that spans a block, add `alt_lines` for its other key lines (for example the opening line of an effect whose closing line the fix changes). For a bug whose other end is in another changed file, add `alt_locations`. The status starts as `draft`.
+3. **AI check.** `review-bench ai-check --ids <id>` gives a model the diff, the fix (or the seeding note) and the label, and asks whether the label matches the evidence, whether the bug is real and whether it is visible from the diff. Clean tasks are instead searched for any real problem. Prefer a model family that is not under test. On a disagreement, fix the label or explain in `labels.notes` why the model is wrong.
+4. **Blind re-check.** At least seven days later, label the task again from the diff and the fix only, without looking at the first label. Record `labels.recheck` (date, match). It matches when bucket and file agree and lines are within 2.
+5. **Accept.** Set `status: accepted` only when the AI check agrees (or the disagreement is explained) and the re-check matches. The validator enforces this.
+6. **Report.** Publish the re-check agreement rate, the AI-check agreement rate and how many labels changed. After release, corrections are taken as issues and recorded.
 
-Track time per task. Expect 15–30 minutes, plus ~5 minutes for the re-check.
+Expect 15–30 minutes per task, plus about 5 minutes for the re-check.
 
 ## Severity
 
-- **high** — would hurt users or the company if shipped: privacy leak, security hole, screen unusable with a screen reader, crash.
-- **medium** — real but contained: a missing translation, a dropped analytics event, a noticeable performance cost.
-- **low** — worth a comment, not a block.
+| Level | Meaning | Examples |
+| --- | --- | --- |
+| high | Would hurt users or the business if shipped | Crash, privacy leak, security hole, a screen unusable with a screen reader |
+| medium | Real but contained | Missing translation, dropped analytics event, noticeable performance cost |
+| low | Worth a comment, not a block | Minor inefficiency |
 
 ## Splits
 
-- `dev` — open, for development.
-- `test` — published, scored on the leaderboard.
-- `heldout` — never published; used to check that leaderboard scores are not overfit.
+| Split | Use |
+| --- | --- |
+| `dev` | Open; for development and lesson trials |
+| `test` | Published; scored on the leaderboard; never used to tune prompts |
+| `heldout` | Never published; checks that leaderboard scores are not overfit |
 
+Refresh the test split about once a year and move older tasks to `dev`.
 
-Licences: record the source project's SPDX licence in `source.license`, then run `review-bench notices` (a test fails if THIRD_PARTY_NOTICES.md is stale).
+## Licences
+
+Use only repositories whose licence allows redistribution of short excerpts. Record the source project's SPDX licence in `source.license`, then run `review-bench notices` to update [THIRD_PARTY_NOTICES.md](../THIRD_PARTY_NOTICES.md); a test fails if it is out of date. Seeded tasks use synthetic data only and never real personal data.
