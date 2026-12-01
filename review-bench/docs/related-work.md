@@ -1,6 +1,6 @@
 # Related work
 
-How Mobile Review Bench relates to other benchmarks and tools. Last reviewed November 2026; figures come from the linked pages and change often, so check the sources before quoting them.
+How Review Bench relates to other benchmarks and tools. Last reviewed November 2026; figures come from the linked pages and change often, so check the sources before quoting them.
 
 ## Benchmarks for agents that write mobile code
 

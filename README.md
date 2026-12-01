@@ -49,6 +49,17 @@ Both can be installed into the same environment. Each folder's README covers the
 
 Contributions are welcome; see [CONTRIBUTING.md](CONTRIBUTING.md). By taking part you agree to follow the [Code of Conduct](CODE_OF_CONDUCT.md). Report security problems privately as described in [SECURITY.md](SECURITY.md).
 
+## Citation
+
+```bibtex
+@software{raut2026mobilebench,
+  author = {Raut, Mayuresh},
+  title  = {Mobile Bench: benchmarks for AI on mobile engineering work},
+  year   = {2026},
+  url    = {https://github.com/msr2604/mobile-bench}
+}
+```
+
 ## License
 
 Code is licensed under [Apache-2.0](LICENSE). Each benchmark's data has its own terms; for Review Bench see [review-bench/DATA_LICENSE.md](review-bench/DATA_LICENSE.md).

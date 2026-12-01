@@ -1,4 +1,4 @@
-# Contributing to Mobile Review Bench
+# Contributing to Review Bench
 
 Thank you for your interest. Shared runs improve the leaderboard and the lessons for everyone, and real bugs from open-source mobile apps are the most useful contribution of all. This guide covers each way to help, from a two-minute share to new tasks and code.
 

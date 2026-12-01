@@ -1,4 +1,4 @@
-# Mobile Review Bench
+# Review Bench
 
 A benchmark for AI code review of mobile pull requests on Android, iOS, Flutter and React Native.
 
@@ -9,7 +9,7 @@ A benchmark for AI code review of mobile pull requests on Android, iOS, Flutter 
 
 > **Status: work in progress.** The task set is small and its labels are still drafts. Results for more models, including models from other providers, are coming soon.
 
-Mobile Review Bench asks an AI reviewer to review real mobile pull requests and checks two things: whether it points to the bug at the right file and line, and whether it leaves clean pull requests alone. Most tasks come from bugs that were later fixed in open-source apps (Wikipedia, Firefox, Thunderbird, DuckDuckGo, Bluesky, Immich and others), and each of their answer keys names the commit that fixed the bug.
+Review Bench asks an AI reviewer to review real mobile pull requests and checks two things: whether it points to the bug at the right file and line, and whether it leaves clean pull requests alone. Most tasks come from bugs that were later fixed in open-source apps (Wikipedia, Firefox, Thunderbird, DuckDuckGo, Bluesky, Immich and others), and each of their answer keys names the commit that fixed the bug.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/example-dark.svg">
@@ -156,9 +156,9 @@ Sharing a run takes two minutes. New tasks from real bugs are the most useful co
 ## Citation
 
 ```bibtex
-@software{raut2026mobilereviewbench,
+@software{raut2026mobilebench,
   author = {Raut, Mayuresh},
-  title  = {Mobile Review Bench: a benchmark for AI code review of mobile pull requests},
+  title  = {Mobile Bench: benchmarks for AI on mobile engineering work},
   year   = {2026},
   url    = {https://github.com/msr2604/mobile-bench}
 }

@@ -1,6 +1,6 @@
 # Roadmap
 
-Mobile Review Bench is a work in progress. This page records what exists today, what is planned for version 1, and what is out of scope. Suggestions are welcome as issues.
+Review Bench is a work in progress. This page records what exists today, what is planned for version 1, and what is out of scope. Suggestions are welcome as issues.
 
 ## Current state (0.6)
 
