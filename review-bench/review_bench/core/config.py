@@ -25,7 +25,7 @@ DEFAULTS: dict = {
         "trial_model": "",  # model used to try out proposed reviewer lessons; empty = the run's model
     },
     "community": {
-        "upstream": "msr2604/mobile-review-bench",  # where shared results and lessons go (GitHub owner/name)
+        "upstream": "msr2604/mobile-bench",  # where shared results and lessons go (GitHub owner/name)
         "share": "ask",  # ask | off: whether `run` suggests sharing results
     },
 }

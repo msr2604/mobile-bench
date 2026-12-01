@@ -6,8 +6,11 @@ on:
     branches: [main]
 
 jobs:
-  check:
+  review-bench:
     runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: review-bench
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5

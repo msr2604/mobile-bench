@@ -8,7 +8,7 @@ Include what you found, how to reproduce it, and its impact. We aim to acknowled
 
 ## Scope
 
-In scope: the `review-bench` code and workflows in this repository, for example a way for a shared bundle, a task file or a pull request to run code, read files outside the project, or leak secrets.
+In scope: the code of each benchmark in this repository (currently `review-bench/`) and the repository workflows, for example a way for a shared bundle, a task file or a pull request to run code, read files outside the project, or leak secrets.
 
 Out of scope: bugs in the open-source apps that tasks are taken from. Those bugs are already fixed upstream; that is how they became tasks. Report other problems in those apps to their own projects.
 

@@ -521,7 +521,7 @@ def build_parser() -> argparse.ArgumentParser:
     ik.add_argument("--file", action="append", help="a bundle JSON file (repeatable)")
     ik.add_argument("--reporter", help="who sent --file bundles")
     ik.add_argument("--from-issues", action="store_true", help="read open issues that contain a bundle")
-    ik.add_argument("--repo", default="msr2604/mobile-review-bench")
+    ik.add_argument("--repo", default="msr2604/mobile-bench")
     ik.add_argument("--close", action="store_true", help="comment on and close merged issues")
     ik.set_defaults(fn=cmd_intake)
     sub.add_parser("leaderboard", help="rebuild leaderboard/LEADERBOARD.md from submissions").set_defaults(fn=cmd_leaderboard)

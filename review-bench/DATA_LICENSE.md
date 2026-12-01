@@ -4,7 +4,7 @@ This repository holds code and data under different terms.
 
 | What | Licence |
 | --- | --- |
-| Code: `review_bench/`, `tests/` and workflows | [Apache-2.0](LICENSE) |
+| Code: `review_bench/`, `tests/` and the repository's workflows | [Apache-2.0](LICENSE) |
 | Our data: seeded (synthetic) tasks, answer keys and labels (`expected`, `labels`), task metadata, taxonomy, lessons, documentation, leaderboard and community files | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 | Excerpts of open-source apps inside mined tasks (`input.diff`, `input.title`, `input.description`) | **The original project's licence and copyright**, listed per project in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) and per task in `source.license` |
 

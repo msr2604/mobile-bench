@@ -5,7 +5,7 @@ type: software
 authors:
   - family-names: Raut
     given-names: Mayuresh
-repository-code: "https://github.com/msr2604/mobile-review-bench"
+repository-code: "https://github.com/msr2604/mobile-bench"
 license: Apache-2.0
 version: 0.6.0
 date-released: "2026-12-01"
