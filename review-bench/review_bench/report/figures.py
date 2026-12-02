@@ -26,7 +26,8 @@ RAMP = ["#cde2fb", "#b7d3f6", "#9ec5f4", "#86b6ef", "#6da7ec", "#5598e7", "#3987
 FONT = 'font-family="system-ui, -apple-system, Segoe UI, sans-serif"'
 MONO = 'font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace"'
 NAMES = {"claudecode/sonnet": "Claude Sonnet 5.5", "claudecode/fable": "Claude Fable 5.2",
-         "claudecode/opus": "Claude Opus 5.5", "claudecode/haiku": "Claude Haiku 5.5"}
+         "claudecode/opus": "Claude Opus 5.5", "claudecode/haiku": "Claude Haiku 5.5",
+         "antigravity/gemini-4-neon-high": "Gemini 4 Neon (High)"}
 
 
 def _name(model: str) -> str:
@@ -74,7 +75,7 @@ def tradeoff(cards: list[dict], mode: str = "light") -> str:
 
     points = [(c["totals"]["clean_pass_rate"], c["totals"]["recall"], _name(c["model"])) for c in cards
               if c["totals"].get("clean_pass_rate") is not None and c["totals"].get("recall") is not None]
-    placed: list[tuple[float, float, float, float]] = []
+    placed: list[tuple[float, float, float, float]] = [(px(x) - 8, py(y) - 8, px(x) + 8, py(y) + 8) for x, y, _ in points]  # labels avoid dots
     for x, y, name in sorted(points, key=lambda p: (-p[1], p[0])):
         cx, cy = px(x), py(y)
         label = f"{name}  {y:.0%} · {x:.0%}"

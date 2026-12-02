@@ -3,6 +3,17 @@
   "test_tasks": 61,
   "rows": [
     {
+      "model": "antigravity/gemini-4-neon-high",
+      "bench": "0.7",
+      "contributors": 1,
+      "recall": 0.9,
+      "high_severity_recall": 0.8889,
+      "clean_pass_rate": 0.596,
+      "false_positives_per_task": 1.2896,
+      "bucket_agreement": 0.8272,
+      "review_score": 0.7171
+    },
+    {
       "model": "claudecode/sonnet",
       "bench": "0.7",
       "contributors": 1,

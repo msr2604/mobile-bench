@@ -7,6 +7,7 @@ correct approvals, so a reviewer cannot rank well by flagging everything. To add
 
 | Model | Review score | Bugs found | Serious bugs found | Correct approvals | False alarms per task | Contributors |
 | --- | --- | --- | --- | --- | --- | --- |
+| antigravity/gemini-4-neon-high | 72% | 90% | 89% | 60% | 1.29 | 1 |
 | claudecode/sonnet | 68% | 89% | 89% | 55% | 1.15 | 1 |
 | claudecode/opus | 58% | 88% | 96% | 43% | 1.59 | 1 |
 | claudecode/fable | 49% | 92% | 100% | 33% | 1.69 | 1 |

@@ -9,6 +9,8 @@ Scores stay comparable with 0.7: the bench prompt, scoring and tasks are unchang
 - New `antigravity/<model>` provider runs Google's Antigravity CLI (`agy`) with your Google sign-in, no API key. Google retired Gemini CLI for personal accounts in June 2026; Antigravity replaces it for Google AI Pro and Ultra plans (Gemini 4 models).
 - Each review runs read-only in an empty folder. Antigravity cannot switch its tools off or replace its own system prompt, so the bench prompt goes at the top of the message with one added line telling the model it has no tools; otherwise a blocked tool call ends the turn with no reply.
 - The provider runs one review at a time, retries empty replies, and waits for a used-up 5-hour limit to refill instead of failing the run.
+- Results now include Gemini 4 Neon (High) on the full test split: review score 72%, the top score so far, just ahead of Claude Sonnet 5.5 (68%).
+- The results chart keeps model labels clear of other dots.
 
 ## 0.7.0
 

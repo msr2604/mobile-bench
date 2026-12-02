@@ -8,18 +8,19 @@ Results on bench 0.7, test split: 61 diff-mode tasks (30 bugs in 28 pull request
 
 | Model | Review score | Bugs found | Serious bugs found | Correct approvals | False alarms per task | Bucket agreement |
 | --- | --- | --- | --- | --- | --- | --- |
+| Gemini 4 Neon (High) | 72% (58–83) | 90% (79–100) | 89% | 60% (43–76) | 1.29 | 83% |
 | Claude Sonnet 5.5 | 68% (54–79) | 89% (77–99) | 89% | 55% (39–71) | 1.15 | 85% |
 | Claude Opus 5.5 | 58% (43–71) | 88% (77–96) | 96% | 43% (28–60) | 1.59 | 81% |
 | Claude Fable 5.2 | 49% (32–64) | 92% (83–100) | 100% | 33% (19–48) | 1.69 | 77% |
 | Claude Haiku 5.5 | 34% (18–48) | 73% (61–86) | 74% | 22% (10–36) | 2.02 | 65% |
 
-Brackets give a 95% range, found by resampling the tasks 2,000 times (all attempts at a task stay together). Sonnet leads; Opus, Fable and Haiku follow in that order, though neighbouring models' ranges still overlap. Reproduce the table with `review-bench figures --table`.
+Brackets give a 95% range, found by resampling the tasks 2,000 times (all attempts at a task stay together). Gemini 4 Neon and Sonnet lead, close enough that their order could flip with more tasks; Opus, Fable and Haiku follow, and neighbouring models' ranges overlap. Reproduce the table with `review-bench figures --table`.
 
-All four models ran through the Claude Code CLI (`claudecode/<model>`). Results for more models, including other providers, are coming soon.
+The Claude models ran through the Claude Code CLI (`claudecode/<model>`), and Gemini 4 Neon through the Antigravity CLI (`antigravity/gemini-4-neon-high`) with a Google AI plan. The Antigravity runner adds one line to the instructions telling the model it has no tools, because a tool call there ends the reply; the review prompt is otherwise the same. More models are coming soon.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="images/tradeoff-dark.svg">
-  <img alt="Scatter of bugs found against correct approvals for four Claude models" src="images/tradeoff-light.svg" width="100%">
+  <img alt="Scatter of bugs found against correct approvals for four Claude models and Gemini 4 Neon" src="images/tradeoff-light.svg" width="100%">
 </picture>
 
 <picture>
@@ -27,7 +28,7 @@ All four models ran through the Claude Code CLI (`claudecode/<model>`). Results 
   <img alt="Heatmap of the share of bugs found per model and kind of bug" src="images/buckets-light.svg" width="100%">
 </picture>
 
-Finding bugs and leaving clean code alone pull in different directions. The top three models find about nine bugs in ten, so what separates them is how often they raise a false alarm on a clean pull request: Sonnet passes about half of them, Fable a third. No model passes more than about 70% of clean pull requests even at the top of its range, which leaves real room to improve.
+Finding bugs and leaving clean code alone pull in different directions. The top four models find about nine bugs in ten, so what separates them is how often they raise a false alarm on a clean pull request: Gemini 4 Neon passes 60% of them, Sonnet about half, Fable a third. No model passes more than about 75% of clean pull requests even at the top of its range, which leaves real room to improve.
 
 ## With the repository
 
@@ -40,7 +41,7 @@ In `--context repo` mode the reviewer can also read the app's code at the pull r
 | Claude Fable 5.2 | 49% (33–63) | 90% (84–96) | 100% | 33% (20–47) | 1.81 | 80% |
 | Claude Haiku 5.5 | 39% (23–52) | 73% (61–84) | 82% | 26% (14–40) | 1.64 | 74% |
 
-Reading the repository barely changes the headline. On the 11 context tasks, models find nothing from the diff alone (by design) but 78–94% once they can read the code, so these tasks test whether a reviewer looks, more than whether it can reason across files. Correct approvalss stay the same.
+Reading the repository barely changes the headline. On the 11 context tasks, models find nothing from the diff alone (by design) but 78–94% once they can read the code, so these tasks test whether a reviewer looks, more than whether it can reason across files. Correct approvals stay the same. Gemini 4 Neon has not been run in repository mode yet.
 
 ## By framework
 
@@ -48,6 +49,7 @@ Bugs found per framework. The bracket gives the number of bugs in the test split
 
 | Model | Android Views (8) | Compose (4) | Flutter (3) | React Native (4) | SwiftUI (4) | UIKit (7) |
 | --- | --- | --- | --- | --- | --- | --- |
+| Gemini 4 Neon (High) | 100% | 100% | 67% | 100% | 75% | 86% |
 | Claude Sonnet 5.5 | 100% | 100% | 67% | 100% | 75% | 81% |
 | Claude Opus 5.5 | 88% | 100% | 89% | 92% | 92% | 76% |
 | Claude Fable 5.2 | 96% | 100% | 100% | 100% | 75% | 86% |

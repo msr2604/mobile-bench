@@ -7,7 +7,7 @@ Can an AI reviewer find the real bug in a mobile pull request, and stay quiet wh
 [![Data: CC BY 4.0](https://img.shields.io/badge/data-CC%20BY%204.0-lightgrey)](DATA_LICENSE.md)
 [![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-blue)](pyproject.toml)
 
-> **Status: work in progress.** Labels are still drafts, and only Claude models have been measured so far. Results for other providers are coming soon.
+> **Status: work in progress.** Labels are still drafts, and four Claude models and one Gemini model have been measured so far. More models are coming soon.
 
 Review Bench gives an AI reviewer real pull requests from open-source Android, iOS, Flutter and React Native apps. Some introduced a bug that was fixed later; some are clean. It scores whether the reviewer points to the bug at the right file and line, and whether it leaves clean pull requests alone.
 
@@ -44,17 +44,18 @@ Bench 0.7, test split: 61 tasks (30 bugs and 33 clean pull requests), three atte
 
 | Model | Review score | Bugs found | Correct approvals | False alarms per task |
 | --- | --- | --- | --- | --- |
-| Claude Sonnet 5.5 | **68%** (54–79) | 89% | 55% | 1.15 |
+| Gemini 4 Neon (High) | **72%** (58–83) | 90% | 60% | 1.29 |
+| Claude Sonnet 5.5 | 68% (54–79) | 89% | 55% | 1.15 |
 | Claude Opus 5.5 | 58% (43–71) | 88% | 43% | 1.59 |
 | Claude Fable 5.2 | 49% (32–64) | 92% | 33% | 1.69 |
 | Claude Haiku 5.5 | 34% (18–48) | 73% | 22% | 2.02 |
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/tradeoff-dark.svg">
-  <img alt="Scatter of bugs found against correct approvals for four Claude models" src="docs/images/tradeoff-light.svg" width="100%">
+  <img alt="Scatter of bugs found against correct approvals for four Claude models and Gemini 4 Neon" src="docs/images/tradeoff-light.svg" width="100%">
 </picture>
 
-Finding bugs is the easy part: the top three models find about nine in ten. What separates them is false alarms, and no model passes more than about half of the clean pull requests. Letting the reviewer read the whole repository barely changes this.
+Finding bugs is the easy part: the top four models find about nine in ten. What separates them is false alarms, and no model passes more than about 60% of the clean pull requests. Gemini 4 Neon and Sonnet are close; their ranges overlap widely. Letting the reviewer read the whole repository barely changes this.
 
 [Full results](docs/results.md): ranges for every number, repository mode, and results by framework and kind of bug. [Leaderboard](leaderboard/LEADERBOARD.md): runs shared by others.
 

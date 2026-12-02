@@ -1,0 +1,115 @@
+{
+  "run_id": "20261202T104517Z-antigravity_gemini-4-neon-high-base",
+  "eval_id": "YQEBvHHJRvFL6Xkyvs2mqJ",
+  "created": "2026-12-02T10:45:17+00:00",
+  "bench_version": "0.7.0",
+  "model": "antigravity/gemini-4-neon-high",
+  "variant": "base",
+  "repeats": 3,
+  "selection": {
+    "packs": null,
+    "platform": null,
+    "split": "test",
+    "buckets": null,
+    "ids": null,
+    "exclude_licenses": null,
+    "context": "diff"
+  },
+  "totals": {
+    "tasks": 61,
+    "attempts": 183,
+    "defects": 90,
+    "recall": 0.9,
+    "high_severity_recall": 0.8889,
+    "bucket_agreement": 0.8272,
+    "false_positives_per_task": 1.2896,
+    "also_valid_per_task": 0.2623,
+    "parse_failures": 0,
+    "clean_tasks": 33,
+    "clean_pass_rate": 0.596,
+    "review_score": 0.7171,
+    "noise_per_clean_task": 0.7374
+  },
+  "per_pack": {
+    "android_views": {
+      "tasks": 13,
+      "attempts": 39,
+      "defects": 24,
+      "recall": 1.0,
+      "false_positives_per_task": 1.7436
+    },
+    "compose": {
+      "tasks": 10,
+      "attempts": 30,
+      "defects": 12,
+      "recall": 1.0,
+      "false_positives_per_task": 1.0
+    },
+    "flutter": {
+      "tasks": 7,
+      "attempts": 21,
+      "defects": 9,
+      "recall": 0.6667,
+      "false_positives_per_task": 1.1429
+    },
+    "react_native": {
+      "tasks": 11,
+      "attempts": 33,
+      "defects": 12,
+      "recall": 1.0,
+      "false_positives_per_task": 1.2727
+    },
+    "swiftui": {
+      "tasks": 9,
+      "attempts": 27,
+      "defects": 12,
+      "recall": 0.75,
+      "false_positives_per_task": 0.963
+    },
+    "uikit": {
+      "tasks": 11,
+      "attempts": 33,
+      "defects": 21,
+      "recall": 0.8571,
+      "false_positives_per_task": 1.3939
+    }
+  },
+  "per_split": {
+    "test": {
+      "tasks": 61,
+      "attempts": 183,
+      "defects": 90,
+      "recall": 0.9,
+      "false_positives_per_task": 1.2896
+    }
+  },
+  "per_bucket": {
+    "correctness": {
+      "defects": 45,
+      "recall": 0.8667
+    },
+    "lifecycle_concurrency": {
+      "defects": 24,
+      "recall": 1.0
+    },
+    "network_offline_data": {
+      "defects": 3,
+      "recall": 1.0
+    },
+    "performance_resources": {
+      "defects": 6,
+      "recall": 1.0
+    },
+    "security_privacy": {
+      "defects": 12,
+      "recall": 0.75
+    }
+  },
+  "partial": null,
+  "rescored": null,
+  "resolved_models": [
+    "gemini-4-neon-high"
+  ],
+  "submitted_by": "msr2604",
+  "source": "maintainer baseline run"
+}

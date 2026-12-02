@@ -11,12 +11,12 @@ General coding benchmarks say little about mobile work: lifecycle and process de
 
 | Benchmark | Question it answers | Status |
 | --- | --- | --- |
-| [Review Bench](review-bench/) | Does an AI reviewer find real bugs in a mobile pull request, without raising false alarms on clean ones? | 0.7, 96 tasks, four models measured |
+| [Review Bench](review-bench/) | Does an AI reviewer find real bugs in a mobile pull request, without raising false alarms on clean ones? | 0.7, 96 tasks, five models measured |
 | [Implementation Bench](impl-bench/) | Can an AI agent implement or fix a mobile feature so that it builds and its tests pass? | 0.1, harness and demo tasks; real-app tasks in progress |
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="review-bench/docs/images/tradeoff-dark.svg">
-  <img alt="Scatter of bugs found against correct approvals for four Claude models" src="review-bench/docs/images/tradeoff-light.svg" width="100%">
+  <img alt="Scatter of bugs found against correct approvals for four Claude models and Gemini 4 Neon" src="review-bench/docs/images/tradeoff-light.svg" width="100%">
 </picture>
 
 *From Review Bench: the models that find the most bugs are not the ones that best leave clean pull requests alone. See the [full results](review-bench/README.md#results).*
