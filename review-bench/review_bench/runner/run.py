@@ -38,6 +38,7 @@ def card_from_log(log, rescore: bool = False) -> dict:
                 "pack": meta.get("pack"),
                 "split": meta.get("split"),
                 "origin": meta.get("origin"),
+                "review_s": round(sample.working_time, 1) if getattr(sample, "working_time", None) else None,
                 "expected_buckets": meta.get("expected_buckets", []),
                 "expected_severities": meta.get("expected_severities", []),
                 **{k: detail.get(k) for k in (

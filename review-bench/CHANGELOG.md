@@ -11,6 +11,10 @@ Scores stay comparable with 0.7: the bench prompt, scoring and tasks are unchang
 - The provider runs one review at a time, retries empty replies, and waits for a used-up 5-hour limit to refill instead of failing the run.
 - Results now include Gemini 4 Neon (High) on the full test split: review score 72%, the top score so far, just ahead of Claude Sonnet 5.5 (68%).
 - The results chart keeps model labels clear of other dots.
+- New **time per review**: run cards keep each review's seconds and a `median_review_s` total, shown in the results table, `review-bench report` and the leaderboard. Earlier 0.7 runs were filled in from their logs.
+- `claudecode/<model>-<effort>` (for example `claudecode/sonnet-high`) runs Claude at that effort level (`low`, `medium`, `high`, `xhigh` or `max`); a plain model name keeps the CLI's default.
+- Results add the four Claude models at high effort (docs/results.md, Effort); scores change by a few points at most. Charts keep one dot per model.
+- The Antigravity provider retries a review that runs past 10 minutes once, then scores it as no reply instead of stopping the run.
 
 ## 0.7.0
 

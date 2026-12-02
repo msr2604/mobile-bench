@@ -177,6 +177,9 @@ def cmd_figures(args) -> int:
 
         print(results_table(cards, NAMES))
         return 0
+    # Charts show one dot per model: Claude runs at a non-default effort (claudecode/sonnet-high) stay in the table only.
+    cards = [c for c in cards if not (c["model"].startswith("claudecode/") and c["model"].rsplit("-", 1)[-1]
+                                      in ("low", "medium", "high", "xhigh", "max"))]
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
     for mode in ("light", "dark"):

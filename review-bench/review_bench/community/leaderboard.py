@@ -58,7 +58,7 @@ def build() -> tuple[Path, Path]:
     rows = []
     for model, runs in by_model.items():
         row = {"model": model, "bench": bench, "contributors": len(runs)}
-        for key in ("recall", "high_severity_recall", "clean_pass_rate", "false_positives_per_task", "bucket_agreement"):
+        for key in ("recall", "high_severity_recall", "clean_pass_rate", "false_positives_per_task", "bucket_agreement", "median_review_s"):
             row[key] = median(runs, key)
         row["review_score"] = runcard.review_score(row["recall"], row["clean_pass_rate"])
         rows.append(row)
@@ -70,19 +70,23 @@ def build() -> tuple[Path, Path]:
     def pct(x):
         return "-" if x is None else f"{x:.0%}"
 
+    def seconds(x):
+        return "-" if x is None else f"{x:.0f} s"
+
     lines = ["# Leaderboard", "",
              f"Bench {bench}, test split, diff mode: full runs of all {n_tasks} tasks only. Each contributor's latest run counts once per",
              "model, and each figure is the median across contributors. Ranked by review score, the harmonic mean of bugs found and",
-             "correct approvals, so a reviewer cannot rank well by flagging everything. To add a run, see",
-             "[CONTRIBUTING.md](../CONTRIBUTING.md).", "",
-             "| Model | Review score | Bugs found | Serious bugs found | Correct approvals | False alarms per task | Contributors |",
-             "| --- | --- | --- | --- | --- | --- | --- |"]
+             "correct approvals, so a reviewer cannot rank well by flagging everything. Time per review is the median seconds one",
+             "review took through the contributor's route (CLI, plan or API), so it reflects the route as well as the model. To add",
+             "a run, see [CONTRIBUTING.md](../CONTRIBUTING.md).", "",
+             "| Model | Review score | Bugs found | Serious bugs found | Correct approvals | False alarms per task | Time per review | Contributors |",
+             "| --- | --- | --- | --- | --- | --- | --- | --- |"]
     for r in rows:
         fp = "-" if r["false_positives_per_task"] is None else f"{r['false_positives_per_task']:.2f}"
         lines.append(f"| {_cell(r['model'])} | {pct(r['review_score'])} | {pct(r['recall'])} | {pct(r['high_severity_recall'])} | "
-                     f"{pct(r['clean_pass_rate'])} | {fp} | {r['contributors']} |")
+                     f"{pct(r['clean_pass_rate'])} | {fp} | {seconds(r.get('median_review_s'))} | {r['contributors']} |")
     if not rows:
-        lines.append("| No eligible runs yet | | | | | | |")
+        lines.append("| No eligible runs yet | | | | | | | |")
     md_path = leaderboard_dir() / "LEADERBOARD.md"
     md_path.write_text("\n".join(lines) + "\n", encoding="utf-8")
     return data_path, md_path

@@ -1,0 +1,116 @@
+{
+  "run_id": "20261202T174105Z-claudecode_sonnet-high-base",
+  "eval_id": "bEpfgbecyrGKVDve9pSsWx",
+  "created": "2026-12-02T17:41:05+00:00",
+  "bench_version": "0.7.0",
+  "model": "claudecode/sonnet-high",
+  "variant": "base",
+  "repeats": 3,
+  "selection": {
+    "packs": null,
+    "platform": null,
+    "split": "test",
+    "buckets": null,
+    "ids": null,
+    "exclude_licenses": null,
+    "context": "diff"
+  },
+  "totals": {
+    "tasks": 61,
+    "attempts": 183,
+    "defects": 90,
+    "recall": 0.9,
+    "high_severity_recall": 0.9259,
+    "bucket_agreement": 0.8519,
+    "false_positives_per_task": 1.1257,
+    "also_valid_per_task": 0.1967,
+    "parse_failures": 0,
+    "clean_tasks": 33,
+    "clean_pass_rate": 0.5859,
+    "review_score": 0.7098,
+    "noise_per_clean_task": 0.6263,
+    "median_review_s": 13.7
+  },
+  "per_pack": {
+    "android_views": {
+      "tasks": 13,
+      "attempts": 39,
+      "defects": 24,
+      "recall": 0.9583,
+      "false_positives_per_task": 1.5897
+    },
+    "compose": {
+      "tasks": 10,
+      "attempts": 30,
+      "defects": 12,
+      "recall": 1.0,
+      "false_positives_per_task": 1.2
+    },
+    "flutter": {
+      "tasks": 7,
+      "attempts": 21,
+      "defects": 9,
+      "recall": 0.7778,
+      "false_positives_per_task": 1.1905
+    },
+    "react_native": {
+      "tasks": 11,
+      "attempts": 33,
+      "defects": 12,
+      "recall": 1.0,
+      "false_positives_per_task": 1.1818
+    },
+    "swiftui": {
+      "tasks": 9,
+      "attempts": 27,
+      "defects": 12,
+      "recall": 0.75,
+      "false_positives_per_task": 0.5556
+    },
+    "uikit": {
+      "tasks": 11,
+      "attempts": 33,
+      "defects": 21,
+      "recall": 0.8571,
+      "false_positives_per_task": 0.8788
+    }
+  },
+  "per_split": {
+    "test": {
+      "tasks": 61,
+      "attempts": 183,
+      "defects": 90,
+      "recall": 0.9,
+      "false_positives_per_task": 1.1257
+    }
+  },
+  "per_bucket": {
+    "correctness": {
+      "defects": 45,
+      "recall": 0.8444
+    },
+    "lifecycle_concurrency": {
+      "defects": 24,
+      "recall": 1.0
+    },
+    "network_offline_data": {
+      "defects": 3,
+      "recall": 1.0
+    },
+    "performance_resources": {
+      "defects": 6,
+      "recall": 1.0
+    },
+    "security_privacy": {
+      "defects": 12,
+      "recall": 0.8333
+    }
+  },
+  "partial": null,
+  "rescored": null,
+  "resolved_models": [
+    "claude-sonnet-5-5"
+  ],
+  "submitted_by": "msr2604",
+  "source": "maintainer baseline run"
+}

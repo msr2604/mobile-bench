@@ -28,7 +28,8 @@
     "clean_tasks": 33,
     "clean_pass_rate": 0.3333,
     "review_score": 0.4896,
-    "noise_per_clean_task": 1.3838
+    "noise_per_clean_task": 1.3838,
+    "median_review_s": 18.4
   },
   "per_pack": {
     "android_views": {

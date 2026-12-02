@@ -27,7 +27,9 @@ FONT = 'font-family="system-ui, -apple-system, Segoe UI, sans-serif"'
 MONO = 'font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace"'
 NAMES = {"claudecode/sonnet": "Claude Sonnet 5.5", "claudecode/fable": "Claude Fable 5.2",
          "claudecode/opus": "Claude Opus 5.5", "claudecode/haiku": "Claude Haiku 5.5",
-         "antigravity/gemini-4-neon-high": "Gemini 4 Neon (High)"}
+         "antigravity/gemini-4-neon-high": "Gemini 4 Neon (High)",
+         "claudecode/sonnet-high": "Claude Sonnet 5.5 (high effort)", "claudecode/opus-high": "Claude Opus 5.5 (high effort)",
+         "claudecode/fable-high": "Claude Fable 5.2 (high effort)", "claudecode/haiku-high": "Claude Haiku 5.5 (high effort)"}
 
 
 def _name(model: str) -> str:

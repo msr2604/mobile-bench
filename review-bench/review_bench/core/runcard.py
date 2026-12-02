@@ -82,6 +82,15 @@ def repeat_stats(results: list[dict]) -> dict:
     return {"recall_by_repeat": recall_by_repeat, "unstable_tasks": unstable, "task_found_rate": task_found_rate}
 
 
+def median_review_s(results: list[dict]) -> float | None:
+    """Typical seconds one review took (Inspect's working time, so queueing for a free slot is left out)."""
+    times = sorted(r["review_s"] for r in results if isinstance(r.get("review_s"), (int, float)))
+    if not times:
+        return None
+    mid = len(times) // 2
+    return round(times[mid] if len(times) % 2 else (times[mid - 1] + times[mid]) / 2, 1)
+
+
 def build_card(meta: dict, results: list[dict]) -> dict:
     """meta: model, variant, selection, started, duration_s, tokens (optional).
 
@@ -119,6 +128,7 @@ def build_card(meta: dict, results: list[dict]) -> dict:
             "clean_pass_rate": (clean := _rate(sum(1 for r in results if r.get("clean_pass")),
                                                sum(1 for r in results if not r["expected_buckets"]))),
             "review_score": review_score(_rate(sum(len(r["found"]) for r in results), defects), clean),
+            "median_review_s": median_review_s(results),
             "noise_per_clean_task": _rate(sum(r["false_positives"] for r in results if not r["expected_buckets"]),
                                           sum(1 for r in results if not r["expected_buckets"])),
         },

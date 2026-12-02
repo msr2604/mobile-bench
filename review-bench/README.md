@@ -40,22 +40,22 @@ Details: [how it works](docs/how-it-works.md) and [how tasks are labelled](docs/
 
 ## Results
 
-Bench 0.7, test split: 61 tasks (30 bugs and 33 clean pull requests), three attempts each, diff only. Brackets give a 95% range. **Correct approvals** is the share of clean pull requests where the reviewer raised no false alarm, as a good human reviewer would approve them.
+Bench 0.7, test split: 61 tasks (30 bugs and 33 clean pull requests), three attempts each, diff only. Brackets give a 95% range. **Correct approvals** is the share of clean pull requests where the reviewer raised no false alarm, as a good human reviewer would approve them. **Time per review** is the median seconds one review took through the route used (Claude Code CLI or Antigravity CLI), so it reflects the route and its servers as well as the model.
 
-| Model | Review score | Bugs found | Correct approvals | False alarms per task |
-| --- | --- | --- | --- | --- |
-| Gemini 4 Neon (High) | **72%** (58–83) | 90% | 60% | 1.29 |
-| Claude Sonnet 5.5 | 68% (54–79) | 89% | 55% | 1.15 |
-| Claude Opus 5.5 | 58% (43–71) | 88% | 43% | 1.59 |
-| Claude Fable 5.2 | 49% (32–64) | 92% | 33% | 1.69 |
-| Claude Haiku 5.5 | 34% (18–48) | 73% | 22% | 2.02 |
+| Model | Review score | Bugs found | Correct approvals | False alarms per task | Time per review |
+| --- | --- | --- | --- | --- | --- |
+| Gemini 4 Neon (High) | **72%** (58–83) | 90% | 60% | 1.29 | 139 s |
+| Claude Sonnet 5.5 | 68% (54–79) | 89% | 55% | 1.15 | 11 s |
+| Claude Opus 5.5 | 58% (43–71) | 88% | 43% | 1.59 | 11 s |
+| Claude Fable 5.2 | 49% (32–64) | 92% | 33% | 1.69 | 18 s |
+| Claude Haiku 5.5 | 34% (18–48) | 73% | 22% | 2.02 | 14 s |
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/tradeoff-dark.svg">
   <img alt="Scatter of bugs found against correct approvals for four Claude models and Gemini 4 Neon" src="docs/images/tradeoff-light.svg" width="100%">
 </picture>
 
-Finding bugs is the easy part: the top four models find about nine in ten. What separates them is false alarms, and no model passes more than about 60% of the clean pull requests. Gemini 4 Neon and Sonnet are close; their ranges overlap widely. Letting the reviewer read the whole repository barely changes this.
+Finding bugs is the easy part: the top four models find about nine in ten. What separates them is false alarms, and no model passes more than about 60% of the clean pull requests. Gemini 4 Neon and Sonnet are close; their ranges overlap widely. Running the Claude models at high effort, like Gemini, changes their scores by only a few points ([details](docs/results.md#effort)). Letting the reviewer read the whole repository barely changes this.
 
 [Full results](docs/results.md): ranges for every number, repository mode, and results by framework and kind of bug. [Leaderboard](leaderboard/LEADERBOARD.md): runs shared by others.
 

@@ -11,7 +11,20 @@
       "clean_pass_rate": 0.596,
       "false_positives_per_task": 1.2896,
       "bucket_agreement": 0.8272,
+      "median_review_s": 138.7,
       "review_score": 0.7171
+    },
+    {
+      "model": "claudecode/sonnet-high",
+      "bench": "0.7",
+      "contributors": 1,
+      "recall": 0.9,
+      "high_severity_recall": 0.9259,
+      "clean_pass_rate": 0.5859,
+      "false_positives_per_task": 1.1257,
+      "bucket_agreement": 0.8519,
+      "median_review_s": 13.7,
+      "review_score": 0.7098
     },
     {
       "model": "claudecode/sonnet",
@@ -22,6 +35,7 @@
       "clean_pass_rate": 0.5455,
       "false_positives_per_task": 1.1475,
       "bucket_agreement": 0.85,
+      "median_review_s": 11.2,
       "review_score": 0.6761
     },
     {
@@ -33,7 +47,20 @@
       "clean_pass_rate": 0.4343,
       "false_positives_per_task": 1.5902,
       "bucket_agreement": 0.8101,
+      "median_review_s": 11.3,
       "review_score": 0.5811
+    },
+    {
+      "model": "claudecode/opus-high",
+      "bench": "0.7",
+      "contributors": 1,
+      "recall": 0.9,
+      "high_severity_recall": 1.0,
+      "clean_pass_rate": 0.4141,
+      "false_positives_per_task": 1.5792,
+      "bucket_agreement": 0.8642,
+      "median_review_s": 14.4,
+      "review_score": 0.5672
     },
     {
       "model": "claudecode/fable",
@@ -44,7 +71,20 @@
       "clean_pass_rate": 0.3333,
       "false_positives_per_task": 1.6885,
       "bucket_agreement": 0.7711,
+      "median_review_s": 18.4,
       "review_score": 0.4896
+    },
+    {
+      "model": "claudecode/fable-high",
+      "bench": "0.7",
+      "contributors": 1,
+      "recall": 0.9222,
+      "high_severity_recall": 1.0,
+      "clean_pass_rate": 0.3131,
+      "false_positives_per_task": 1.5738,
+      "bucket_agreement": 0.7831,
+      "median_review_s": 30.8,
+      "review_score": 0.4675
     },
     {
       "model": "claudecode/haiku",
@@ -55,7 +95,20 @@
       "clean_pass_rate": 0.2222,
       "false_positives_per_task": 2.0219,
       "bucket_agreement": 0.6515,
+      "median_review_s": 13.5,
       "review_score": 0.3411
+    },
+    {
+      "model": "claudecode/haiku-high",
+      "bench": "0.7",
+      "contributors": 1,
+      "recall": 0.7889,
+      "high_severity_recall": 0.8148,
+      "clean_pass_rate": 0.1616,
+      "false_positives_per_task": 1.9727,
+      "bucket_agreement": 0.7183,
+      "median_review_s": 20.1,
+      "review_score": 0.2683
     }
   ]
 }

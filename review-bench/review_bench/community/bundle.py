@@ -78,7 +78,7 @@ def _run_problems(r: dict) -> list[str]:
         v = t.get(k)
         if v is not None and (not isinstance(v, (int, float)) or not 0 <= v <= 1):
             out.append(f"run {rid}: totals.{k} must be between 0 and 1")
-    for k in COUNT_KEYS + ("false_positives_per_task",):
+    for k in COUNT_KEYS + ("false_positives_per_task", "median_review_s"):
         v = t.get(k)
         if v is not None and (not isinstance(v, (int, float)) or v < 0):
             out.append(f"run {rid}: totals.{k} must be a non-negative number")

@@ -25,17 +25,22 @@ def _ranged(card: dict, metric: str) -> str:
     return f"{value:.0%} ({rng[0] * 100:.0f}–{rng[1] * 100:.0f})"
 
 
+def seconds(v) -> str:
+    """Median seconds per review, or '-' for runs recorded before review times were kept."""
+    return "-" if not isinstance(v, (int, float)) else f"{v:.0f} s"
+
+
 def results_table(cards: list[dict], names: dict[str, str] | None = None) -> str:
     """The README results table: one row per model, best review score first, with 95% ranges."""
     names = names or {}
     rows = sorted(cards, key=lambda c: -(c["totals"].get("review_score") or 0))
-    lines = ["| Model | Review score | Bugs found | Serious bugs found | Correct approvals | False alarms per task | Bucket agreement |",
-             "| --- | --- | --- | --- | --- | --- | --- |"]
+    lines = ["| Model | Review score | Bugs found | Serious bugs found | Correct approvals | False alarms per task | Bucket agreement | Time per review |",
+             "| --- | --- | --- | --- | --- | --- | --- | --- |"]
     for c in rows:
         t = c["totals"]
         lines.append(f"| {names.get(c['model'], c['model'])} | {_ranged(c, 'review_score')} | {_ranged(c, 'recall')} | "
                      f"{_pct(t['high_severity_recall'])} | {_ranged(c, 'clean_pass_rate')} | {t['false_positives_per_task']:.2f} | "
-                     f"{_pct(t['bucket_agreement'])} |")
+                     f"{_pct(t['bucket_agreement'])} | {seconds(t.get('median_review_s'))} |")
     return "\n".join(lines)
 
 
@@ -58,11 +63,11 @@ def render(card: dict, leaderboard: list[dict] | None = None) -> str:
         "",
         "## Headline",
         "",
-        "| Review score | Bugs found | Serious bugs found | Correct approvals | False alarms per task | Bucket agreement |",
-        "| --- | --- | --- | --- | --- | --- |",
+        "| Review score | Bugs found | Serious bugs found | Correct approvals | False alarms per task | Bucket agreement | Time per review |",
+        "| --- | --- | --- | --- | --- | --- | --- |",
         (f"| {_ranged(card, 'review_score')} | {_ranged(card, 'recall')} | {_pct(t['high_severity_recall'])} | "
         f"{_ranged(card, 'clean_pass_rate') if t.get('clean_tasks') else '-'} | {t['false_positives_per_task']:.2f} | "
-        f"{_pct(t.get('bucket_agreement'))} |"),
+        f"{_pct(t.get('bucket_agreement'))} | {seconds(t.get('median_review_s'))} |"),
         "",
         "Brackets give a 95% range from resampling tasks. Two models whose ranges overlap a lot are not clearly different.",
     ]

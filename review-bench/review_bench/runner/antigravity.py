@@ -27,6 +27,7 @@ TIMEOUT_S = 600
 MAX_CONNECTIONS = 1  # one CLI process at a time: parallel calls came back empty more often
 EMPTY_RETRIES = 2
 TRANSIENT_RETRIES = 3
+TIMEOUT_RETRIES = 1  # a review still running after TIMEOUT_S is retried once, then scored as no reply
 QUOTA_WAIT_S = 15 * 60
 QUOTA_WAITS = 24  # up to 6 hours
 # stream-json, not json: with json, agy 1.5.21 often returns an empty response for long reviews.
@@ -111,12 +112,17 @@ class AntigravityAPI(ModelAPI):
 
     async def _call(self, system: str, prompt: str) -> dict:
         """run_cli, retried when agy briefly loses the plan's model list, and waiting out a used-up 5-hour limit."""
-        quota_waits = glitches = 0
+        quota_waits = glitches = timeouts = 0
         while True:
             try:
                 return await run_cli(self.model_name, system, prompt)
-            except RuntimeError as exc:
+            except (RuntimeError, TimeoutError) as exc:
                 text = str(exc).lower()
+                if isinstance(exc, TimeoutError) or "timeout" in text:
+                    if timeouts < TIMEOUT_RETRIES:
+                        timeouts += 1
+                        continue
+                    return {"response": "", "timed_out": True}  # one slow review must not stop a run of hundreds
                 if any(k in text for k in ("quota", "exhausted", "rate limit", "429")) and quota_waits < QUOTA_WAITS:
                     quota_waits += 1  # the 5-hour limit ran out: wait for it to refill rather than fail the run
                     await asyncio.sleep(QUOTA_WAIT_S)
@@ -131,14 +137,14 @@ class AntigravityAPI(ModelAPI):
         prompt = "\n\n".join(m.text for m in input if m.role != "system")
         data = await self._call(system, prompt)
         retried = 0
-        while not (data.get("response") or "").strip() and retried < EMPTY_RETRIES:  # agy sometimes ends a turn with no text
+        while not data.get("timed_out") and not (data.get("response") or "").strip() and retried < EMPTY_RETRIES:  # agy sometimes ends a turn with no text
             retried += 1
             await asyncio.sleep(60 * retried)
             data = await self._call(system, prompt)
         output = ModelOutput.from_content(model=self.model_name, content=data.get("response") or "")
         output.usage = usage_of(data)
         output.metadata = {"duration_s": data.get("duration_seconds"), "num_turns": data.get("num_turns"),
-                           "retried_empty": retried,
+                           "retried_empty": retried, "timed_out": bool(data.get("timed_out")),
                            "empty_debug": data.get("empty_debug"),
                            "resolved_models": [data["model"]] if data.get("model") else [self.model_name]}
         return output

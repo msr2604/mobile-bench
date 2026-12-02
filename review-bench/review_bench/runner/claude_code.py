@@ -1,6 +1,7 @@
 """Inspect model provider that runs the Claude Code CLI (`claude -p`) with your Claude login, not an API key.
 
     review-bench run --model claudecode/sonnet
+    review-bench run --model claudecode/sonnet-high   # a -low/-medium/-high/-xhigh/-max suffix sets --effort
     inspect eval review_bench/runner/inspect_task.py --model claudecode/opus
 
 Each call is isolated so the reviewer sees only the prompt, never this repo's answers:
@@ -46,8 +47,19 @@ CONTEXT_FLAGS = ["--restricted", "--tools", "Read,Grep,Glob", "--allowedTools", 
                  "--setting-sources", "project", *_COMMON, "--max-turns", "40"]
 
 
+EFFORTS = ("low", "medium", "high", "xhigh", "max")
+
+
+def split_effort(model: str) -> tuple[str, str | None]:
+    """'sonnet-high' -> ('sonnet', 'high'); a model without an effort suffix keeps the CLI's default effort."""
+    base, _, last = model.rpartition("-")
+    return (base, last) if base and last in EFFORTS else (model, None)
+
+
 def command(model: str, system: str, flags: list[str] | None = None) -> list[str]:
-    return [claude_bin(), "-p", "--model", model, "--system-prompt", system, *(flags or ISOLATION_FLAGS)]
+    model, effort = split_effort(model)
+    return [claude_bin(), "-p", "--model", model, *(["--effort", effort] if effort else []), "--system-prompt", system,
+            *(flags or ISOLATION_FLAGS)]
 
 
 async def run_cli(model: str, system: str, prompt: str, cwd: str | None = None, flags: list[str] | None = None) -> dict:
