@@ -18,7 +18,7 @@ from inspect_ai.solver import Generate, TaskState, generate, solver
 from review_bench.core import lessonfile, prompt, scoring
 from review_bench.core.packs import load_packs
 from review_bench.core.tasks import load_tasks
-from review_bench.runner import claude_code  # registers the claudecode/ model provider
+from review_bench.runner import antigravity, claude_code  # noqa: F401  registers the antigravity/ and claudecode/ providers
 from review_bench.runner.context import CONTEXT_NOTE, snapshot
 
 

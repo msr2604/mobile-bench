@@ -75,7 +75,7 @@ review-bench quickstart   # one real bug per framework plus clean PRs, about a m
 review-bench report       # what it caught, what it missed, how noisy it was
 ```
 
-It runs on any provider [Inspect AI](https://inspect.aisi.org.uk) supports (OpenAI, Google, Anthropic, OpenRouter and others), or on `claudecode/<model>` with your Claude login. For the full test split, `review-bench run --split test`; for every option, see [running the benchmark](docs/how-it-works.md#running-the-benchmark).
+It runs on any provider [Inspect AI](https://inspect.aisi.org.uk) supports (OpenAI, Google, Anthropic, OpenRouter and others), or on `claudecode/<model>` with your Claude login and `antigravity/<model>` (Gemini) with your Google AI plan. For the full test split, `review-bench run --split test`; for every option, see [running the benchmark](docs/how-it-works.md#running-the-benchmark).
 
 ## Limitations
 

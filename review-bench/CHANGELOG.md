@@ -2,6 +2,14 @@
 
 Notable changes to Mobile Review Bench. The bench version (in `review_bench/core/__init__.py`) changes whenever scores stop being comparable with earlier versions: after a change to scoring, the reviewer prompt, the splits or the test answer keys. Scores from different versions should not be compared.
 
+## Unreleased
+
+Scores stay comparable with 0.7: the bench prompt, scoring and tasks are unchanged.
+
+- New `antigravity/<model>` provider runs Google's Antigravity CLI (`agy`) with your Google sign-in, no API key. Google retired Gemini CLI for personal accounts in June 2026; Antigravity replaces it for Google AI Pro and Ultra plans (Gemini 4 models).
+- Each review runs read-only in an empty folder. Antigravity cannot switch its tools off or replace its own system prompt, so the bench prompt goes at the top of the message with one added line telling the model it has no tools; otherwise a blocked tool call ends the turn with no reply.
+- The provider runs one review at a time, retries empty replies, and waits for a used-up 5-hour limit to refill instead of failing the run.
+
 ## 0.7.0
 
 Scores are not comparable with 0.6.

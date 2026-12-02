@@ -82,12 +82,14 @@ def run(model: str, runs_dir: Path | None = None, log_dir: str | None = None, re
 
     from review_bench.runner import (
         claude_code,  # registers the claudecode/ model provider
+        antigravity,  # registers the antigravity/ model provider
     )
     from review_bench.runner.inspect_task import review_bench
 
     args = {k: v for k, v in task_args.items() if v is not None}
     # Inspect's adaptive concurrency ignores a provider's own limit, so set it explicitly for the CLI provider.
-    limit = {"max_connections": claude_code.MAX_CONNECTIONS} if model.startswith("claudecode/") else {}
+    cli_limits = {"claudecode/": claude_code.MAX_CONNECTIONS, "antigravity/": antigravity.MAX_CONNECTIONS}
+    limit = {"max_connections": n for prefix, n in cli_limits.items() if model.startswith(prefix)}
     logs = inspect_eval(review_bench(**args), model=model, log_dir=log_dir, display="plain", epochs=repeats, **limit)
     log = logs[0]
     if log.status != "success":
