@@ -113,22 +113,25 @@ class AntigravityAPI(ModelAPI):
     async def _call(self, system: str, prompt: str) -> dict:
         """run_cli, retried when agy briefly loses the plan's model list, and waiting out a used-up 5-hour limit."""
         quota_waits = glitches = timeouts = 0
+        waited = 0.0  # seconds spent waiting, kept out of the time per review
         while True:
             try:
-                return await run_cli(self.model_name, system, prompt)
+                return {**await run_cli(self.model_name, system, prompt), "waited_s": waited}
             except (RuntimeError, TimeoutError) as exc:
                 text = str(exc).lower()
                 if isinstance(exc, TimeoutError) or "timeout" in text:
                     if timeouts < TIMEOUT_RETRIES:
                         timeouts += 1
                         continue
-                    return {"response": "", "timed_out": True}  # one slow review must not stop a run of hundreds
+                    return {"response": "", "timed_out": True, "waited_s": waited}  # one slow review must not stop a run of hundreds
                 if any(k in text for k in ("quota", "exhausted", "rate limit", "429")) and quota_waits < QUOTA_WAITS:
                     quota_waits += 1  # the 5-hour limit ran out: wait for it to refill rather than fail the run
                     await asyncio.sleep(QUOTA_WAIT_S)
+                    waited += QUOTA_WAIT_S
                 elif "invalid model selection" in text and glitches < TRANSIENT_RETRIES:
                     glitches += 1
                     await asyncio.sleep(60 * glitches)
+                    waited += 60 * glitches
                 else:
                     raise
 
@@ -136,15 +139,16 @@ class AntigravityAPI(ModelAPI):
         system = "\n\n".join(m.text for m in input if m.role == "system") or "You are a helpful assistant."
         prompt = "\n\n".join(m.text for m in input if m.role != "system")
         data = await self._call(system, prompt)
-        retried = 0
+        waited, retried = data.get("waited_s", 0.0), 0
         while not data.get("timed_out") and not (data.get("response") or "").strip() and retried < EMPTY_RETRIES:  # agy sometimes ends a turn with no text
             retried += 1
             await asyncio.sleep(60 * retried)
             data = await self._call(system, prompt)
+            waited += 60 * retried + data.get("waited_s", 0.0)
         output = ModelOutput.from_content(model=self.model_name, content=data.get("response") or "")
         output.usage = usage_of(data)
         output.metadata = {"duration_s": data.get("duration_seconds"), "num_turns": data.get("num_turns"),
-                           "retried_empty": retried, "timed_out": bool(data.get("timed_out")),
+                           "retried_empty": retried, "timed_out": bool(data.get("timed_out")), "waited_s": waited,
                            "empty_debug": data.get("empty_debug"),
                            "resolved_models": [data["model"]] if data.get("model") else [self.model_name]}
         return output

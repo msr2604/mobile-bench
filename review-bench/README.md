@@ -7,7 +7,7 @@ Can an AI reviewer find the real bug in a mobile pull request, and stay quiet wh
 [![Data: CC BY 4.0](https://img.shields.io/badge/data-CC%20BY%204.0-lightgrey)](DATA_LICENSE.md)
 [![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-blue)](pyproject.toml)
 
-> **Status: work in progress.** Labels are still drafts, and four Claude models and one Gemini model have been measured so far. More models are coming soon.
+> **Status: work in progress.** Labels are still drafts, and four Claude models and two Gemini models have been measured so far. More models are coming soon.
 
 Review Bench gives an AI reviewer real pull requests from open-source Android, iOS, Flutter and React Native apps. Some introduced a bug that was fixed later; some are clean. It scores whether the reviewer points to the bug at the right file and line, and whether it leaves clean pull requests alone.
 
@@ -40,22 +40,23 @@ Details: [how it works](docs/how-it-works.md) and [how tasks are labelled](docs/
 
 ## Results
 
-Bench 0.7, test split: 61 tasks (30 bugs and 33 clean pull requests), three attempts each, diff only. Brackets give a 95% range. **Correct approvals** is the share of clean pull requests where the reviewer raised no false alarm, as a good human reviewer would approve them. **Time per review** is the median seconds one review took through the route used (Claude Code CLI or Antigravity CLI), so it reflects the route and its servers as well as the model.
+Bench 0.7, test split: 61 tasks (30 bugs and 33 clean pull requests), three attempts each, diff only. Every model ran at its High setting (high effort for Claude). Brackets give a 95% range. **Correct approvals** is the share of clean pull requests where the reviewer raised no false alarm, as a good human reviewer would approve them. **Time per review** is the median seconds one review took through the route used (Claude Code CLI or Antigravity CLI), so it reflects the route and its servers as well as the model.
 
 | Model | Review score | Bugs found | Correct approvals | False alarms per task | Time per review |
 | --- | --- | --- | --- | --- | --- |
-| Gemini 4 Neon (High) | **72%** (58–83) | 90% | 60% | 1.29 | 139 s |
-| Claude Sonnet 5.5 | 68% (54–79) | 89% | 55% | 1.15 | 11 s |
-| Claude Opus 5.5 | 58% (43–71) | 88% | 43% | 1.59 | 11 s |
-| Claude Fable 5.2 | 49% (32–64) | 92% | 33% | 1.69 | 18 s |
-| Claude Haiku 5.5 | 34% (18–48) | 73% | 22% | 2.02 | 14 s |
+| Gemini 4 Hydrogen | **79%** (69–88) | 88% | 72% | 0.95 | 35 s |
+| Gemini 4 Neon | 72% (58–83) | 90% | 60% | 1.29 | 139 s |
+| Claude Sonnet 5.5 | 71% (59–82) | 90% | 59% | 1.13 | 14 s |
+| Claude Opus 5.5 | 57% (39–71) | 90% | 41% | 1.58 | 14 s |
+| Claude Fable 5.2 | 47% (30–61) | 92% | 31% | 1.57 | 31 s |
+| Claude Haiku 5.5 | 27% (13–39) | 79% | 16% | 1.97 | 20 s |
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/tradeoff-dark.svg">
-  <img alt="Scatter of bugs found against correct approvals for four Claude models and Gemini 4 Neon" src="docs/images/tradeoff-light.svg" width="100%">
+  <img alt="Scatter of bugs found against correct approvals for four Claude models and two Gemini models" src="docs/images/tradeoff-light.svg" width="100%">
 </picture>
 
-Finding bugs is the easy part: the top four models find about nine in ten. What separates them is false alarms, and no model passes more than about 60% of the clean pull requests. Gemini 4 Neon and Sonnet are close; their ranges overlap widely. Running the Claude models at high effort, like Gemini, changes their scores by only a few points ([details](docs/results.md#effort)). Letting the reviewer read the whole repository barely changes this.
+Finding bugs is the easy part: the top models find about nine in ten. What separates them is false alarms. Gemini 4 Hydrogen leads because it raises the fewest, passing 72% of the clean pull requests; Gemini 4 Neon and Sonnet follow at about 60%, and the top three ranges overlap. At the Claude Code CLI's default effort the Claude scores change by only a few points ([details](docs/results.md#effort)). Letting the reviewer read the whole repository barely changes this.
 
 [Full results](docs/results.md): ranges for every number, repository mode, and results by framework and kind of bug. [Leaderboard](leaderboard/LEADERBOARD.md): runs shared by others.
 

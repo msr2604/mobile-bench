@@ -25,11 +25,12 @@ RAMP = ["#cde2fb", "#b7d3f6", "#9ec5f4", "#86b6ef", "#6da7ec", "#5598e7", "#3987
         "#1c5cab", "#184f95", "#104281", "#0d366b"]
 FONT = 'font-family="system-ui, -apple-system, Segoe UI, sans-serif"'
 MONO = 'font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace"'
-NAMES = {"claudecode/sonnet": "Claude Sonnet 5.5", "claudecode/fable": "Claude Fable 5.2",
-         "claudecode/opus": "Claude Opus 5.5", "claudecode/haiku": "Claude Haiku 5.5",
-         "antigravity/gemini-4-neon-high": "Gemini 4 Neon (High)",
-         "claudecode/sonnet-high": "Claude Sonnet 5.5 (high effort)", "claudecode/opus-high": "Claude Opus 5.5 (high effort)",
-         "claudecode/fable-high": "Claude Fable 5.2 (high effort)", "claudecode/haiku-high": "Claude Haiku 5.5 (high effort)"}
+# Published results run every model at its High setting, so names leave the setting out; default-effort runs say so.
+NAMES = {"claudecode/sonnet-high": "Claude Sonnet 5.5", "claudecode/opus-high": "Claude Opus 5.5",
+         "claudecode/fable-high": "Claude Fable 5.2", "claudecode/haiku-high": "Claude Haiku 5.5",
+         "antigravity/gemini-4-neon-high": "Gemini 4 Neon", "antigravity/gemini-4-hydrogen-high": "Gemini 4 Hydrogen",
+         "claudecode/sonnet": "Claude Sonnet 5.5 (default effort)", "claudecode/opus": "Claude Opus 5.5 (default effort)",
+         "claudecode/fable": "Claude Fable 5.2 (default effort)", "claudecode/haiku": "Claude Haiku 5.5 (default effort)"}
 
 
 def _name(model: str) -> str:
@@ -48,7 +49,7 @@ def _text(x, y, s, fill, size=13, anchor="start", weight=400, extra="") -> str:
 
 
 def tradeoff(cards: list[dict], mode: str = "light") -> str:
-    """Scatter: x = correct approvals, y = bugs found. One dot per model, labelled directly."""
+    """Scatter: x = correct approvals, y = bugs found. One dot per model, its name right beside it (numbers are in the table)."""
     t = THEMES[mode]
     w, h, left, right, top, bottom = 900, 440, 70, 230, 78, 58  # right margin leaves room for labels
     pw, ph = w - left - right, h - top - bottom
@@ -80,10 +81,10 @@ def tradeoff(cards: list[dict], mode: str = "light") -> str:
     placed: list[tuple[float, float, float, float]] = [(px(x) - 8, py(y) - 8, px(x) + 8, py(y) + 8) for x, y, _ in points]  # labels avoid dots
     for x, y, name in sorted(points, key=lambda p: (-p[1], p[0])):
         cx, cy = px(x), py(y)
-        label = f"{name}  {y:.0%} · {x:.0%}"
+        label = name
         lw = 7.0 * len(label)
-        options = [(cx + 12, cy + 4, "start"), (cx - 12, cy + 4, "end"), (cx + 12, cy - 12, "start"), (cx + 12, cy + 20, "start"),
-                   (cx - 12, cy - 12, "end"), (cx - 12, cy + 20, "end")]
+        options = [(cx + 10, cy + 4, "start"), (cx - 10, cy + 4, "end"), (cx - lw / 2, cy - 13, "start"), (cx - lw / 2, cy + 21, "start"),
+                   (cx + 6, cy - 10, "start"), (cx + 6, cy + 18, "start"), (cx - 6, cy - 10, "end"), (cx - 6, cy + 18, "end")]
 
         def box(o, lw=lw):
             x0 = o[0] if o[2] == "start" else o[0] - lw
@@ -93,7 +94,10 @@ def tradeoff(cards: list[dict], mode: str = "light") -> str:
             outside = b[0] < left or b[2] > w - 12 or b[1] < top or b[3] > top + ph
             return outside or any(not (b[2] < p[0] or b[0] > p[2] or b[3] < p[1] or b[1] > p[3]) for p in placed)
 
-        lx, ly, anchor = next((o for o in options if not clash(box(o))), options[0])
+        def overlap(b):  # fallback when every spot clashes: the one covering the least of other labels and dots
+            return sum(max(0, min(b[2], q[2]) - max(b[0], q[0])) * max(0, min(b[3], q[3]) - max(b[1], q[1])) for q in placed)
+
+        lx, ly, anchor = next((o for o in options if not clash(box(o))), min(options, key=lambda o: overlap(box(o))))
         placed.append(box((lx, ly, anchor)))
         body.append(f'<circle cx="{cx:.1f}" cy="{cy:.1f}" r="6" fill="{t["series"]}" stroke="{t["surface"]}" stroke-width="2"/>')
         body.append(_text(lx, ly, label, t["ink"], 13, anchor))

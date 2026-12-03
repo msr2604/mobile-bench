@@ -3,6 +3,18 @@
   "test_tasks": 61,
   "rows": [
     {
+      "model": "antigravity/gemini-4-hydrogen-high",
+      "bench": "0.7",
+      "contributors": 1,
+      "recall": 0.8778,
+      "high_severity_recall": 0.9259,
+      "clean_pass_rate": 0.7172,
+      "false_positives_per_task": 0.9508,
+      "bucket_agreement": 0.8101,
+      "median_review_s": 34.6,
+      "review_score": 0.7894
+    },
+    {
       "model": "antigravity/gemini-4-neon-high",
       "bench": "0.7",
       "contributors": 1,

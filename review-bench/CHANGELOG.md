@@ -15,6 +15,9 @@ Scores stay comparable with 0.7: the bench prompt, scoring and tasks are unchang
 - `claudecode/<model>-<effort>` (for example `claudecode/sonnet-high`) runs Claude at that effort level (`low`, `medium`, `high`, `xhigh` or `max`); a plain model name keeps the CLI's default.
 - Results add the four Claude models at high effort (docs/results.md, Effort); scores change by a few points at most. Charts keep one dot per model.
 - The Antigravity provider retries a review that runs past 10 minutes once, then scores it as no reply instead of stopping the run.
+- Results add Gemini 4 Hydrogen (High): review score 79%, the new top score. It finds slightly fewer bugs than Neon (88%) but raises the fewest false alarms (72% correct approvals), at 35 s per review.
+- Published results now run every model at its High setting (Claude at high effort), so model names no longer carry the setting; default-effort Claude runs move to the Effort section. Chart labels show just the model name beside its dot.
+- Time per review leaves out the time a runner spends waiting for a used-up quota or a retry pause (`waited_s` in the Antigravity output metadata).
 
 ## 0.7.0
 

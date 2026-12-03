@@ -8,6 +8,7 @@ a run, see [CONTRIBUTING.md](../CONTRIBUTING.md).
 
 | Model | Review score | Bugs found | Serious bugs found | Correct approvals | False alarms per task | Time per review | Contributors |
 | --- | --- | --- | --- | --- | --- | --- | --- |
+| antigravity/gemini-4-hydrogen-high | 79% | 88% | 93% | 72% | 0.95 | 35 s | 1 |
 | antigravity/gemini-4-neon-high | 72% | 90% | 89% | 60% | 1.29 | 139 s | 1 |
 | claudecode/sonnet-high | 71% | 90% | 93% | 59% | 1.13 | 14 s | 1 |
 | claudecode/sonnet | 68% | 89% | 89% | 55% | 1.15 | 11 s | 1 |

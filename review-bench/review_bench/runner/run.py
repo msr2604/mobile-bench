@@ -38,7 +38,7 @@ def card_from_log(log, rescore: bool = False) -> dict:
                 "pack": meta.get("pack"),
                 "split": meta.get("split"),
                 "origin": meta.get("origin"),
-                "review_s": round(sample.working_time, 1) if getattr(sample, "working_time", None) else None,
+                "review_s": review_seconds(sample),
                 "expected_buckets": meta.get("expected_buckets", []),
                 "expected_severities": meta.get("expected_severities", []),
                 **{k: detail.get(k) for k in (
@@ -109,3 +109,13 @@ def card_from_file(path: str, runs_dir: Path | None = None, rescore: bool = Fals
     if rescore:
         card["rescored"] = True
     return card, runcard.write_card(card, runs_dir)
+
+
+def review_seconds(sample) -> float | None:
+    """Time the reviewer spent on this sample, minus any time a runner spent waiting on a quota or retry pause."""
+    working = getattr(sample, "working_time", None)
+    if not working:
+        return None
+    waited = ((sample.output.metadata or {}).get("waited_s") or 0) if sample.output else 0
+    return round(max(working - waited, 0.0), 1)
+
