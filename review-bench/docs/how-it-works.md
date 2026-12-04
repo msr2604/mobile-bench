@@ -36,6 +36,7 @@ The test split covers six of these buckets, though most of its 42 bugs (26) are 
 review-bench run --split test                         # all frameworks
 review-bench run --split test --packs compose,swiftui # selected frameworks
 review-bench run --split test --platform ios          # SwiftUI, UIKit, Flutter and React Native on iOS
+review-bench run --split test --context full          # the whole PR instead of the trimmed diff
 review-bench run --split test --context repo          # the reviewer may read the repository (claudecode/ models)
 review-bench run --split test --exclude-licenses AGPL-3.0,MPL-2.0   # permissively licensed tasks only
 review-bench run --model openrouter/<provider>/<model> --split test

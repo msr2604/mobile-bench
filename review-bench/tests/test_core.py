@@ -1,6 +1,7 @@
 import json
 import tempfile
 import unittest
+import unittest.mock
 from pathlib import Path
 
 from review_bench.core import lessonfile, prompt, runcard, scoring
@@ -140,6 +141,88 @@ class AICheck(unittest.TestCase):
         text = aicheck.prompt_for(task, "Jetpack Compose")
         self.assertIn("Seeded task", text)
         self.assertIn(f"line {task['expected']['defects'][0]['line']}", text)
+
+
+
+class Recheck(unittest.TestCase):
+    def test_compare_place_bucket_and_alt_lines(self):
+        from review_bench.label import recheck
+
+        key = [{"file": "app/src/A.kt", "line": 40, "category": "correctness", "alt_lines": [50]}]
+        same = [{"file": "A.kt", "line": 42, "bucket": "correctness"}]
+        self.assertEqual(recheck.compare(key, same)[0], {"index": 0, "place": True, "match": True, "relabel_buckets": ["correctness"]})
+        other_bucket = recheck.compare(key, [{"file": "app/src/A.kt", "line": 51, "bucket": "compatibility"}])[0]
+        self.assertTrue(other_bucket["place"])  # near an alt line
+        self.assertFalse(other_bucket["match"])
+        far = recheck.compare(key, [{"file": "app/src/A.kt", "line": 45, "bucket": "correctness"}, {"file": "B.kt", "line": 40}])[0]
+        self.assertFalse(far["place"])
+        self.assertFalse(recheck.compare(key, [{"file": "A.kt", "line": "x"}])[0]["place"])
+
+    def test_blind_prompt_hides_the_key(self):
+        from review_bench.label import recheck
+
+        task = next(t for t in load_tasks(split="test") if t["origin"] == "mined" and not t["expected"].get("clean"))
+        task = {**task, "labels": {**task["labels"], "evidence": "SECRET-EVIDENCE"}}
+        with unittest.mock.patch("review_bench.label.recheck.fix_diff", return_value="FIX-DIFF"):
+            text = recheck.prompt_for(task, "Test")
+        self.assertIn("FIX-DIFF", text)
+        self.assertNotIn("SECRET-EVIDENCE", text)
+        self.assertNotIn(task["expected"]["defects"][0]["category"] + ",", text)
+
+    def test_explained_recheck_mismatch_can_be_accepted(self):
+        from review_bench.core.tasks import _label_problems
+
+        base = {"labelled_by": "x", "status": "accepted", "evidence": "e",
+                "ai_check": {"model": "m", "verdict": "agree", "date": "2026-12-02"}}
+        self.assertEqual(_label_problems({**base, "recheck": {"date": "2026-12-02", "match": True}}), [])
+        miss = {**base, "recheck": {"date": "2026-12-02", "match": False}}
+        self.assertTrue(_label_problems(miss))
+        self.assertEqual(_label_problems({**miss, "notes": "bucket kept: ..."}), [])
+
+
+class FullDiff(unittest.TestCase):
+    def test_full_context_swaps_in_the_whole_pr_and_keeps_the_task_set(self):
+        diff_ids = [t["id"] for t in load_tasks(split="test", context="diff")]
+        full = load_tasks(split="test", context="full")
+        self.assertEqual([t["id"] for t in full], diff_ids)
+        with_full = {t["id"]: t["input"]["full_diff"] for t in load_tasks(split="test") if t["input"].get("full_diff")}
+        self.assertTrue(with_full)
+        for t in full:
+            self.assertNotIn("full_diff", t["input"])
+            if t["id"] in with_full:
+                self.assertEqual(t["input"]["diff"], with_full[t["id"]])
+
+    def test_full_diff_must_keep_every_trimmed_line(self):
+        from review_bench.core.packs import load_packs
+        from review_bench.core.tasks import validate_task
+
+        task = next(t for t in load_tasks(split="test") if t["input"].get("full_diff") and not t["expected"].get("clean"))
+        pack = load_packs()[task["_pack"]]
+        self.assertEqual(validate_task(task, pack), [])
+        from review_bench.core.diffs import new_file_lines
+
+        d = task["expected"]["defects"][0]
+        code = new_file_lines(task["input"]["diff"])[(d["file"], d["line"])]
+        broken = {**task, "input": {**task["input"], "full_diff": task["input"]["full_diff"].replace("\n" + code + "\n", "\n" + code + " changed\n")}}
+        self.assertTrue(any("full_diff" in p for p in validate_task(broken, pack)))
+
+    def test_full_check_skips_labelled_lines_and_minor_claims(self):
+        from review_bench.label.fullcheck import claims_to_check
+
+        task = {"input": {"diff": "diff --git a/A.kt b/A.kt\n--- a/A.kt\n+++ b/A.kt\n@@ -1,1 +1,2 @@\n x\n+y"}}
+        found = [{"file": "A.kt", "line": 2, "severity": "high"}, {"file": "A.kt", "line": 9, "severity": "medium"},
+                 {"file": "B.kt", "line": 3, "severity": "low"}, {"file": "B.kt", "line": "x", "severity": "high"}]
+        self.assertEqual(claims_to_check(task, found), [found[1]])
+
+    def test_noise_files_are_recognised(self):
+        from review_bench.mine.full import NOISE
+
+        for path in ("app/src/main/res/values-de/strings.xml", "ios/Podfile.lock", "lib/a.g.dart", "App.xcodeproj/project.pbxproj",
+                     "Wikipedia/fr.lproj/Localizable.strings", "src/locale/locales/de/messages.po", "img/icon.png"):
+            self.assertTrue(NOISE.search(path), path)
+        for path in ("app/src/main/res/values/strings.xml", "Wikipedia/en.lproj/Localizable.strings", "lib/main.dart",
+                     "src/screens/Settings.tsx"):
+            self.assertFalse(NOISE.search(path), path)
 
 
 class Files(unittest.TestCase):

@@ -5,11 +5,13 @@ Spec (JSON):
   "id": "swiftui-wikipedia-...", "framework": "swiftui", "platforms": ["ios"], "split": "test",
   "repo_dir": "work/wikipedia-ios", "repo": "wikimedia/wikipedia-ios", "license": "MIT",
   "pr_commit": "abc123", "fix_commit": "def456",
+  "fix_paths": ["path/after/move.swift"],   # optional: where the fix lands, if the file moved after the PR
   "files": [{"path": "Wikipedia/Code/Foo.swift", "hunks": ["@@ -10,6 +10,9"]}],   # hunks optional: keep all
   "title": "...", "description": "...",
   "defects": [{"category": "...", "tags": ["..."], "file": "...", "line": 42, "severity": "medium"}],
   "also_valid": [{"file": "...", "line": 50, "category": "...", "note": "..."}],
-  "evidence": "fix_commit def456 changes line 42: ..."
+  "evidence": "fix_commit def456 changes line 42: ...",
+  "decoy": "..."   # optional, clean tasks: the code that looks wrong, where (file:line), and why it is correct
 }
 """
 
@@ -51,11 +53,13 @@ def build(spec: dict) -> tuple[dict, list[str]]:
     task = {
         "id": spec["id"], "track": "review", "framework": spec["framework"], "platforms": spec["platforms"],
         "origin": "mined", "split": spec.get("split", "test"),
-        "source": {"repo": spec["repo"], "license": spec["license"], "pr_commit": spec["pr_commit"], "fix_commit": spec["fix_commit"]},
+        "source": {"repo": spec["repo"], "license": spec["license"], "pr_commit": spec["pr_commit"], "fix_commit": spec["fix_commit"],
+                   **({"fix_paths": spec["fix_paths"]} if spec.get("fix_paths") else {})},
         "input": {"title": spec["title"], "description": spec.get("description", ""), "diff": diff},
         "expected": {"defects": spec.get("defects", []), **({"clean": True} if spec.get("clean") else {}),
                      **({"also_valid": spec["also_valid"]} if spec.get("also_valid") else {})},
-        "labels": {"labelled_by": spec.get("labelled_by", "msr2604"), "status": "draft", "evidence": spec["evidence"]},
+        "labels": {"labelled_by": spec.get("labelled_by", "msr2604"), "status": "draft", "evidence": spec["evidence"],
+                   **({"decoy": spec["decoy"]} if spec.get("decoy") else {})},
     }
     if spec.get("needs_context"):
         task["needs_context"] = True

@@ -104,7 +104,7 @@ def build_card(meta: dict, results: list[dict]) -> dict:
     return {
         "schema": SCHEMA,
         "run_id": f"{now:%Y%m%dT%H%M%SZ}-{model_slug}-{meta.get('variant', 'base')}"
-                  + ("-repo" if (meta.get("selection") or {}).get("context") == "repo" else ""),
+                  + ("" if ((meta.get("selection") or {}).get("context") or "diff") == "diff" else f"-{meta['selection']['context']}"),
         "created": now.isoformat(timespec="seconds"),
         "bench_version": __version__,
         "model": meta.get("model"),

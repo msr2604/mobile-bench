@@ -77,6 +77,13 @@
         "fix_commit": {
           "type": "string",
           "description": "mined: later commit that fixed it"
+        },
+        "fix_paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "mined, optional: where the fix commit changes the faulty code, when the file moved after the PR"
         }
       }
     },
@@ -98,6 +105,10 @@
         },
         "diff": {
           "type": "string"
+        },
+        "full_diff": {
+          "type": "string",
+          "description": "The whole PR (every changed file) when diff is a trimmed part of it; labels use the same new-file line numbers. Used by --context full"
         }
       }
     },
@@ -344,6 +355,33 @@
         },
         "notes": {
           "type": "string"
+        },
+        "decoy": {
+          "type": "string",
+          "description": "Clean tasks only: code that looks wrong at a glance, where it is, and why it is correct"
+        },
+        "full_check": {
+          "type": "object",
+          "description": "Search of the full diff for real problems outside the key; confirmed ones are added to also_valid",
+          "properties": {
+            "date": {
+              "type": "string",
+              "format": "date"
+            },
+            "model": {
+              "type": "string"
+            },
+            "second_model": {
+              "type": "string"
+            },
+            "added_also_valid": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "note": {
+              "type": "string"
+            }
+          }
         }
       }
     },

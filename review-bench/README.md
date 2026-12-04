@@ -32,13 +32,16 @@ flowchart LR
     C --> S
 ```
 
-- **96 tasks** across Jetpack Compose, Android Views, SwiftUI, UIKit, Flutter and React Native: 45 real bugs and 35 clean pull requests from 13 open-source apps, plus 16 seeded bugs.
+- **117 tasks** across Jetpack Compose, Android Views, SwiftUI, UIKit, Flutter and React Native: 54 real bugs and 47 clean pull requests from 13 open-source apps, plus 16 seeded bugs. 12 of the clean pull requests contain a decoy: code that looks wrong at a glance but is correct.
+- **Two diff sizes.** By default the reviewer sees the PR trimmed to the code around each bug. `--context full` shows the whole PR instead, so the bug is buried among every other change.
 - **A bug counts as found** when one of the first five findings names the right file within two lines. Anything else is a false alarm.
 - **The review score** is the harmonic mean of bugs found and correct approvals, so a reviewer has to do both to score well.
 
 Details: [how it works](docs/how-it-works.md) and [how tasks are labelled](docs/task-collection.md).
 
 ## Results
+
+Results for bench 0.8 (more clean pull requests, decoys and full diffs) are coming. Until then, these are bench 0.7 results.
 
 Bench 0.7, test split: 61 tasks (30 bugs and 33 clean pull requests), three attempts each, diff only. Every model ran at its High setting (high effort for Claude). Brackets give a 95% range. **Correct approvals** is the share of clean pull requests where the reviewer raised no false alarm, as a good human reviewer would approve them. **Time per review** is the median seconds one review took through the route used (Claude Code CLI or Antigravity CLI), so it reflects the route and its servers as well as the model.
 
@@ -81,8 +84,8 @@ It runs on any provider [Inspect AI](https://inspect.aisi.org.uk) supports (Open
 
 ## Limitations
 
-- **Small.** 30 test bugs and 33 clean pull requests give ranges of about ±13 points; per-framework numbers are only indicative.
-- **Draft labels.** Every answer key traces to a fix commit and has had an AI check, but none has had its second human review yet.
+- **Small.** 40 test bugs and 45 clean pull requests give wide ranges; per-framework numbers are only indicative.
+- **Model-checked labels.** Every answer key traces to a fix commit, and each was checked by a model and then labelled again blind by a fresh model session. No second person has reviewed them.
 - **Public code.** Models may have seen these apps, or their fixes, in training. There is no private held-out split yet.
 
 ## Documentation

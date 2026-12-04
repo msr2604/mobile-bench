@@ -84,7 +84,7 @@ def fix_diff(task: dict) -> str | None:
                              capture_output=True, text=True, check=False)
         return out.stdout if out.returncode == 0 and "diff --git" in out.stdout else ""
 
-    text = show(files)
+    text = show(src["fix_paths"]) if src.get("fix_paths") else show(files)
     if not text:  # files moved between the PR and the fix: match by file name
         names = {Path(f).name for f in files}
         touched = subprocess.run(["git", "-C", str(repo), "show", "--format=", "--name-only", src["fix_commit"]],

@@ -11,6 +11,8 @@ This guide describes how tasks are found, built and labelled. Contributions foll
 | Clean | A merged pull request with no known defect | Correct approval: a readable reply with no finding outside `also_valid` |
 | Context | A mined bug whose line is in the diff but that needs one to three other files to recognise | Bugs found, in `--context repo` runs only |
 
+A clean task can also carry a decoy (`labels.decoy`): code that looks wrong at a glance but that the diff itself shows is correct, such as a force unwrap guarded a few lines up. Decoy tasks test whether a reviewer reads before it flags.
+
 The target mix per framework is about 60% mined and 40% seeded bugs, plus clean tasks.
 
 ## Finding mined bugs
@@ -33,6 +35,14 @@ Prefer fixes made after the training cutoff of the models under test, so the ans
 
 `review-bench mine-clean work/<repo> --pack <pack>` lists merged commits, at least six months old, whose files were not touched by any later fix, bug, crash or revert commit. Read each candidate in full and drop it if you see a real problem; many candidates have one. Build clean tasks with `"clean": true` and `"defects": []`, and list minor real issues as `also_valid` so that reviewers who mention them are not counted as noisy.
 
+For a decoy task, pick a candidate with code a hasty reviewer would flag, check that the proof it is fine sits in the shown diff, and describe both in the spec's `decoy` field (file and line, what looks wrong, why it is correct). Pick decoys by reading, never by running a model under test on them: that would tune the tasks against that model.
+
+## Full diffs
+
+A task's `input.diff` is trimmed to the files and hunks around its labels. `review-bench full-diffs` stores the whole PR commit in `input.full_diff`, and `review-bench run --context full` reviews that instead, so the bug sits among every other change the PR made. Labels need no change, because both use the same new-file line numbers. Lockfiles, generated code, Xcode project files, binary files and translations into other languages are left out, and past 1,500 changed lines (or 2,500 lines in all) the largest unlabelled files are dropped. Tasks whose whole PR is the trimmed diff have no `full_diff`.
+
+The code that only the full diff shows was never labelled, so `review-bench full-check` has one model search each full diff for real problems outside the key and a model from another family judge each claim. Ones both call real become `also_valid` entries in the file where they sit, so a reviewer who finds them is not counted as raising a false alarm.
+
 ## Labelling protocol
 
 One person labels each task. Confidence comes from evidence rather than from a second rater: the answer key is what the code history shows, and each label is checked twice before it is accepted.
@@ -40,13 +50,13 @@ One person labels each task. Confidence comes from evidence rather than from a s
 1. Base the answer on evidence. For mined tasks the bug is what the fix commit changed; for seeded tasks it is the planted change. Do not add a bug from opinion. Record the evidence in `labels.evidence`, for example "fix_commit abc123 adds contentDescription at line 76".
 2. Label it. Set the bucket (`category`), one to three tags from that bucket ([taxonomy](taxonomy.md)), the file, the new-file line and the severity. For a bug that spans a block, list its other key lines in `alt_lines`. For a bug whose other end is in another changed file, add `alt_locations`. The status starts as `draft`.
 3. Run the AI check. `review-bench ai-check --ids <id>` gives a model the diff, the fix (or the seeding note) and the label, and asks whether the label matches the evidence, whether the bug is real, whether it is visible from the diff, and whether the bucket fits. Clean tasks are instead searched for any real problem. Prefer a model family that is not under test. When the model disagrees, fix the label or explain in `labels.notes` why the model is wrong.
-4. Re-check blind. At least seven days later, label the task again from the diff and the fix alone, without looking at the first label, and record `labels.recheck` (date and whether it matches). It matches when the bucket and file agree and the lines are within two.
-5. Accept. Set `status: accepted` only when the AI check agrees (or the disagreement is explained) and the re-check matches. The validator enforces this.
+4. Re-check blind. `review-bench recheck --ids <id>` has a fresh model session label the task again from the diff and the fix alone, without the key or the evidence note, and records `labels.recheck` (date, model and whether it matches). It matches when every key bug has a re-label in the same file, within two lines (of the line or an alt line) and in the same bucket. Clean tasks get a second clean search with `recheck --clean`, preferably by a model family other than the AI check's. A mismatch is never fixed automatically: fix the key, or keep it and explain why in `labels.notes`.
+5. Accept. Set `status: accepted` only when the AI check agrees and the re-check matches, or each disagreement is explained in `labels.notes`. The validator enforces this.
 6. Report the re-check agreement rate, the AI-check agreement rate and how many labels changed.
 
-Status in 0.7: all 96 labels are drafts. The 80 mined labels have had an AI check with Claude Opus; none has had its blind re-check yet.
+Status in 0.8: the 101 mined labels are accepted; the 16 seeded tasks (dev split only) stay drafts. Every mined label had an AI check with Claude Opus. The blind re-check (Claude Opus for bugs, Gemini 4 Hydrogen for clean pull requests) matched 39 of the 45 older bug labels: 5 differed only in the bucket, kept with a reason in `labels.notes`, and 1 needed a second fix commit to see. All 35 older clean pull requests, the 9 bug tasks added in 0.8 and the 12 decoy tasks matched. Of the 88 extra problems the full-diff search found, a second model confirmed 74; they are `also_valid` entries in 24 tasks.
 
-Expect 15 to 30 minutes per task, plus about 5 minutes for the re-check.
+Expect 15 to 30 minutes per task.
 
 ## Severity
 

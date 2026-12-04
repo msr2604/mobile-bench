@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
+from review_bench.core.diffs import new_file_lines
 from review_bench.core.packs import Pack, select_packs
 from review_bench.core.taxonomy import BUCKETS, TAGS
 
@@ -52,7 +53,8 @@ def load_tasks(
     """Tasks from the chosen packs. Private keys `_pack`, `_file`, `_line` are added.
 
     context: None = every task; "diff" = tasks a reviewer can solve from the diff alone
-    (skips needs_context tasks); "repo" = every task (the reviewer can read the repository)."""
+    (skips needs_context tasks); "full" = the same tasks, with input.diff replaced by the whole PR
+    (input.full_diff) where the task has one; "repo" = every task (the reviewer can read the repository)."""
     if buckets:
         unknown = set(buckets) - set(BUCKETS)
         if unknown:
@@ -73,8 +75,10 @@ def load_tasks(
                     continue
                 if buckets and not any(d.get("category") in buckets for d in task["expected"]["defects"]):
                     continue
-                if context == "diff" and task.get("needs_context"):
+                if context in ("diff", "full") and task.get("needs_context"):
                     continue
+                if context == "full" and task["input"].get("full_diff"):
+                    task["input"]["diff"] = task["input"].pop("full_diff")
                 if ids and task["id"] not in ids:
                     continue
                 if exclude_licenses and task["source"].get("license") in exclude_licenses:
@@ -100,8 +104,10 @@ def _label_problems(labels: dict) -> list[str]:
     elif ai["verdict"] == "disagree" and not labels.get("notes"):
         problems.append("ai_check disagreed: explain in labels.notes")
     recheck = labels.get("recheck") or {}
-    if recheck.get("match") is not True or not recheck.get("date"):
-        problems.append("accepted task needs a matching labels.recheck")
+    if not recheck.get("date") or recheck.get("match") not in (True, False):
+        problems.append("accepted task needs labels.recheck with date and match")
+    elif recheck["match"] is False and not labels.get("notes"):
+        problems.append("recheck did not match: fix the key or explain in labels.notes")
     return problems
 
 
@@ -165,6 +171,11 @@ def validate_task(task: dict, pack: Pack) -> list[str]:
             problems.append("defect needs a file")
         elif f"+++ b/{d['file']}" not in diff:
             problems.append(f"defect file '{d.get('file')}' is not a changed file in the diff")
+    full = task["input"].get("full_diff")
+    if full:
+        old, new = new_file_lines(diff), new_file_lines(full)
+        if any((new.get(k) or "")[1:] != v[1:] for k, v in old.items()):
+            problems.append("input.full_diff must contain every line of input.diff, at the same new-file line")
     for a in task["expected"].get("also_valid") or []:
         if not a.get("note"):
             problems.append("also_valid items need a note saying what the problem is")
@@ -172,8 +183,8 @@ def validate_task(task: dict, pack: Pack) -> list[str]:
             problems.append(f"also_valid has unknown category '{a['category']}'")
         if not isinstance(a.get("line"), int) or a["line"] < 1:
             problems.append("also_valid line must be a positive integer")
-        if f"+++ b/{a.get('file')}" not in diff:
-            problems.append(f"also_valid file '{a.get('file')}' is not a changed file in the diff")
+        if f"+++ b/{a.get('file')}" not in diff and f"+++ b/{a.get('file')}" not in (full or ""):
+            problems.append(f"also_valid file '{a.get('file')}' is not a changed file in the diff or full diff")
     return problems
 
 

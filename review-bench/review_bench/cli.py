@@ -4,7 +4,7 @@ Commands, in the order people need them:
   start      doctor, init, quickstart
   use        run, report, packs, validate
   improve    learn, lessons, trial, share, plan
-  tasks      mine, mine-clean, build-task, ai-check, adjudicate, card, notices
+  tasks      mine, mine-clean, build-task, full-diffs, ai-check, recheck, full-check, adjudicate, card, notices
   maintain   intake, leaderboard
 """
 
@@ -335,6 +335,46 @@ def cmd_ai_check(args) -> int:
     return 0
 
 
+def cmd_recheck(args) -> int:
+    from review_bench.core.paths import runs_dir
+    from review_bench.label import recheck
+
+    tasks = recheck.select(split=args.split, ids=_list(args.ids), clean=args.clean, force=args.force)
+    results = asyncio_run(recheck.check_all(args.model, tasks))
+    out = runs_dir() / "recheck" / f"recheck-{date.today().isoformat()}.json"
+    recheck.save_results(results, out)
+    updated = recheck.record(results, args.model)
+    for r in results:
+        print("\n".join(recheck.describe(r)))
+    done = [r for r in results if "match" in r]
+    print(f"\n{sum(r['match'] for r in done)} of {len(done)} match; {updated} task(s) updated; full results: {out}")
+    return 0
+
+
+def cmd_full_check(args) -> int:
+    from review_bench.core.paths import runs_dir
+    from review_bench.core.tasks import load_tasks
+    from review_bench.label import fullcheck
+
+    tasks = [t for t in load_tasks(split=args.split, ids=_list(args.ids)) if t["input"].get("full_diff")
+             and (args.force or not t["labels"].get("full_check"))]
+    results = asyncio_run(fullcheck.check_all(args.model, args.second_model, tasks))
+    out = runs_dir() / "full-check" / f"full-check-{date.today().isoformat()}.json"
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(json.dumps(results, indent=2) + "\n", encoding="utf-8")
+    for r in results:
+        real = sum(1 for c in r.get("claims", []) if (c.get("second") or {}).get("real"))
+        print(f"skipped   {r['id']}: {r['skipped']}" if "skipped" in r else f"{real}/{len(r['claims'])} real  {r['id']}")
+    print(f"\n{fullcheck.record(results, args.model, args.second_model)} task(s) updated; full results: {out}")
+    return 0
+
+
+def asyncio_run(coro):
+    import asyncio
+
+    return asyncio.run(coro)
+
+
 def cmd_adjudicate(args) -> int:
     import asyncio
 
@@ -370,6 +410,29 @@ def cmd_card(args) -> int:
     _, path = card_from_file(args.log, rescore=args.rescore)
     print(f"Run card: {path}")
     return 0 if args.no_learn else cmd_learn(args)
+
+
+def cmd_full_diffs(args) -> int:
+    from review_bench.core.tasks import rewrite_tasks
+    from review_bench.mine.full import build_full
+
+    def update(task: dict) -> bool:
+        if task["origin"] != "mined":
+            return False
+        full, stats = build_full(task)
+        print(f"{'full' if full else 'same':<5} {task['id']}: {stats['kept']} of {stats['files']} files, {stats['changed']} changed lines"
+              + (f", {stats['noise']} noise and {stats['capped']} over the cap left out" if stats["noise"] or stats["capped"] else ""))
+        if args.check or task["input"].get("full_diff") == full:
+            return False
+        if full:
+            task["input"]["full_diff"] = full
+        else:
+            task["input"].pop("full_diff", None)
+        return True
+
+    changed = rewrite_tasks(update)
+    print("Checked only; nothing written." if args.check else f"Updated {changed} task(s).")
+    return 0
 
 
 def cmd_notices(args) -> int:
@@ -446,7 +509,8 @@ def build_parser() -> argparse.ArgumentParser:
     r.add_argument("--buckets", help="comma list of buckets")
     r.add_argument("--ids", help="comma list of task ids")
     r.add_argument("--exclude-licenses", help="skip tasks whose source licence is listed, e.g. AGPL-3.0")
-    r.add_argument("--context", choices=["diff", "repo"], help="repo: the reviewer can read the app's code (claudecode/ models)")
+    r.add_argument("--context", choices=["diff", "full", "repo"],
+                   help="full: the whole PR instead of the trimmed diff; repo: the reviewer can read the app's code (claudecode/ models)")
     r.add_argument("--repeats", type=int, help="attempts per task, averaged (default: from settings, 3)")
     r.add_argument("--lessons", action="store_true", help="'learned' variant: add accepted reviewer lessons")
     r.add_argument("--no-learn", action="store_true", help="skip the lessons refresh after the run")
@@ -459,7 +523,7 @@ def build_parser() -> argparse.ArgumentParser:
     fg.add_argument("--out", default="docs/images")
     fg.add_argument("--example", help="JSON file: {task, finding, meta} for the example figure")
     fg.add_argument("--table", action="store_true", help="print the README results table (with 95%% ranges) instead")
-    fg.add_argument("--context", choices=["diff", "repo"], default="diff", help="which runs to use (default: diff)")
+    fg.add_argument("--context", choices=["diff", "full", "repo"], default="diff", help="which runs to use (default: diff)")
     fg.set_defaults(fn=cmd_figures)
     sub.add_parser("packs", help="list framework packs").set_defaults(fn=cmd_packs)
     sub.add_parser("validate", help="check every pack and task").set_defaults(fn=cmd_validate)
@@ -514,6 +578,20 @@ def build_parser() -> argparse.ArgumentParser:
     ac.add_argument("--ids", help="comma list of task ids")
     ac.add_argument("--force", action="store_true", help="re-check tasks that already have an ai_check")
     ac.set_defaults(fn=cmd_ai_check)
+    rc = sub.add_parser("recheck", help="label mined tasks again blind (no key shown) and compare with the key")
+    rc.add_argument("--model", default="claudecode/opus-high")
+    rc.add_argument("--clean", action="store_true", help="re-check clean tasks (a clean search) instead of bug tasks")
+    rc.add_argument("--split", choices=["dev", "test", "heldout"])
+    rc.add_argument("--ids", help="comma list of task ids")
+    rc.add_argument("--force", action="store_true", help="re-check tasks that already have a recheck")
+    rc.set_defaults(fn=cmd_recheck)
+    fc = sub.add_parser("full-check", help="find real problems in code only the full diff shows; confirmed ones become also_valid")
+    fc.add_argument("--model", default="claudecode/opus-high", help="model that searches")
+    fc.add_argument("--second-model", default="antigravity/gemini-4-hydrogen-high", help="model from another family that confirms")
+    fc.add_argument("--split", choices=["dev", "test", "heldout"])
+    fc.add_argument("--ids", help="comma list of task ids")
+    fc.add_argument("--force", action="store_true", help="check tasks that already have a full_check")
+    fc.set_defaults(fn=cmd_full_check)
     ad = sub.add_parser("adjudicate", help="judge alarms on clean tasks: real problem or noise")
     ad.add_argument("logs", nargs="*", help="Inspect .eval logs to read")
     ad.add_argument("--model", default="claudecode/fable")
@@ -525,6 +603,9 @@ def build_parser() -> argparse.ArgumentParser:
     c.add_argument("--rescore", action="store_true", help="score the saved answers against the current answer keys")
     c.add_argument("--no-learn", action="store_true")
     c.set_defaults(fn=cmd_card)
+    fd = sub.add_parser("full-diffs", help="store the whole PR (input.full_diff) in each mined task, for --context full")
+    fd.add_argument("--check", action="store_true", help="show sizes without writing")
+    fd.set_defaults(fn=cmd_full_diffs)
     sub.add_parser("notices", help="regenerate THIRD_PARTY_NOTICES.md from task sources").set_defaults(fn=cmd_notices)
 
     # maintain

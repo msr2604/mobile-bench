@@ -144,8 +144,8 @@ def review_bench(
     """packs: comma list of pack ids (default all). platform: android or ios.
     buckets: comma list of buckets. lessons: add accepted reviewer lessons ('learned' variant)."""
     all_packs = load_packs()
-    if context not in ("diff", "repo"):
-        raise ValueError("context must be 'diff' or 'repo'")
+    if context not in ("diff", "full", "repo"):
+        raise ValueError("context must be 'diff', 'full' or 'repo'")
     tasks = load_tasks(packs=_split_arg(packs), platform=platform, split=split, buckets=_split_arg(buckets), context=context,
                        ids=_split_arg(ids), exclude_licenses=_split_arg(exclude_licenses))
     if context == "repo":
@@ -157,7 +157,7 @@ def review_bench(
         wanted = set(_split_arg(lesson_ids))
         tips += [lsn.lesson for lsn in lessonfile.load_merged() if lsn.id in wanted and lsn.lesson not in tips]
     system = prompt.system_prompt(tips or None)
-    name = f"review-{packs or 'all'}-{platform or 'any'}-{split}" + ("-learned" if lessons else "") + ("-repo" if context == "repo" else "")
+    name = f"review-{packs or 'all'}-{platform or 'any'}-{split}" + ("-learned" if lessons else "") + ("" if context == "diff" else f"-{context}")
     return Task(
         dataset=MemoryDataset([_sample(t, system, all_packs, context) for t in tasks], name=name.replace(",", "+")),
         solver=[context_review()] if context == "repo" else [generate()],

@@ -2,9 +2,22 @@
 
 Notable changes to Mobile Review Bench. The bench version (in `review_bench/core/__init__.py`) changes whenever scores stop being comparable with earlier versions: after a change to scoring, the reviewer prompt, the splits or the test answer keys. Scores from different versions should not be compared.
 
-## Unreleased
+## 0.8.0 (unreleased)
 
-Scores stay comparable with 0.7: the bench prompt, scoring and tasks are unchanged.
+Scores are not comparable with 0.7. Results for 0.8 are not run yet; the published numbers are still 0.7's.
+
+- 21 new test tasks (117 in all; test split 93, of which 82 diff-mode: 40 bugs in 37 pull requests and 45 clean pull requests).
+  - 9 subtler bug tasks from Firefox, Bluesky, Immich, ente, Thunderbird and Pocket Casts.
+  - 12 **decoy** clean pull requests, two per framework: correct code that looks wrong at a glance, such as a force unwrap guarded a few lines up or a closure that drops `[weak self]` because it no longer uses `self`. `labels.decoy` says what looks wrong and why it is fine. They were chosen by reading, not by running a model under test.
+- New `--context full`: the reviewer sees the whole PR commit (`input.full_diff`) instead of the trimmed diff, so the bug sits among every other change. Labels are unchanged, because both use the same new-file line numbers. Lockfiles, generated code, Xcode project files, binaries and translations are left out, and the largest unlabelled files are dropped past 1,500 changed lines or 2,500 lines in all. 50 of the 101 mined tasks have a full diff; the rest already show the whole PR. `review-bench full-diffs` builds them.
+- The extra code in full diffs was searched for real problems (Claude Opus) and each finding checked by a second model (Gemini 4 Hydrogen; Claude Sonnet for one 451-file PR that Hydrogen could not answer). The 74 confirmed ones are new `also_valid` entries; `labels.full_check` records the check.
+- Labels: new `review-bench recheck` re-labels each mined task blind (no key, no evidence note) with a fresh model session and compares; `--clean` runs a second clean search. It replaces the seven-day human re-check. All 101 mined labels are now `accepted`; disagreements are explained in `labels.notes`. One test key gained an `also_valid` line (the Wikipedia saved-list toggle).
+- `source.fix_paths` names where the fix lands when a file moved after the PR, so the label checks can read it.
+- Label tools can use `antigravity/` and `claudecode/` models (registered as an Inspect AI provider entry point).
+
+## 0.7 updates
+
+These changes kept scores comparable with 0.7: the bench prompt, scoring and tasks were unchanged.
 
 - New `antigravity/<model>` provider runs Google's Antigravity CLI (`agy`) with your Google sign-in, no API key. Google retired Gemini CLI for personal accounts in June 2026; Antigravity replaces it for Google AI Pro and Ultra plans (Gemini 4 models).
 - Each review runs read-only in an empty folder. Antigravity cannot switch its tools off or replace its own system prompt, so the bench prompt goes at the top of the message with one added line telling the model it has no tools; otherwise a blocked tool call ends the turn with no reply.
