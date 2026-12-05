@@ -106,6 +106,7 @@ class EndToEnd(Sandbox):
 
     def test_agent_works_outside_the_cache(self):
         card, path = self.go("pwd > where.txt")
+        self.assertNotIn("error", card["results"][0], card["results"][0].get("error"))
         patch = (path.parent / "demo-item-count-plural" / "1" / "patch.diff").read_text()
         self.assertNotIn(str(paths.cache_dir()), patch)
 

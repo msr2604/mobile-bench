@@ -1,0 +1,116 @@
+{
+  "run_id": "20261205T053006Z-claudecode_opus-high-base",
+  "eval_id": "a3snbjEqJpufBxFyYoPEPQ",
+  "created": "2026-12-05T05:30:06+00:00",
+  "bench_version": "0.8.0",
+  "model": "claudecode/opus-high",
+  "variant": "base",
+  "repeats": 3,
+  "selection": {
+    "packs": null,
+    "platform": null,
+    "split": "test",
+    "buckets": null,
+    "ids": null,
+    "exclude_licenses": null,
+    "context": "diff"
+  },
+  "totals": {
+    "tasks": 81,
+    "attempts": 243,
+    "defects": 120,
+    "recall": 0.925,
+    "high_severity_recall": 1.0,
+    "bucket_agreement": 0.9009,
+    "false_positives_per_task": 1.5514,
+    "also_valid_per_task": 0.358,
+    "parse_failures": 0,
+    "clean_tasks": 44,
+    "clean_pass_rate": 0.447,
+    "review_score": 0.6027,
+    "median_review_s": 14.5,
+    "noise_per_clean_task": 1.0227
+  },
+  "per_pack": {
+    "android_views": {
+      "tasks": 17,
+      "attempts": 51,
+      "defects": 30,
+      "recall": 0.9,
+      "false_positives_per_task": 2.0588
+    },
+    "compose": {
+      "tasks": 13,
+      "attempts": 39,
+      "defects": 18,
+      "recall": 1.0,
+      "false_positives_per_task": 1.3333
+    },
+    "flutter": {
+      "tasks": 11,
+      "attempts": 33,
+      "defects": 15,
+      "recall": 1.0,
+      "false_positives_per_task": 1.7576
+    },
+    "react_native": {
+      "tasks": 14,
+      "attempts": 42,
+      "defects": 18,
+      "recall": 0.9444,
+      "false_positives_per_task": 1.0714
+    },
+    "swiftui": {
+      "tasks": 11,
+      "attempts": 33,
+      "defects": 12,
+      "recall": 0.9167,
+      "false_positives_per_task": 1.3939
+    },
+    "uikit": {
+      "tasks": 15,
+      "attempts": 45,
+      "defects": 27,
+      "recall": 0.8519,
+      "false_positives_per_task": 1.5778
+    }
+  },
+  "per_split": {
+    "test": {
+      "tasks": 81,
+      "attempts": 243,
+      "defects": 120,
+      "recall": 0.925,
+      "false_positives_per_task": 1.5514
+    }
+  },
+  "per_bucket": {
+    "correctness": {
+      "defects": 72,
+      "recall": 0.9444
+    },
+    "lifecycle_concurrency": {
+      "defects": 27,
+      "recall": 0.8148
+    },
+    "network_offline_data": {
+      "defects": 3,
+      "recall": 1.0
+    },
+    "performance_resources": {
+      "defects": 6,
+      "recall": 1.0
+    },
+    "security_privacy": {
+      "defects": 12,
+      "recall": 1.0
+    }
+  },
+  "partial": null,
+  "rescored": null,
+  "resolved_models": [
+    "claude-opus-5-5"
+  ],
+  "submitted_by": "msr2604",
+  "source": "bundle2.json"
+}

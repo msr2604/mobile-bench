@@ -1,0 +1,116 @@
+{
+  "run_id": "20261205T075555Z-claudecode_haiku-high-base",
+  "eval_id": "Q6JnVSvSokH8E4fKkMTPAd",
+  "created": "2026-12-05T07:55:55+00:00",
+  "bench_version": "0.8.0",
+  "model": "claudecode/haiku-high",
+  "variant": "base",
+  "repeats": 3,
+  "selection": {
+    "packs": null,
+    "platform": null,
+    "split": "test",
+    "buckets": null,
+    "ids": null,
+    "exclude_licenses": null,
+    "context": "diff"
+  },
+  "totals": {
+    "tasks": 81,
+    "attempts": 243,
+    "defects": 120,
+    "recall": 0.7917,
+    "high_severity_recall": 0.7667,
+    "bucket_agreement": 0.7474,
+    "false_positives_per_task": 1.9835,
+    "also_valid_per_task": 0.2757,
+    "parse_failures": 0,
+    "clean_tasks": 44,
+    "clean_pass_rate": 0.1212,
+    "review_score": 0.2102,
+    "median_review_s": 21.7,
+    "noise_per_clean_task": 1.8409
+  },
+  "per_pack": {
+    "android_views": {
+      "tasks": 17,
+      "attempts": 51,
+      "defects": 30,
+      "recall": 0.8333,
+      "false_positives_per_task": 2.2745
+    },
+    "compose": {
+      "tasks": 13,
+      "attempts": 39,
+      "defects": 18,
+      "recall": 0.8889,
+      "false_positives_per_task": 1.5897
+    },
+    "flutter": {
+      "tasks": 11,
+      "attempts": 33,
+      "defects": 15,
+      "recall": 0.6,
+      "false_positives_per_task": 2.5455
+    },
+    "react_native": {
+      "tasks": 14,
+      "attempts": 42,
+      "defects": 18,
+      "recall": 0.7778,
+      "false_positives_per_task": 1.7381
+    },
+    "swiftui": {
+      "tasks": 11,
+      "attempts": 33,
+      "defects": 12,
+      "recall": 0.8333,
+      "false_positives_per_task": 1.8788
+    },
+    "uikit": {
+      "tasks": 15,
+      "attempts": 45,
+      "defects": 27,
+      "recall": 0.7778,
+      "false_positives_per_task": 1.8889
+    }
+  },
+  "per_split": {
+    "test": {
+      "tasks": 81,
+      "attempts": 243,
+      "defects": 120,
+      "recall": 0.7917,
+      "false_positives_per_task": 1.9835
+    }
+  },
+  "per_bucket": {
+    "correctness": {
+      "defects": 72,
+      "recall": 0.8056
+    },
+    "lifecycle_concurrency": {
+      "defects": 27,
+      "recall": 0.7407
+    },
+    "network_offline_data": {
+      "defects": 3,
+      "recall": 1.0
+    },
+    "performance_resources": {
+      "defects": 6,
+      "recall": 1.0
+    },
+    "security_privacy": {
+      "defects": 12,
+      "recall": 0.6667
+    }
+  },
+  "partial": null,
+  "rescored": null,
+  "resolved_models": [
+    "claude-haiku-5-5"
+  ],
+  "submitted_by": "msr2604",
+  "source": "bundle2.json"
+}

@@ -30,16 +30,12 @@
 <text x="370.0" y="426.0" fill="#52514e" font-size="13" text-anchor="middle" font-weight="400" >Correct approvals</text>
 <text x="18.0" y="230.0" fill="#52514e" font-size="13" text-anchor="middle" font-weight="400" transform="rotate(-90 18 230.0)">Bugs found</text>
 <text x="664.0" y="372.0" fill="#898781" font-size="12" text-anchor="end" font-weight="400" >better ↗ (up and right)</text>
-<circle cx="257.9" cy="125.3" r="6" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/>
-<text x="247.9" y="129.3" fill="#0b0b0b" font-size="13" text-anchor="end" font-weight="400" >Claude Fable 5.2</text>
-<circle cx="318.5" cy="138.8" r="6" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/>
-<text x="266.0" y="125.8" fill="#0b0b0b" font-size="13" text-anchor="start" font-weight="400" >Claude Opus 5.5</text>
-<circle cx="421.5" cy="138.8" r="6" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/>
-<text x="362.0" y="159.8" fill="#0b0b0b" font-size="13" text-anchor="start" font-weight="400" >Claude Sonnet 5.5</text>
-<circle cx="427.6" cy="138.8" r="6" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/>
-<text x="382.1" y="125.8" fill="#0b0b0b" font-size="13" text-anchor="start" font-weight="400" >Gemini 4 Neon</text>
-<circle cx="500.3" cy="152.3" r="6" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/>
-<text x="510.3" y="156.3" fill="#0b0b0b" font-size="13" text-anchor="start" font-weight="400" >Gemini 4 Hydrogen</text>
-<circle cx="167.0" cy="206.3" r="6" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/>
-<text x="177.0" y="210.3" fill="#0b0b0b" font-size="13" text-anchor="start" font-weight="400" >Claude Haiku 5.5</text>
+<circle cx="442.7" cy="113.4" r="6" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/>
+<text x="452.7" y="117.4" fill="#0b0b0b" font-size="13" text-anchor="start" font-weight="400" >Claude Sonnet 5.5</text>
+<circle cx="283.7" cy="123.6" r="6" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/>
+<text x="273.7" y="127.6" fill="#0b0b0b" font-size="13" text-anchor="end" font-weight="400" >Claude Fable 5.2</text>
+<circle cx="338.2" cy="123.6" r="6" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/>
+<text x="285.7" y="110.6" fill="#0b0b0b" font-size="13" text-anchor="start" font-weight="400" >Claude Opus 5.5</text>
+<circle cx="142.7" cy="204.6" r="6" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/>
+<text x="152.7" y="208.6" fill="#0b0b0b" font-size="13" text-anchor="start" font-weight="400" >Claude Haiku 5.5</text>
 </svg>
