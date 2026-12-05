@@ -50,7 +50,7 @@ Claude Code Review, CodeRabbit, GitHub Copilot code review and Qodo are widely d
 1. **Review, not repair.** Mobile benchmarks so far test agents that write or fix code, or agents that use a phone. None scores AI review of mobile pull requests, although review is where AI tools are most widely deployed.
 2. **Every major framework, as separate packs.** Jetpack Compose, Android Views, SwiftUI, UIKit, Flutter and React Native are scored separately, rather than as "Android" and "iOS".
 3. **False alarms are measured, not just catches.** Clean pull requests with no known defect measure how often a reviewer raises noise, the most common complaint about AI reviewers.
-4. **Real bugs with traceable answers.** Mined tasks come from fix commits in open-source apps, so every answer key points to the commit that proves it.
+4. **Real bugs with traceable answers.** Mined tasks come from fix commits in open-source apps, so every bug's answer key points to the commit that proves it.
 
 ## Tools
 

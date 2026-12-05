@@ -10,9 +10,14 @@ from impl_bench.core import paths
 
 
 def totals(attempts: list[dict]) -> dict:
-    """Resolve rate over attempts, overall and per framework and per platform."""
-    def rate(rows):
-        return sum(r["resolved"] for r in rows) / len(rows) if rows else None
+    """Resolve rate over attempts, overall and per framework and per platform.
+
+    An attempt that ended in an error (the harness or the agent tool broke) says nothing about the agent's work:
+    it is counted in `errors` and left out of every rate.
+    """
+    def rate(rows):  # rows are attempts, or the per-platform verdicts inside them
+        scored = [r for r in rows if not r.get("error") and r.get("status") != "error"]
+        return sum(r["resolved"] for r in scored) / len(scored) if scored else None
 
     by_fw, by_platform, by_task = defaultdict(list), defaultdict(list), defaultdict(list)
     for a in attempts:
@@ -28,7 +33,7 @@ def totals(attempts: list[dict]) -> dict:
         "by_framework": {fw: rate(rows) for fw, rows in sorted(by_fw.items())},
         "by_platform": {p: rate(rows) for p, rows in sorted(by_platform.items())},
         "build_failures": sum(v["status"] == "build_failed" for a in attempts for v in a["platforms"].values()),
-        "empty_patches": sum(not a.get("patch_bytes") for a in attempts),
+        "empty_patches": sum(not a.get("patch_bytes") for a in attempts if not a.get("error")),
         "errors": sum(bool(a.get("error")) for a in attempts),
         "agent_timeouts": sum(bool(a.get("agent", {}).get("timed_out")) for a in attempts),
     }

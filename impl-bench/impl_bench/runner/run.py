@@ -40,31 +40,26 @@ def attempt(task: dict, platforms: list[str], agent: agents.Agent, out: Path, ke
     out.mkdir(parents=True, exist_ok=True)
     src = task["source"]
     repo = fetch(task)
-    scratch = Path(tempfile.mkdtemp(prefix=f"impl-bench-{task['id']}-", dir=_scratch_root()))
+    # The agent can see this path. A task id can carry words from the fix's title, so the name is random.
+    scratch = Path(tempfile.mkdtemp(prefix="impl-bench-", dir=_scratch_root()))
     try:
         work = scratch / "agent"
         git.export(repo, src["base_commit"], work)
         start_commit = git.snapshot(work)
-        result = agents.run(agent, prompt.build(task), work, out / "agent.log")
+        try:  # the prompt file and the log stay in the scratch folder while the agent runs, for the same reason
+            result = agents.run(agent, prompt.build(task), work, scratch / "agent.log")
+        finally:
+            for name in ("prompt.md", "agent.log"):
+                if (scratch / name).exists():
+                    shutil.copy(scratch / name, out / name)
         patch = git.patch_since(work, start_commit)
         (out / "patch.diff").write_bytes(patch)
-
-        check = scratch / "check"
-        git.export(repo, src["base_commit"], check)
-        error = git.apply_patch(check, patch)
-        verdicts = {}
-        if error:
-            (out / "apply-error.txt").write_text(error, encoding="utf-8")
-            for p in platforms:
-                verdicts[p] = scoring.platform_verdict("patch_failed", {}, {})
+        error = agents.failure(result)
+        if error:  # the agent tool broke: nothing to score, and not a failed attempt either
+            (out / "error.txt").write_text(error + "\n", encoding="utf-8")
+            verdicts = {p: scoring.platform_verdict("error", {}, {}) for p in platforms}
         else:
-            git.copy_files_from(repo, src["gold_commit"], task["expected"]["test_files"], check)
-            f2p, p2p = task["expected"]["fail_to_pass"], task["expected"].get("pass_to_pass", [])
-            for p in platforms:
-                status, outcome, seconds = execute.run_platform(check, task, p, f2p + p2p, out / f"test-{p}.log")
-                verdicts[p] = scoring.platform_verdict(status, {t: outcome[t] for t in f2p},
-                                                       {t: outcome[t] for t in p2p})
-                verdicts[p]["seconds"] = round(seconds, 1)
+            verdicts = _score(task, platforms, repo, patch, scratch / "check", out)
     finally:
         if keep:
             print(f"kept checkouts in {scratch}")
@@ -74,11 +69,30 @@ def attempt(task: dict, platforms: list[str], agent: agents.Agent, out: Path, ke
         "task": task["id"],
         "framework": task["framework"],
         "resolved": scoring.attempt_resolved(verdicts),
+        **({"error": error} if error else {}),
         "platforms": verdicts,
         "patch_bytes": len(patch),
         "agent": {"exit_code": result.exit_code, "seconds": round(result.seconds, 1), "timed_out": result.timed_out,
                   **result.details},
     }
+
+
+def _score(task: dict, platforms: list[str], repo: Path, patch: bytes, check: Path, out: Path) -> dict[str, dict]:
+    """Apply the patch to a clean checkout, put the hidden tests in, and run them on each platform."""
+    src = task["source"]
+    git.export(repo, src["base_commit"], check)
+    error = git.apply_patch(check, patch)
+    if error:
+        (out / "apply-error.txt").write_text(error, encoding="utf-8")
+        return {p: scoring.platform_verdict("patch_failed", {}, {}) for p in platforms}
+    git.copy_files_from(repo, src["gold_commit"], task["expected"]["test_files"], check)
+    f2p, p2p = task["expected"]["fail_to_pass"], task["expected"].get("pass_to_pass", [])
+    verdicts = {}
+    for p in platforms:
+        status, outcome, seconds = execute.run_platform(check, task, p, f2p + p2p, out / f"test-{p}.log")
+        verdicts[p] = scoring.platform_verdict(status, {t: outcome[t] for t in f2p}, {t: outcome[t] for t in p2p})
+        verdicts[p]["seconds"] = round(seconds, 1)
+    return verdicts
 
 
 def fetch(task: dict) -> Path:

@@ -1,8 +1,12 @@
+import contextlib
+import io
 import json
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
+from impl_bench import cli
 from impl_bench.core import prompt, results, runcard, scoring, tasks
 
 JUNIT = """<testsuites>
@@ -50,6 +54,68 @@ class Tasks(unittest.TestCase):
         t["env"] = {"toolchain": "node", "commands": {"host": {"test": "node --test"}}}
         self.assertIn("needs a JUnit report", " ".join(tasks.validate(t)))
 
+    def test_test_lists_must_be_lists_of_names(self):
+        for expected, problem in (({"fail_to_pass": "countLabel.one item"}, "fail_to_pass must be a list"),
+                                  ({"fail_to_pass": []}, "fail_to_pass must be a list"),
+                                  ({"fail_to_pass": [1]}, "fail_to_pass must be a list"),
+                                  ({"pass_to_pass": {"a": 1}}, "pass_to_pass must be a list"),
+                                  ({"test_files": "test/a.js"}, "test_files must be a list")):
+            t = task()
+            t["expected"] = {**t["expected"], **expected}
+            self.assertIn(problem, " ".join(tasks.validate(t)), expected)
+
+    def test_ids_and_paths_cannot_leave_their_folder(self):
+        for bad in ("../x", "a/b", "a..b", "Demo", "demo\n", 7):
+            self.assertIn("id must be", " ".join(tasks.validate(task(id=bad))), bad)
+        for bad in ("/etc/passwd", "../outside.js", "test/../../x.js", "test/", "./test/a.js", "", 3):
+            t = task()
+            t["expected"] = {**t["expected"], "test_files": [bad]}
+            self.assertIn("test_files entry", " ".join(tasks.validate(t)), bad)
+        for bad in ("/abs", "../up", "app/../.."):
+            t = task()
+            t["source"] = {**t["source"], "app_dir": bad}
+            t["env"]["commands"]["host"]["report"] = bad
+            problems = " ".join(tasks.validate(t))
+            self.assertIn("source.app_dir must be a relative path", problems, bad)
+            self.assertIn("env.commands.host.report must be a relative path", problems, bad)
+        t = task()
+        t["source"] = {**t["source"], "app_dir": "apps/My App"}
+        t["env"]["commands"]["host"]["report"] = "build/test-results/**/*.xml"
+        self.assertEqual(tasks.validate(t), [])
+
+    def test_broken_task_files_give_problem_lines_not_tracebacks(self):
+        good = json.loads((Path(tasks.paths.TASKS_DIR) / "demo.jsonl").read_text().splitlines()[0])
+        lines = ["{not json", "[1, 2]", json.dumps({**good, "labels": ["host"]}), json.dumps({**good, "source": "x"}),
+                 json.dumps({**good, "id": ["a"]}), json.dumps({**good, "id": ["a"], "env": {"commands": ["host"]}}),
+                 json.dumps({**good, "labels": {"verified_on": "host"}})]
+        with tempfile.TemporaryDirectory() as d:
+            Path(d, "demo.jsonl").write_text("\n".join(lines) + "\n")
+            loaded, problems = tasks.validate_all(Path(d))
+            self.assertEqual(len(loaded), 5)
+            text = "\n".join(problems)
+            for expected in ("demo.jsonl:1 is not a JSON object", "demo.jsonl:2 is not a JSON object",
+                             "demo.jsonl:3 [demo-due-label-today] 'labels' must be an object",
+                             "demo.jsonl:4 [demo-due-label-today] 'source' must be an object", "demo.jsonl:5 [['a']] id must be",
+                             "duplicate id", "env.commands must be an object", "verified_on must be a list"):
+                self.assertIn(expected, text)
+            with self.assertRaisesRegex(ValueError, "demo.jsonl:1 is not a JSON object"):
+                tasks.load_tasks(tasks_dir=Path(d))
+
+    def test_run_and_verify_refuse_tasks_with_problems(self):
+        bad = task()
+        bad["expected"] = {**bad["expected"], "test_files": ["../outside.js"]}
+        del bad["_file"]
+        with tempfile.TemporaryDirectory() as d, mock.patch.object(tasks.paths, "TASKS_DIR", Path(d)):
+            Path(d, "demo.jsonl").write_text(json.dumps(bad) + "\n")
+            for argv in (["run", "--split", "demo", "--agent", "command", "--command", "true"],
+                         ["demo", "--agent", "command", "--command", "true"], ["verify", bad["id"]]):
+                with self.assertRaisesRegex(SystemExit, "(?s)test_files entry '../outside.js'.*nothing was run"):
+                    cli.main(argv)
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out):
+                self.assertEqual(cli.main(["validate"]), 1)
+            self.assertIn("test_files entry", out.getvalue())
+
 
 class Results(unittest.TestCase):
     def test_matching_by_full_name_bare_name_and_class(self):
@@ -85,6 +151,11 @@ class Scoring(unittest.TestCase):
     def test_build_failure_is_never_resolved(self):
         self.assertFalse(scoring.platform_verdict("build_failed", {"a": True}, {})["resolved"])
 
+    def test_nothing_is_resolved_without_fail_to_pass_tests(self):
+        self.assertFalse(scoring.platform_verdict("ok", {}, {})["resolved"])
+        self.assertFalse(scoring.platform_verdict("ok", {}, {"c": True})["resolved"])
+        self.assertTrue(scoring.platform_verdict("ok", {"a": True}, {"c": True})["resolved"])
+
     def test_every_platform_must_pass(self):
         ok, bad = {"resolved": True}, {"resolved": False}
         self.assertTrue(scoring.attempt_resolved({"android": ok, "ios": ok}))
@@ -100,6 +171,16 @@ class Scoring(unittest.TestCase):
         self.assertEqual((t["resolve_rate"], t["solved_at_least_once"], t["build_failures"], t["empty_patches"]),
                          (0.5, 1, 1, 1))
         self.assertEqual(t["by_platform"], {"android": 1.0, "ios": 0.5})
+
+    def test_errors_are_counted_but_not_scored(self):
+        ok = {"task": "x", "framework": "flutter", "resolved": True, "patch_bytes": 10,
+              "platforms": {"android": {"resolved": True, "status": "ok"}}}
+        broken = {"task": "y", "framework": "flutter", "resolved": False, "patch_bytes": 0, "error": "the agent exited",
+                  "platforms": {"android": {"resolved": False, "status": "error"}}}
+        t = runcard.totals([ok, broken])
+        self.assertEqual((t["attempts"], t["errors"], t["resolve_rate"]), (2, 1, 1.0))
+        self.assertEqual((t["by_framework"], t["by_platform"]), ({"flutter": 1.0}, {"android": 1.0}))
+        self.assertIsNone(runcard.totals([broken])["resolve_rate"])
 
 
 class Prompt(unittest.TestCase):

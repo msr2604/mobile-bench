@@ -14,7 +14,7 @@ Every agent gets the same prompt (see `impl_bench/core/prompt.py`) and runs in a
 ## Setting up the other tools
 
 - **Codex:** `npm install -g @openai/codex`, then run `codex` once and sign in with your ChatGPT account.
-- **Gemini:** install the Gemini CLI and sign in, or set `GEMINI_API_KEY` in your own shell.
+- **Gemini:** install the Gemini CLI and sign in, or set `GEMINI_API_KEY` in your own shell. Google retired Gemini CLI for personal accounts in June 2026 (Antigravity replaced it), so this agent needs a plan that still has it.
 
 The Codex and Gemini adapters follow each tool's documented flags but have not been checked end to end yet; run `impl-bench demo` with them first.
 
@@ -26,8 +26,16 @@ Any agent that can be started from a shell works with `--agent command`:
 impl-bench demo --agent command --command 'aider --yes --model {model} --message-file {prompt_file}' --model openrouter/some-model
 ```
 
+The command must exit with code 0 when the agent has finished. Any other exit code (a crash, a sign-in or rate-limit error) makes the attempt an error: it is listed in the run card, left out of the resolve rate, and `impl-bench run` exits with code 1. For Claude Code the same happens when its output says `is_error`. A timeout is not an error; what the agent left is scored.
+
+When the agent exits, every process it started in its process group is stopped, so nothing is still running while its work is scored.
+
 To add a built-in adapter, add a branch to `argv()` in `impl_bench/agents/cli.py` and a line to the table above.
 
 ## Isolation
 
-Agents run on your machine with your user's permissions. The checkout has no history of the real fix and sits in the system temporary folder, apart from the cache. An agent with shell access can still reach the network, the cached source clones in `~/.cache/impl-bench` and this bench's task files. Claude Code without a shell (`--no-shell`) is confined to its folder by `--restricted`. Run agents you do not trust, and runs whose results you publish, inside a virtual machine or container.
+Nothing is sandboxed. Agents run on your machine with your user's permissions. After the agent exits, scoring builds and runs the code it wrote, and the task's setup, build and test commands, with the same permissions. Run only tasks and agents you trust.
+
+The checkout has no history of the real fix and sits in the system temporary folder, apart from the cache, in a folder with a random name. The prompt file and the agent's log are kept there too while the agent runs, so no path the agent sees holds the task id. An agent with shell access can still reach the network, the cached source clones in `~/.cache/impl-bench` and this bench's task files. Claude Code without a shell (`--no-shell`) is confined to its folder by `--restricted`. Run agents you do not trust, and runs whose results you publish, inside a virtual machine or container.
+
+See [Known limits](../README.md#known-limits) for ways an agent can still pass without solving the task.

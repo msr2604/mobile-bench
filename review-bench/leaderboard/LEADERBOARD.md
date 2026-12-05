@@ -3,8 +3,9 @@
 Bench 0.7, test split, diff mode: full runs of all 61 tasks only. Each contributor's latest run counts once per
 model, and each figure is the median across contributors. Ranked by review score, the harmonic mean of bugs found and
 correct approvals, so a reviewer cannot rank well by flagging everything. Time per review is the median seconds one
-review took through the contributor's route (CLI, plan or API), so it reflects the route as well as the model. To add
-a run, see [CONTRIBUTING.md](../CONTRIBUTING.md).
+review took through the contributor's route (CLI, plan or API), so it reflects the route as well as the model.
+Figures are reported by the people who ran them and are not re-run or verified by the project. To add a run,
+see [CONTRIBUTING.md](../CONTRIBUTING.md).
 
 | Model | Review score | Bugs found | Serious bugs found | Correct approvals | False alarms per task | Time per review | Contributors |
 | --- | --- | --- | --- | --- | --- | --- | --- |

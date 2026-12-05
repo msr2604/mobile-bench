@@ -12,6 +12,18 @@ Fixes from a full review.
 - `mine` finds pull requests merged with merge commits; draft ids include the commit.
 - `report` shows only full runs by default and labels filtered or partial runs; run ids are unique.
 
+Fixes from a second review.
+
+- Git: the harness no longer reads the user's or the machine's git settings, and builds the agent's patch from its own copy of the starting commit, so settings and hooks in the agent's `.git` are never used. Patches now apply (or fail loudly) when the temporary folder is inside a git repository.
+- File names with spaces or non-ASCII letters work in `verify` and `mine`.
+- Hidden test files: a git failure is an error instead of deleting the file; the executable bit is kept; a folder is refused.
+- Processes: a build or test step that times out is stopped with everything it started; everything the agent started is stopped when it exits.
+- An agent tool that exits with a non-zero code (or Claude Code reporting an error) is an error, not a failed attempt: left out of the resolve rate, and `run` exits with code 1.
+- The agent's folder, prompt file and log no longer have the task id in their paths.
+- `run`, `demo` and `verify` validate tasks first and refuse on problems. Validation checks types, ids and paths (relative, no `..`), and reports a bad JSON line instead of crashing. Nothing is resolved without `fail_to_pass` tests.
+- `verify` fails when the base run times out or its setup fails (a timeout used to pass). A base that does not build still counts as failing tests, because hidden tests often cannot compile before the feature exists.
+- Docs: scoring runs unsandboxed code, the `--split test` example is marked as coming, a note on Gemini CLI, and a list of known limits.
+
 ## 0.1.0
 
 First working harness.

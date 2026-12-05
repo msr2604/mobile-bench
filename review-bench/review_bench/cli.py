@@ -161,12 +161,16 @@ def cmd_figures(args) -> int:
     from review_bench.core import runcard
     from review_bench.report.figures import bucket_heatmap, example_catch, tradeoff
 
+    from review_bench.core.tasks import load_tasks
+
+    n_tasks = len(load_tasks(split="test", context=args.context))
     latest: dict[str, dict] = {}
     for c in runcard.load_cards():
         sel = c.get("selection") or {}
         full = sel.get("split") == "test" and not any(sel.get(k) for k in ("packs", "platform", "buckets", "ids", "exclude_licenses"))
+        # The task count guards against an older run that was rescored after the task set grew.
         if (full and (sel.get("context") or "diff") == args.context and c.get("variant") == "base" and c["repeats"] >= 3
-                and not c.get("partial") and c.get("bench_version") == __version__):
+                and not c.get("partial") and c.get("bench_version") == __version__ and c["totals"]["tasks"] == n_tasks):
             latest[c["model"]] = c  # cards load oldest first, so the newest full run per model wins
     if not latest:
         raise SystemExit("No full test-split runs with 3+ repeats yet: run `review-bench run --split test` first.")
@@ -452,7 +456,10 @@ def cmd_intake(args) -> int:
     from review_bench.community import intake
     from review_bench.community.leaderboard import build
 
-    items = [(json.loads(Path(f).read_text(encoding="utf-8")), args.reporter or "local", f, None) for f in args.file or []]
+    from review_bench.community.bundle import plain
+
+    # Only the file name is stored with a submission: a full path would publish the sender's folders.
+    items = [(json.loads(Path(f).read_text(encoding="utf-8")), args.reporter or "local", Path(f).name, None) for f in args.file or []]
     if args.from_issues:
         for issue in intake.open_issues(args.repo):
             b, reporter = intake.from_issue(issue)
@@ -461,10 +468,10 @@ def cmd_intake(args) -> int:
     for b, reporter, source, number in items:
         try:
             counts = intake.merge(b, reporter, source)
-        except ValueError as exc:
-            print(f"skipped {source}: {exc}")
+        except Exception as exc:  # noqa: BLE001 - one bad bundle from a stranger must not stop the others
+            print(f"skipped {plain(source)}: {plain(exc, 400)}")
             continue
-        print(f"merged {source} from {reporter}: {counts}")
+        print(f"merged {plain(source)} from {plain(reporter, 60)}: {counts}")
         if number and args.close:
             intake.close_issue(args.repo, number, counts)
     print(intake.promote())

@@ -4,10 +4,10 @@ Can an AI reviewer find the real bug in a mobile pull request, and stay quiet wh
 
 [![CI](https://github.com/msr2604/mobile-bench/actions/workflows/ci.yml/badge.svg)](https://github.com/msr2604/mobile-bench/actions/workflows/ci.yml)
 [![Code: Apache-2.0](https://img.shields.io/badge/code-Apache--2.0-blue)](LICENSE)
-[![Data: CC BY 4.0](https://img.shields.io/badge/data-CC%20BY%204.0-lightgrey)](DATA_LICENSE.md)
+[![Labels: CC BY 4.0](https://img.shields.io/badge/labels-CC%20BY%204.0-lightgrey)](DATA_LICENSE.md)
 [![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-blue)](pyproject.toml)
 
-> **Status: work in progress.** Labels are still drafts, and four Claude models and two Gemini models have been measured so far. More models are coming soon.
+> **Status: work in progress.** Labels are checked by models but not yet by a second person, and four Claude models and two Gemini models have been measured so far. More models are coming soon.
 
 Review Bench gives an AI reviewer real pull requests from open-source Android, iOS, Flutter and React Native apps. Some introduced a bug that was fixed later; some are clean. It scores whether the reviewer points to the bug at the right file and line, and whether it leaves clean pull requests alone.
 
@@ -32,7 +32,7 @@ flowchart LR
     C --> S
 ```
 
-- **117 tasks** across Jetpack Compose, Android Views, SwiftUI, UIKit, Flutter and React Native: 54 real bugs and 47 clean pull requests from 13 open-source apps, plus 16 seeded bugs. 12 of the clean pull requests contain a decoy: code that looks wrong at a glance but is correct.
+- **116 tasks** across Jetpack Compose, Android Views, SwiftUI, UIKit, Flutter and React Native: 54 real bugs and 46 clean pull requests from 13 open-source apps, plus 16 seeded bugs. 12 of the clean pull requests contain a decoy: code that looks wrong at a glance but is correct.
 - **Two diff sizes.** By default the reviewer sees the PR trimmed to the code around each bug. `--context full` shows the whole PR instead, so the bug is buried among every other change.
 - **A bug counts as found** when one of the first five findings names the right file within two lines. Anything else is a false alarm.
 - **The review score** is the harmonic mean of bugs found and correct approvals, so a reviewer has to do both to score well.
@@ -59,9 +59,9 @@ Bench 0.7, test split: 61 tasks (30 bugs and 33 clean pull requests), three atte
   <img alt="Scatter of bugs found against correct approvals for four Claude models and two Gemini models" src="docs/images/tradeoff-light.svg" width="100%">
 </picture>
 
-Finding bugs is the easy part: the top models find about nine in ten. What separates them is false alarms. Gemini 4 Hydrogen leads because it raises the fewest, passing 72% of the clean pull requests; Gemini 4 Neon and Sonnet follow at about 60%, and the top three ranges overlap. At the Claude Code CLI's default effort the Claude scores change by only a few points ([details](docs/results.md#effort)). Letting the reviewer read the whole repository barely changes this.
+Finding bugs is the easy part: the top models find about nine in ten. What separates them is false alarms. Gemini 4 Hydrogen has the top score because it raises the fewest, passing 72% of the clean pull requests; Gemini 4 Neon and Sonnet follow at about 60%. The top three ranges overlap, so their order is not settled. At the Claude Code CLI's default effort the Claude scores change by only a few points ([details](docs/results.md#effort)). Letting the reviewer read the whole repository barely changes this.
 
-[Full results](docs/results.md): ranges for every number, repository mode, and results by framework and kind of bug. [Leaderboard](leaderboard/LEADERBOARD.md): runs shared by others.
+[Full results](docs/results.md): ranges for every number, repository mode, and results by framework and kind of bug. [Leaderboard](leaderboard/LEADERBOARD.md): self-reported runs shared with `review-bench share` (so far only the maintainer's own).
 
 ## Quickstart
 
@@ -84,9 +84,13 @@ It runs on any provider [Inspect AI](https://inspect.aisi.org.uk) supports (Open
 
 ## Limitations
 
-- **Small.** 40 test bugs and 45 clean pull requests give wide ranges; per-framework numbers are only indicative.
-- **Model-checked labels.** Every answer key traces to a fix commit, and each was checked by a model and then labelled again blind by a fresh model session. No second person has reviewed them.
-- **Public code.** Models may have seen these apps, or their fixes, in training. There is no private held-out split yet.
+- **Small.** 40 test bugs and 44 clean pull requests give wide ranges, and the order of the top models is within them; per-framework numbers are only indicative. Most test bugs (24 of 40) are correctness bugs.
+- **One person, model-checked labels.** One person mined and labelled the tasks, working with AI assistants (Claude). Every bug's answer key traces to a fix commit. A clean pull request has no such proof: it is clean because no later fix touched it and two model checks found nothing. No second person has reviewed the labels.
+- **The checkers are also ranked.** Claude Opus and Gemini 4 Hydrogen checked the labels and are among the models scored, which may favour them.
+- **The test split shaped the rules.** Scoring rules and accepted extra findings (`also_valid`) were adjusted after looking at runs on the test split, so scores are likely higher than on truly unseen tasks.
+- **Location, not reasoning.** A finding counts by file and line; its explanation is not judged. Five randomly chosen added lines find 34% of the bugs in diff mode (22% with full diffs), so read "bugs found" against that floor.
+- **Different routes.** Claude ran through the Claude Code CLI and Gemini through the Antigravity CLI, which needs one extra instruction line. Some of the gap between the two families may come from the route, not the model.
+- **Public code and keys.** Models may have seen these apps, or their fixes, in training, and the answer keys are in this repository. There is no private held-out split yet.
 
 ## Documentation
 

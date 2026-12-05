@@ -45,7 +45,7 @@ The code that only the full diff shows was never labelled, so `review-bench full
 
 ## Labelling protocol
 
-One person labels each task. Confidence comes from evidence rather than from a second rater: the answer key is what the code history shows, and each label is checked twice before it is accepted.
+One person labels each task, working with AI assistants: in this repository the candidates were mined, read and labelled with Claude under that person's direction. Confidence comes from evidence rather than from a second rater: a bug's answer key is what the code history shows, and each label is checked twice by models before it is accepted. A clean pull request has weaker evidence: no later fix touched it, and two model searches found nothing to block.
 
 1. Base the answer on evidence. For mined tasks the bug is what the fix commit changed; for seeded tasks it is the planted change. Do not add a bug from opinion. Record the evidence in `labels.evidence`, for example "fix_commit abc123 adds contentDescription at line 76".
 2. Label it. Set the bucket (`category`), one to three tags from that bucket ([taxonomy](taxonomy.md)), the file, the new-file line and the severity. For a bug that spans a block, list its other key lines in `alt_lines`. For a bug whose other end is in another changed file, add `alt_locations`. The status starts as `draft`.
@@ -54,7 +54,7 @@ One person labels each task. Confidence comes from evidence rather than from a s
 5. Accept. Set `status: accepted` only when the AI check agrees and the re-check matches, or each disagreement is explained in `labels.notes`. The validator enforces this.
 6. Report the re-check agreement rate, the AI-check agreement rate and how many labels changed.
 
-Status in 0.8: the 101 mined labels are accepted; the 16 seeded tasks (dev split only) stay drafts. Every mined label had an AI check with Claude Opus. The blind re-check (Claude Opus for bugs, Gemini 4 Hydrogen for clean pull requests) matched 39 of the 45 older bug labels: 5 differed only in the bucket, kept with a reason in `labels.notes`, and 1 needed a second fix commit to see. All 35 older clean pull requests, the 9 bug tasks added in 0.8 and the 12 decoy tasks matched. Of the 88 extra problems the full-diff search found, a second model confirmed 74; they are `also_valid` entries in 24 tasks.
+Status in 0.8: the 100 mined labels are accepted; the 16 seeded tasks (dev split only) stay drafts. Every mined label had an AI check with Claude Opus. The blind re-check (Claude Opus for bugs, Gemini 4 Hydrogen for clean pull requests) matched 39 of the 45 older bug labels: 5 differed only in the bucket, kept with a reason in `labels.notes`, and 1 needed a second fix commit to see. All 35 older clean pull requests, the 9 bug tasks added in 0.8 and the 12 decoy tasks matched. Of the 88 extra problems the full-diff search found, a second model confirmed 74; they are `also_valid` entries in 24 tasks. A later check of the 21 spots on clean pull requests that at least four of six reviewers flagged (read against each repository's code and history) found 13 real but minor problems, now `also_valid` entries, and one real bug: that pull request (a Mattermost checklist delete) was not clean and was removed.
 
 Expect 15 to 30 minutes per task.
 

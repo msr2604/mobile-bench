@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import re
 from collections import defaultdict
 from pathlib import Path
 
@@ -21,7 +22,8 @@ def expected_tasks() -> int:
 
 
 def _cell(name: str) -> str:
-    return str(name).replace("|", "/").replace("\n", " ").replace("\r", " ")[:80]
+    """A model name from a stranger's bundle, safe inside a markdown table (no links, pipes or line breaks)."""
+    return re.sub(r"[^\w./:@+ -]", "", str(name).replace("|", "/"))[:80]
 
 
 def eligible(s: dict, bench: str, n_tasks: int) -> bool:
@@ -44,6 +46,11 @@ def build() -> tuple[Path, Path]:
             key = (s.get("submitted_by", "?"), s["model"])
             if key not in latest or s.get("created", "") > latest[key].get("created", ""):
                 latest[key] = s
+    data_path, md_path = leaderboard_dir() / "leaderboard.json", leaderboard_dir() / "LEADERBOARD.md"
+    if not latest and data_path.exists() and md_path.exists() and json.loads(data_path.read_text(encoding="utf-8")).get("rows"):
+        # Right after a new bench version nobody has shared a run of it yet. Keep the last board (its header
+        # names its version) instead of replacing it with an empty one.
+        return data_path, md_path
     by_model: dict[str, list[dict]] = defaultdict(list)
     for (_, model), s in latest.items():
         by_model[model].append(s)
@@ -64,7 +71,6 @@ def build() -> tuple[Path, Path]:
         rows.append(row)
     rows.sort(key=lambda r: -(r["review_score"] or 0))
     leaderboard_dir().mkdir(parents=True, exist_ok=True)
-    data_path = leaderboard_dir() / "leaderboard.json"
     data_path.write_text(json.dumps({"bench": bench, "test_tasks": n_tasks, "rows": rows}, indent=2) + "\n", encoding="utf-8")
 
     def pct(x):
@@ -77,8 +83,9 @@ def build() -> tuple[Path, Path]:
              f"Bench {bench}, test split, diff mode: full runs of all {n_tasks} tasks only. Each contributor's latest run counts once per",
              "model, and each figure is the median across contributors. Ranked by review score, the harmonic mean of bugs found and",
              "correct approvals, so a reviewer cannot rank well by flagging everything. Time per review is the median seconds one",
-             "review took through the contributor's route (CLI, plan or API), so it reflects the route as well as the model. To add",
-             "a run, see [CONTRIBUTING.md](../CONTRIBUTING.md).", "",
+             "review took through the contributor's route (CLI, plan or API), so it reflects the route as well as the model.",
+             "Figures are reported by the people who ran them and are not re-run or verified by the project. To add a run,",
+             "see [CONTRIBUTING.md](../CONTRIBUTING.md).", "",
              "| Model | Review score | Bugs found | Serious bugs found | Correct approvals | False alarms per task | Time per review | Contributors |",
              "| --- | --- | --- | --- | --- | --- | --- | --- |"]
     for r in rows:
@@ -87,6 +94,5 @@ def build() -> tuple[Path, Path]:
                      f"{pct(r['clean_pass_rate'])} | {fp} | {seconds(r.get('median_review_s'))} | {r['contributors']} |")
     if not rows:
         lines.append("| No eligible runs yet | | | | | | | |")
-    md_path = leaderboard_dir() / "LEADERBOARD.md"
     md_path.write_text("\n".join(lines) + "\n", encoding="utf-8")
     return data_path, md_path

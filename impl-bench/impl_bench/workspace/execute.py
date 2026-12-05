@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 import shlex
 import subprocess
 import time
@@ -13,15 +14,25 @@ STEP_TIMEOUT_S = 3600
 
 
 def _run(cmd: str, cwd: Path, log, timeout: int) -> int | None:
-    """Exit code, or None on timeout. Output goes to the log file."""
+    """Exit code, or None on timeout. Output goes to the log file.
+
+    The command gets its own process group, so a timeout stops everything it started, not only the shell.
+    """
     log.write(f"\n$ {cmd}\n")
     log.flush()
+    proc = subprocess.Popen(cmd, shell=True, cwd=cwd, stdout=log, stderr=subprocess.STDOUT, start_new_session=True)
     try:
-        return subprocess.run(cmd, shell=True, cwd=cwd, stdout=log, stderr=subprocess.STDOUT,
-                              timeout=timeout).returncode
+        return proc.wait(timeout=timeout)
     except subprocess.TimeoutExpired:
         log.write(f"\n[timed out after {timeout}s]\n")
         return None
+    finally:
+        if proc.poll() is None:  # timed out, or the harness itself was interrupted
+            try:
+                os.killpg(proc.pid, 9)
+            except (ProcessLookupError, PermissionError):
+                proc.kill()
+            proc.wait()
 
 
 def run_platform(checkout: Path, task: dict, platform: str, test_ids: list[str], log_path: Path,

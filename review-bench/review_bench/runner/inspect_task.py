@@ -15,7 +15,7 @@ from inspect_ai.model import ChatMessageSystem, ChatMessageUser, ModelOutput
 from inspect_ai.scorer import Metric, SampleScore, Score, Target, metric, scorer
 from inspect_ai.solver import Generate, TaskState, generate, solver
 
-from review_bench.core import lessonfile, prompt, scoring
+from review_bench.core import __version__, lessonfile, prompt, scoring
 from review_bench.core.packs import load_packs
 from review_bench.core.tasks import load_tasks
 from review_bench.runner import antigravity, claude_code  # noqa: F401  registers the antigravity/ and claudecode/ providers
@@ -163,5 +163,5 @@ def review_bench(
         solver=[context_review()] if context == "repo" else [generate()],
         scorer=review_scorer(),
         metadata={"variant": "learned" if (lessons or lesson_ids) else "base", "packs": packs, "platform": platform, "split": split,
-                  "buckets": buckets, "context": context},
+                  "buckets": buckets, "context": context, "bench_version": __version__},
     )

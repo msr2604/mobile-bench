@@ -18,7 +18,7 @@ from review_bench.core.diffs import changed_files, new_file_lines
 from review_bench.core.packs import load_packs
 from review_bench.core.paths import work_dir
 from review_bench.core.prompt import number_diff
-from review_bench.core.tasks import load_tasks, rewrite_tasks
+from review_bench.core.tasks import COMMIT, REPO, load_tasks, rewrite_tasks
 
 MAX_FIX_LINES = 400
 
@@ -75,8 +75,8 @@ def fix_diff(task: dict) -> str | None:
     """The fix commit's diff for the task's files, from a local clone in work/<repo name>."""
     src = task["source"]
     repo = work_dir() / src["repo"].split("/")[-1]
-    if task["origin"] != "mined" or not repo.exists():
-        return None
+    if task["origin"] != "mined" or not repo.exists() or not COMMIT.match(str(src.get("fix_commit"))) or not REPO.match(src["repo"]):
+        return None  # also covers clean tasks (fix_commit "none"); the value goes to git, so its shape is checked
     files = changed_files(task["input"]["diff"])
 
     def show(paths: list[str]) -> str:
@@ -95,7 +95,7 @@ def fix_diff(task: dict) -> str | None:
         text = show(moved) if moved else ""
     if not text:
         return None
-    lines = [ln for ln in text.splitlines() if not ln.startswith("index ")]
+    lines = [ln for ln in text.split("\n") if not ln.startswith("index ")]
     return "\n".join(lines[:MAX_FIX_LINES]) + ("\n... (fix diff truncated)" if len(lines) > MAX_FIX_LINES else "")
 
 

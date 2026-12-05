@@ -6,14 +6,31 @@ Notable changes to Mobile Review Bench. The bench version (in `review_bench/core
 
 Scores are not comparable with 0.7. Results for 0.8 are not run yet; the published numbers are still 0.7's.
 
-- 21 new test tasks (117 in all; test split 93, of which 82 diff-mode: 40 bugs in 37 pull requests and 45 clean pull requests).
+- 21 new test tasks and one older clean task retired (116 in all; test split 92, of which 81 diff-mode: 40 bugs in 37 pull requests and 44 clean pull requests).
   - 9 subtler bug tasks from Firefox, Bluesky, Immich, ente, Thunderbird and Pocket Casts.
   - 12 **decoy** clean pull requests, two per framework: correct code that looks wrong at a glance, such as a force unwrap guarded a few lines up or a closure that drops `[weak self]` because it no longer uses `self`. `labels.decoy` says what looks wrong and why it is fine. They were chosen by reading, not by running a model under test.
 - New `--context full`: the reviewer sees the whole PR commit (`input.full_diff`) instead of the trimmed diff, so the bug sits among every other change. Labels are unchanged, because both use the same new-file line numbers. Lockfiles, generated code, Xcode project files, binaries and translations are left out, and the largest unlabelled files are dropped past 1,500 changed lines or 2,500 lines in all. 50 of the 101 mined tasks have a full diff; the rest already show the whole PR. `review-bench full-diffs` builds them.
 - The extra code in full diffs was searched for real problems (Claude Opus) and each finding checked by a second model (Gemini 4 Hydrogen; Claude Sonnet for one 451-file PR that Hydrogen could not answer). The 74 confirmed ones are new `also_valid` entries; `labels.full_check` records the check.
-- Labels: new `review-bench recheck` re-labels each mined task blind (no key, no evidence note) with a fresh model session and compares; `--clean` runs a second clean search. It replaces the seven-day human re-check. All 101 mined labels are now `accepted`; disagreements are explained in `labels.notes`. One test key gained an `also_valid` line (the Wikipedia saved-list toggle).
+- Labels: new `review-bench recheck` re-labels each mined task blind (no key, no evidence note) with a fresh model session and compares; `--clean` runs a second clean search. It replaces the seven-day human re-check. All mined labels are now `accepted`; disagreements are explained in `labels.notes`. One test key gained an `also_valid` line (the Wikipedia saved-list toggle).
 - `source.fix_paths` names where the fix lands when a file moved after the PR, so the label checks can read it.
 - Label tools can use `antigravity/` and `claudecode/` models (registered as an Inspect AI provider entry point).
+
+Fixes from a review of 0.8 before its first runs:
+
+- Answer keys. The 21 spots on clean pull requests that at least four of the six reviewers flagged in the 0.7 runs were each read against the repository's code and history. 13 are real but minor and are now `also_valid`, so flagging them is no longer a false alarm. One is a real bug (a delete that addresses a checklist task by a position that can change), so that pull request was not clean: `rn-mattermost-clean-delete-checklist-task` is removed. Seven spots were not real and stay false alarms.
+- Scoring. The same file and line listed twice is credited once, so one finding cannot earn two bugs that sit close together. A reply is read as its first array that holds findings, so `[]` or `[1]` in the prose no longer hides or replaces the answer. A line number of infinity no longer crashes the scorer.
+- Diffs are split on newlines only. A form feed or Unicode line separator inside a line of code used to count as a line break and shift later line numbers; one full diff (Firefox summarizer) was rebuilt and four of its `also_valid` lines moved up by one.
+- Full diffs leave out icons and asset catalogs (`.svg`, `.xcassets`), and the name in an Xcode "Created by" header is replaced with `[name removed]`. Four full diffs were rebuilt; one task (Pocket Casts shuffle) no longer has a full diff because only assets were left.
+- Run cards. A card records the bench version the run used, not the one installed when the card is built. A run that stopped early or has fewer attempts than tasks times repeats is marked partial. `figures` skips cards with a different task count.
+- Leaderboard. A new bench version with no shared runs yet keeps the last board instead of emptying it, and the page says the figures are self-reported.
+- Shared bundles (intake). A bundle must be a JSON object with fields of the right type, numbers must be finite, a lesson must be one line of at most 400 characters, and a judgment must name a changed file of a real clean task. Only known keys are stored. One bad bundle no longer stops the weekly intake, and text from a bundle is cleaned before it is printed or written to a markdown file. `intake --file` stores the file name, not its path.
+- Values that reach git. `source.repo`, `source.pr_commit` and `source.fix_commit` must look like `owner/name` and a commit hash, and paths must be relative and not start with `-`; `validate` checks this and the tools refuse otherwise.
+- Repository mode. Snapshots drop files that coding agents load as instructions (`CLAUDE.md`, `AGENTS.md`, `.claude/` and the like), so a reviewed app cannot steer the reviewer.
+- Lesson ids built from a reviewer's own category word are reduced to a plain slug, and a lesson id that is not a safe file name is refused.
+- Licences. New `LICENSES/` folder with the AGPL-3.0, MPL-2.0 and MIT texts and the source projects' notices. One Immich task predates Immich's move to AGPL-3.0 and is now recorded as MIT. `DATA_LICENSE.md` covers `input.full_diff`.
+- Workflows. CI runs with read-only permissions; the weekly intake validates and tests its result before it opens a pull request.
+- Docs. Limitations now say that one person mined and labelled the tasks with AI assistants, that two of the checking models are also ranked, that the test split shaped the scoring rules, that five random added lines find 34% of bugs (22% with full diffs), and that Claude and Gemini ran through different tools. Task counts are corrected.
+- The package version comes from `review_bench/core/__init__.py` only.
 
 ## 0.7 updates
 

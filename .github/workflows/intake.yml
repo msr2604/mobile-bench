@@ -12,7 +12,7 @@ on:
 permissions:
   contents: write
   pull-requests: write
-  issues: write
+  issues: read
 
 jobs:
   intake:
@@ -29,6 +29,10 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: python -m review_bench intake --from-issues --repo "${{ github.repository }}" | tee intake.log
+      - name: Check that the merged result is still valid
+        run: |
+          python -m review_bench validate
+          python -m unittest discover -s tests -t .
       - name: Open a pull request if anything changed
         env:
           GH_TOKEN: ${{ github.token }}

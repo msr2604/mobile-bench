@@ -22,17 +22,18 @@ import re
 import subprocess
 from pathlib import Path
 
-from review_bench.core.diffs import new_file_lines
+from review_bench.core.diffs import lines, new_file_lines
 from review_bench.core.packs import load_packs
 from review_bench.core.tasks import validate_task
+from review_bench.mine.full import scrub
 
 
 def file_diff(repo_dir: str, commit: str, path: str, hunks: list[str] | None = None) -> str:
     out = subprocess.run(["git", "-C", repo_dir, "show", "--format=", commit, "--", path],
-                         capture_output=True, text=True, check=True).stdout.rstrip("\n")
+                         capture_output=True, check=True).stdout.decode("utf-8", errors="replace").rstrip("\n")
     if not out:
         raise ValueError(f"{commit} does not change {path}")
-    out = "\n".join(line for line in out.splitlines() if not line.startswith("index "))
+    out = scrub("\n".join(line for line in lines(out) if not line.startswith("index ")))
     if hunks:
         head, *parts = re.split(r"(?m)^(?=@@ )", out)
         def ranges(header: str) -> str | None:  # "@@ -10,6 +10,9 @@ fun x()" -> "-10,6 +10,9"
@@ -69,7 +70,7 @@ def build(spec: dict) -> tuple[dict, list[str]]:
     for k in ("_file", "_line", "_pack"):
         task.pop(k)
     lines = new_file_lines(diff)
-    report = [f"{spec['id']}: {len(diff.splitlines())} diff lines"]
+    report = [f"{spec['id']}: {len(lines(diff))} diff lines"]
     for kind, items in (("defect", spec.get("defects", [])), ("also_valid", spec.get("also_valid", []))):
         for d in items:
             spots = [(d["file"], d["line"], kind), *((d["file"], a, "alt") for a in d.get("alt_lines", []))]
@@ -86,7 +87,7 @@ def build(spec: dict) -> tuple[dict, list[str]]:
 
 def append(task: dict, out: Path) -> None:
     existing = out.read_text(encoding="utf-8") if out.exists() else ""
-    if any(line.strip() and json.loads(line).get("id") == task["id"] for line in existing.splitlines()):
+    if any(line.strip() and json.loads(line).get("id") == task["id"] for line in existing.split("\n")):
         raise ValueError(f"{task['id']} already in {out}")
     if existing and not existing.endswith("\n"):
         existing += "\n"

@@ -35,6 +35,21 @@ def _agent(args):
                  timeout=args.timeout)
 
 
+def _load_valid(allow: tuple[str, ...] = (), **selection) -> list[dict]:
+    """The selected tasks, or a refusal when any has a problem: a task's commands and paths are used as written."""
+    from impl_bench.core import tasks as T
+    from impl_bench.core import toolchains
+
+    problems: list[str] = []
+    tasks = T.load_tasks(problems=problems, **selection)
+    known = toolchains.names()
+    problems += [f"{T.where(t)} {p}" for t in tasks for p in T.validate(t, known) if p not in allow]
+    if problems:
+        raise SystemExit("\n".join(problems) + f"\n\n{len(problems)} problem(s) in the task files; nothing was run. "
+                         "`impl-bench validate` checks every task.")
+    return tasks
+
+
 def _run_and_print(tasks, args, selection) -> int:
     from impl_bench.agents.cli import available
     from impl_bench.report.render import card_summary
@@ -46,7 +61,7 @@ def _run_and_print(tasks, args, selection) -> int:
     card, path = run(tasks, agent, attempts=args.attempts, jobs=args.jobs, only=_list(args.platform),
                      selection=selection, keep=args.keep)
     print(f"\n{card_summary(card)}\nRun card: {path}")
-    return 0
+    return 1 if card["totals"]["errors"] else 0
 
 
 def cmd_doctor(args) -> int:
@@ -68,16 +83,12 @@ def cmd_doctor(args) -> int:
 
 
 def cmd_demo(args) -> int:
-    from impl_bench.core.tasks import load_tasks
-
-    return _run_and_print(load_tasks(split="demo"), args, {"split": "demo"})
+    return _run_and_print(_load_valid(split="demo"), args, {"split": "demo"})
 
 
 def cmd_run(args) -> int:
-    from impl_bench.core.tasks import load_tasks
-
     ids = _list(args.ids)
-    tasks = load_tasks(framework=args.framework, split="all" if ids else args.split, ids=ids)
+    tasks = _load_valid(framework=args.framework, split="all" if ids else args.split, ids=ids)
     if not tasks:
         raise SystemExit("No tasks match. `impl-bench tasks` lists them.")
     return _run_and_print(tasks, args, {"split": args.split, "framework": args.framework, "ids": ids,
@@ -103,7 +114,10 @@ def cmd_report(args) -> int:
 def cmd_tasks(args) -> int:
     from impl_bench.core.tasks import load_tasks, platforms
 
-    tasks = load_tasks(framework=args.framework, split=args.split or "all")
+    problems: list[str] = []
+    tasks = load_tasks(framework=args.framework, split=args.split or "all", problems=problems)
+    for p in problems:
+        print(p)
     for t in tasks:
         print(f"{t['id']:48} {t['framework']:14} {t['split']:8} {','.join(platforms(t)):16} "
               f"verified: {','.join(t['labels'].get('verified_on', [])) or '-'}")
@@ -130,7 +144,7 @@ def cmd_verify(args) -> int:
     from impl_bench.core import toolchains
     from impl_bench.verify.check import verify
 
-    matches = T.load_tasks(split="all", ids=[args.task_id])
+    matches = _load_valid(split="all", ids=[args.task_id], allow=(T.NOT_VERIFIED,))  # verifying is how it gets there
     if not matches:
         raise SystemExit(f"No task {args.task_id!r}")
     task = matches[0]

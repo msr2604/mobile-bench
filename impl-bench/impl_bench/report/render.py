@@ -49,11 +49,15 @@ def table(cards: list[dict]) -> str:
 
 def card_summary(card: dict) -> str:
     t = card["totals"]
-    lines = [f"resolved {pct(t['resolve_rate'])} of {t['attempts']} attempts; "
+    errors = t.get("errors", 0)
+    lines = [f"resolved {pct(t['resolve_rate'])} of {t['attempts'] - errors} scored attempts; "
              f"{t['solved_at_least_once']} of {t['tasks']} tasks solved at least once",
              "by platform: " + (", ".join(f"{p} {pct(v)}" for p, v in t["by_platform"].items()) or "-"),
              f"build failures {t['build_failures']}, empty patches {t['empty_patches']}, "
-             f"agent timeouts {t['agent_timeouts']}, errors {t.get('errors', 0)}"]
+             f"agent timeouts {t['agent_timeouts']}, errors {errors}"]
+    if errors:
+        lines.append(f"{errors} attempts ended in an error (see error.txt in each attempt folder); "
+                     "they are not in the resolve rate")
     if card.get("skipped"):
         lines.append(f"skipped {len(card['skipped'])} task platforms this machine cannot run (card marked partial)")
     if not card["agent"].get("tested_adapter"):

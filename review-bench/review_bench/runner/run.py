@@ -67,11 +67,15 @@ def card_from_log(log, rescore: bool = False) -> dict:
         "repeats": (log.eval.config.epochs if log.eval.config and log.eval.config.epochs else 1),
     }
     card = runcard.build_card(meta, results)
+    ran_on = (getattr(log.eval, "metadata", None) or {}).get("bench_version")
+    if ran_on and not rescore:  # the bench the reviewer actually saw, not the one installed when the card is built
+        card["bench_version"] = ran_on
     if resolved:
         card["resolved_models"] = sorted(resolved)
     cfg = log.eval.config
-    # A run limited to some samples, or with samples that never got a score, is not a full run.
-    if (cfg and (cfg.limit or cfg.sample_id)) or unscored:
+    # A run limited to some samples, stopped early, or with samples that never got a score, is not a full run.
+    incomplete = len(results) != card["totals"]["tasks"] * card["repeats"]
+    if (cfg and (cfg.limit or cfg.sample_id)) or unscored or incomplete or getattr(log, "status", "success") != "success":
         card["partial"] = True
     return card
 

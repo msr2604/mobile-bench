@@ -9,6 +9,15 @@ from collections.abc import Iterator
 HUNK = re.compile(r"^@@ -\d+(?:,\d+)? \+(\d+)")
 
 
+def lines(text: str) -> list[str]:
+    """Split on "\\n" only, as git does. str.splitlines() also breaks on form feeds and Unicode line
+    separators inside a line of code, which would shift every later line number."""
+    out = text.split("\n")
+    if out and out[-1] == "":
+        out.pop()
+    return [ln[:-1] if ln.endswith("\r") else ln for ln in out]
+
+
 def walk(diff: str) -> Iterator[tuple[str, str | None, int | None, str]]:
     """Yield (kind, path, new_line, text) for every diff line.
 
@@ -17,7 +26,7 @@ def walk(diff: str) -> Iterator[tuple[str, str | None, int | None, str]]:
     line whose code starts with "++" is still read as code.
     """
     path, n, in_header = None, None, True
-    for line in diff.splitlines():
+    for line in lines(diff):
         if line.startswith("diff --git "):
             path, n, in_header = None, None, True
             yield "header", path, None, line

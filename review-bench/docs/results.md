@@ -1,10 +1,10 @@
 # Results
 
-Full results for the current bench version. The [README](../README.md#results) shows the headline.
+Full results for bench 0.7. Bench 0.8 (more clean pull requests, decoys and full diffs) has not been run yet. The [README](../README.md#results) shows the headline.
 
 ## Diff mode
 
-Results on bench 0.7, test split: 61 diff-mode tasks (30 bugs in 28 pull requests, and 33 clean pull requests), three attempts per task. Every model ran at its High setting (high effort for Claude). The labels are still drafts.
+Results on bench 0.7, test split: 61 diff-mode tasks (30 bugs in 28 pull requests, and 33 clean pull requests), three attempts per task. Every model ran at its High setting (high effort for Claude). The labels are checked by models, not yet by a second person.
 
 | Model | Review score | Bugs found | Serious bugs found | Correct approvals | False alarms per task | Bucket agreement | Time per review |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -15,7 +15,7 @@ Results on bench 0.7, test split: 61 diff-mode tasks (30 bugs in 28 pull request
 | Claude Fable 5.2 | 47% (30–61) | 92% (84–99) | 100% | 31% (18–45) | 1.57 | 78% | 31 s |
 | Claude Haiku 5.5 | 27% (13–39) | 79% (67–90) | 81% | 16% (7–26) | 1.97 | 72% | 20 s |
 
-Brackets give a 95% range, found by resampling the tasks 2,000 times (all attempts at a task stay together). Gemini 4 Hydrogen leads, then Gemini 4 Neon and Sonnet; the three ranges overlap, so their order could change with more tasks. Opus, Fable and Haiku follow, and neighbouring models' ranges overlap. Reproduce the table with `review-bench figures --table`. Time per review is the median seconds one review took (Inspect's working time, minus any time the runner spent waiting for a free slot or a used-up quota to refill). It measures the whole route, the CLI, the plan's servers and how busy they were, as well as the model, so the same model may be faster through a paid API.
+Brackets give a 95% range, found by resampling the tasks 2,000 times (all attempts at a task stay together). Gemini 4 Hydrogen has the top score, then Gemini 4 Neon and Sonnet; the three ranges overlap, so their order is not settled and could change with more tasks. Opus, Fable and Haiku follow, and neighbouring models' ranges overlap. Reproduce the table with `review-bench figures --table`. Time per review is the median seconds one review took (Inspect's working time, minus any time the runner spent waiting for a free slot or a used-up quota to refill). It measures the whole route, the CLI, the plan's servers and how busy they were, as well as the model, so the same model may be faster through a paid API.
 
 The Claude models ran through the Claude Code CLI (`claudecode/<model>-high`), and the Gemini models through the Antigravity CLI (`antigravity/gemini-4-neon-high`, `antigravity/gemini-4-hydrogen-high`) with a Google AI plan. The Antigravity runner adds one line to the instructions telling the model it has no tools, because a tool call there ends the reply; the review prompt is otherwise the same. More models are coming soon.
 

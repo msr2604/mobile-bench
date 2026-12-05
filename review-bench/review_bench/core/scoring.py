@@ -18,31 +18,42 @@ def parse_findings(text: str) -> tuple[list[dict], bool]:
     """Pull the JSON array of findings out of a reply. Returns (findings, parsed_ok).
 
     A fenced ```json block wins; otherwise the first position where a JSON array decodes. Brackets
-    in surrounding prose ("see [1]") do not break the answer."""
+    in surrounding prose ("see [1]", "the list is []") do not break or hide the answer: an array with
+    findings in it is preferred over an empty one, and an array of non-objects is not an answer."""
     text = text or ""
-    candidates = [m.group(1) for m in FENCE.finditer(text)]
     decoder = json.JSONDecoder()
-    for raw in candidates:
-        try:
-            items = json.loads(raw)
-        except json.JSONDecodeError:
-            continue
-        if isinstance(items, list):
-            return [i for i in items if isinstance(i, dict)], True
-    for start in (i for i, ch in enumerate(text) if ch == "["):
-        try:
-            items, _ = decoder.raw_decode(text, start)
-        except json.JSONDecodeError:
-            continue
-        if isinstance(items, list) and all(isinstance(i, dict) for i in items):
-            return items, True
-    return [], False
+
+    def usable(items) -> list[dict] | None:
+        if not isinstance(items, list):
+            return None
+        objects = [i for i in items if isinstance(i, dict)]
+        return None if items and not objects else objects
+
+    def first(arrays) -> tuple[list[dict], bool] | None:
+        found = [a for a in arrays if a is not None]
+        return (next((a for a in found if a), []), True) if found else None
+
+    def fenced():
+        for m in FENCE.finditer(text):
+            try:
+                yield usable(json.loads(m.group(1)))
+            except (json.JSONDecodeError, RecursionError):
+                continue
+
+    def bare():
+        for start in (i for i, ch in enumerate(text) if ch == "["):
+            try:
+                yield usable(decoder.raw_decode(text, start)[0])
+            except (json.JSONDecodeError, RecursionError):
+                continue
+
+    return first(fenced()) or first(bare()) or ([], False)
 
 
 def _line(finding: dict) -> int | None:
     try:
         return int(finding.get("line"))
-    except (TypeError, ValueError):
+    except (TypeError, ValueError, OverflowError):  # OverflowError: a line of 1e999 reads as infinity
         return None
 
 
@@ -92,8 +103,14 @@ def score(expected: list[dict], findings: list[dict], parsed_ok: bool = True, to
     """
     # One-to-one, in the reviewer's order: each of the first TOP_K findings can be credited for one
     # defect, so spraying many findings, or one vague finding between two defects, does not pay.
+    # The same spot listed twice is one finding: it cannot be credited for two defects that sit close together.
     credited: dict[int, dict] = {}
+    spots = set()
     for f in findings[:TOP_K]:
+        spot = (str(f.get("file")), _line(f))
+        if spot in spots:
+            continue
+        spots.add(spot)
         i = next((i for i, e in enumerate(expected) if i not in credited and is_hit(f, e, tolerance)), None)
         if i is not None:
             credited[i] = f

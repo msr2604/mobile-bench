@@ -2,7 +2,10 @@
 
 1. Fix:  the fix commit, all fail_to_pass and pass_to_pass tests pass, the same way on every repeat (no flakes).
 2. Base: the base commit with the hidden test files copied in; no fail_to_pass test passes. If the base builds,
-         every pass_to_pass test must pass there too. A test that fails to compile at the base counts as failing.
+         every pass_to_pass test must pass there too. A hidden test that does not compile at the base counts as
+         failing (normal for Kotlin and Swift features: the test calls code that does not exist yet), and the fix
+         commit building in the same environment shows the build tools work. A base whose setup fails or whose
+         tests time out proves nothing and fails the check.
 """
 
 from __future__ import annotations
@@ -52,8 +55,9 @@ def verify(task: dict, platform: str, repeats: int = 3, log_dir: Path | None = N
         git.copy_files_from(repo, src["gold_commit"], exp["test_files"], base)
         status, outcome, _ = execute.run_platform(base, task, platform, f2p + p2p, logs / f"{platform}-base.log")
         report["base_status"] = status
-        if status == "setup_failed":
-            report["problems"].append("base commit: setup failed, so its test results prove nothing")
+        if status not in (scoring.OK, "build_failed"):
+            report["problems"].append(f"base commit: {status}, so its test results prove nothing "
+                                      f"(see {platform}-base.log)")
         passing = sorted(t for t in f2p if outcome.get(t))
         if passing:
             report["problems"].append(f"base commit: fail_to_pass tests already pass: {passing}")

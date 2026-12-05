@@ -27,11 +27,13 @@ An attempt is **resolved** when, on every platform the task lists, the build suc
 cd mobile-bench/impl-bench
 python3 -m venv .venv && source .venv/bin/activate && pip install -e .   # Python 3.11+, no other dependencies
 impl-bench doctor                                         # what this machine can build, which agents are installed
-impl-bench demo --agent claude-code --model sonnet        # two small demo tasks, about a minute
+impl-bench demo --agent claude-code --model sonnet        # two small demo tasks, about a minute; the agent gets a shell
 impl-bench report
 ```
 
 The demo tasks need only Node.js. They check that an agent is set up; they are not part of any result.
+
+**Nothing here is sandboxed.** By default the agent may run shell commands on this machine as you; add `--no-shell` to let it only read and edit files. Scoring then builds and runs the code the agent wrote, and each task's setup, build and test commands, also as you. Run only tasks and agents you trust, or run inside a virtual machine or container.
 
 ## Agents
 
@@ -41,12 +43,15 @@ Agents run through their own command-line tools, signed in with your own account
 | --- | --- | --- |
 | `claude-code` | Claude Code (`claude -p`) | Your Claude login |
 | `codex` | OpenAI Codex CLI (`codex exec`) | Your ChatGPT login |
-| `gemini` | Gemini CLI (`gemini -p`) | The CLI's own sign-in or `GEMINI_API_KEY` |
+| `gemini` | Gemini CLI (`gemini -p`) | The CLI's own sign-in or `GEMINI_API_KEY`. Google retired Gemini CLI for personal accounts in June 2026 (Antigravity replaced it), so you need a plan that still has it |
 | `command` | Any agent you can start from a shell | Up to the agent |
 
 ```bash
-impl-bench run --split test --agent codex --model gpt-5.5 --attempts 3
+impl-bench run --split demo --agent codex --model gpt-5.5 --attempts 3    # works today: the demo tasks
+impl-bench run --split test --agent codex --model gpt-5.5 --attempts 3    # coming with the first real tasks
 ```
+
+Only the demo tasks exist so far, so `--split test` finds no tasks yet.
 
 See [docs/agents.md](docs/agents.md) for what each agent may do and how to add one, and [how it works](docs/how-it-works.md#running) for every run option.
 
@@ -58,8 +63,18 @@ One JSONL file per framework in [tasks/](tasks/): Compose, Android Views, SwiftU
 
 - **No real-app tasks yet.** 0.2 adds the first verified Android tasks.
 - **Unit tests only** (JVM, XCTest, `flutter test`, Jest). Instrumented and UI tests come later.
-- **No sandbox.** Agents run on your machine. One with shell access could find the cached source clones, which hold the real fixes; the prompt asks it not to, but nothing enforces that. Claude Code with `--no-shell` stays in its folder. For results you publish, run agents in a virtual machine or container.
+- **No sandbox.** Agents run on your machine, and so do the build and the tests of the code they write. An agent with shell access could find the cached source clones, which hold the real fixes; the prompt asks it not to, but nothing enforces that. Claude Code with `--no-shell` stays in its folder. For results you publish, run agents in a virtual machine or container.
 - **Codex and Gemini adapters** follow each tool's documented flags but have not been checked end to end yet.
+
+### Known limits
+
+Scoring replaces only the files a task lists as `test_files`. An agent can still pass without really solving the task by changing:
+
+- other source files the tests import, such as helpers, fixtures or mocks;
+- test or build configuration, so that tests are skipped or reported differently;
+- `pass_to_pass` test files that the real change did not touch.
+
+Protected paths and container runs are planned for when real tasks arrive. Until then, read `patch.diff` in the attempt folder before trusting a result.
 
 ## License
 

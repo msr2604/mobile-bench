@@ -4,9 +4,9 @@ import unittest
 import unittest.mock
 from pathlib import Path
 
-from review_bench.core import lessonfile, prompt, runcard, scoring
+from review_bench.core import diffs, lessonfile, prompt, runcard, scoring
 from review_bench.core.packs import load_packs, select_packs
-from review_bench.core.tasks import load_tasks, validate_all
+from review_bench.core.tasks import git_ref, load_tasks, validate_all, validate_task
 
 EXPECTED = [{"category": "accessibility", "tags": ["missing_label"], "file": "app/src/Row.kt", "line": 20, "severity": "high"}]
 
@@ -268,6 +268,59 @@ class Files(unittest.TestCase):
             self.assertEqual(lessonfile.load_all(root, "accepted")[0].lesson, "Check X.")
             self.assertEqual(lessonfile.reviewer_tips(root), ["Check X."])
 
+
+
+class Hardening(unittest.TestCase):
+    """Fixes from the December 2026 review: scoring loopholes, odd line breaks, values that reach git."""
+
+    def test_same_spot_twice_is_credited_once(self):
+        key = [{"file": "A.kt", "line": 10, "category": "correctness", "severity": "high"},
+               {"file": "A.kt", "line": 12, "category": "lifecycle", "severity": "high"}]
+        twice = [{"file": "A.kt", "line": 11, "category": "correctness"}] * 2
+        self.assertEqual(scoring.score(key, twice)["found"], [0])
+        both = [{"file": "A.kt", "line": 10, "category": "correctness"}, {"file": "A.kt", "line": 12, "category": "lifecycle"}]
+        self.assertEqual(scoring.score(key, both)["found"], [0, 1])
+
+    def test_parse_prefers_the_array_with_findings(self):
+        finding = '[{"file": "A.kt", "line": 3, "category": "correctness"}]'
+        self.assertEqual(len(scoring.parse_findings(f"The list was [] before. {finding}")[0]), 1)
+        self.assertEqual(scoring.parse_findings("No problems: []"), ([], True))
+        self.assertEqual(scoring.parse_findings("See [1] and [2, 3]."), ([], False))
+        self.assertEqual(scoring.parse_findings('```json\n["looks fine"]\n```'), ([], False))
+        self.assertEqual(scoring.score([], [{"file": "A.kt", "line": 1e999}])["false_positives"], 1)  # no crash on an infinite line
+
+    def test_only_newlines_split_a_diff(self):
+        diff = ("diff --git a/A.kt b/A.kt\n--- a/A.kt\n+++ b/A.kt\n@@ -1,2 +1,3 @@\n one\n"
+                "+two\u2028still two\x0cand still\n three\r\n")
+        self.assertEqual(sorted(n for _, n in diffs.new_file_lines(diff)), [1, 2, 3])
+        self.assertEqual(diffs.new_file_lines(diff)[("A.kt", 3)], " three")
+
+    def test_values_that_reach_git_are_checked(self):
+        task = next(t for t in load_tasks() if t["origin"] == "mined")
+        pack = load_packs()[task["_pack"]]
+        self.assertEqual(validate_task(task, pack), [])
+        for bad in ("--output=/tmp/x", "HEAD", "abc; rm -rf ~"):
+            hostile = {**task, "source": {**task["source"], "pr_commit": bad}}
+            self.assertTrue(any("pr_commit" in p for p in validate_task(hostile, pack)), bad)
+            with self.assertRaises(ValueError):
+                git_ref(hostile, "pr_commit")
+        hostile = {**task, "source": {**task["source"], "repo": "../../etc"}}
+        self.assertTrue(any("owner/name" in p for p in validate_task(hostile, pack)))
+
+    def test_snapshot_drops_agent_instruction_files(self):
+        import tempfile
+        from pathlib import Path
+
+        from review_bench.runner.context import strip_agent_files
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            for rel in ("CLAUDE.md", "app/AGENTS.md", ".claude/settings.json", "app/.cursor/rules/a.mdc", "app/Main.kt", "README.md"):
+                (root / rel).parent.mkdir(parents=True, exist_ok=True)
+                (root / rel).write_text("x")
+            strip_agent_files(root)
+            left = sorted(str(p.relative_to(root)) for p in root.rglob("*") if p.is_file())
+            self.assertEqual(left, ["README.md", "app/Main.kt"])
 
 if __name__ == "__main__":
     unittest.main()

@@ -62,18 +62,18 @@ def collect(log_paths: list[str]) -> list[dict]:
                     continue
                 try:
                     line = int(f.get("line"))
-                except (TypeError, ValueError):
+                except (TypeError, ValueError, OverflowError):
                     continue
-                name = str(f.get("file", "")).split("/")[-1]
-                spots[(task["id"], name, line // SPOT_LINES)].append({
+                # The changed file this finding names (two files in one PR can share a base name).
+                full = next((p for p in changed_files(task["input"]["diff"]) if scoring.same_path(f.get("file", ""), p)), None)
+                if not full:
+                    continue  # a finding on a file that is not in the diff cannot become also_valid
+                spots[(task["id"], full, line // SPOT_LINES)].append({
                     "model": log.eval.model, "mode": mode, "line": line, "severity": f.get("severity"),
                     "category": f.get("category"), "why": f.get("why", ""),
                 })
     out = []
-    for (task_id, name, _), alarms in spots.items():
-        full = next((p for p in changed_files(tasks[task_id]["input"]["diff"]) if p.split("/")[-1] == name), None)
-        if not full:
-            continue  # a finding on a file that is not in the diff cannot become also_valid
+    for (task_id, full, _), alarms in spots.items():
         lines = sorted(a["line"] for a in alarms)
         out.append({"task": task_id, "file": full, "line": lines[len(lines) // 2], "alarms": alarms})
     return out

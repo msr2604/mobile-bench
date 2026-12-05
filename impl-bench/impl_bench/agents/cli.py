@@ -7,6 +7,8 @@
 
 The agent runs in a folder holding only the task's checkout. With shell access it can build and run tests;
 without it, only read and edit files (Claude Code and Gemini honour this; Codex always has a sandboxed shell).
+An agent must exit with code 0 when it has finished; any other exit code is treated as a broken run, not as a
+failed attempt.
 """
 
 from __future__ import annotations
@@ -92,12 +94,25 @@ def run(agent: Agent, prompt: str, workdir: Path, log_path: Path) -> AgentResult
             proc.communicate(prompt.encode("utf-8") if stdin else None, timeout=agent.timeout)
             timed_out = False
         except subprocess.TimeoutExpired:
-            _kill(proc)
             timed_out = True
+        finally:
+            _kill(proc)  # after a normal exit too: nothing the agent started may still run while its work is scored
     result = AgentResult(None if timed_out else proc.returncode, time.monotonic() - start, timed_out)
     if agent.kind == "claude-code":
         result.details = claude_details(log_path)
     return result
+
+
+def failure(result: AgentResult) -> str | None:
+    """Why a run says nothing about the agent's work: the tool crashed or could not start (sign-in, rate limit,
+    wrong flags). None after a normal exit, and after a timeout, whose unfinished work is still scored."""
+    if result.timed_out:
+        return None
+    if result.exit_code != 0:
+        return f"the agent exited with code {result.exit_code} (see agent.log)"
+    if result.details.get("is_error"):
+        return "the agent reported an error (see agent.log)"
+    return None
 
 
 def _kill(proc: subprocess.Popen) -> None:

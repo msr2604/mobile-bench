@@ -6,6 +6,7 @@ and test ids, and runs `impl-bench verify` before the task is added to tasks/.
 
 from __future__ import annotations
 
+import os
 import re
 import subprocess
 from pathlib import Path
@@ -23,7 +24,9 @@ TRAILERS = re.compile(r"^(Signed-off-by|Co-authored-by|Reviewed-by|Change-Id):.*
 
 
 def _git(clone: Path, *args: str) -> str:
-    return subprocess.run(["git", "-C", str(clone), *args], capture_output=True, text=True, check=True).stdout
+    # The user's and the machine's git configuration are not read, so they cannot change the output.
+    env = {**os.environ, "GIT_CONFIG_GLOBAL": os.devnull, "GIT_CONFIG_NOSYSTEM": "1"}
+    return subprocess.run(["git", "-C", str(clone), *args], capture_output=True, text=True, check=True, env=env).stdout
 
 
 def clean_message(text: str) -> str:
@@ -43,7 +46,8 @@ def find(clone: Path, framework: str, since: str, max_files: int = 5, limit: int
         if len(parts) < 2:
             continue
         sha, parent = parts[0], parts[1]
-        files = _git(clone, "diff", "--name-only", parent, sha).split()
+        # -z: paths exactly as stored, so names with spaces or non-ASCII letters stay whole.
+        files = [f for f in _git(clone, "diff", "--name-only", "-z", "--no-ext-diff", parent, sha).split("\0") if f]
         tests = [f for f in files if TEST_PATH.search(f)]
         code = [f for f in files if f not in tests and f.endswith(exts)]
         if tests and code and len(code) <= max_files:

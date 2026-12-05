@@ -2,15 +2,15 @@
 
 Review Bench is a work in progress. This page records what exists today, what is planned for version 1, and what is out of scope. Suggestions are welcome as issues.
 
-## Current state (0.7)
+## Current state (0.8)
 
 - Six framework packs: Jetpack Compose, Android Views, SwiftUI, UIKit, Flutter and React Native.
-- 96 tasks: 45 mined bugs and 35 clean pull requests from 13 open-source apps, and 16 seeded bugs. Eleven mined tasks need repository context.
+- 116 tasks: 54 mined bugs and 46 clean pull requests (12 with a decoy) from 13 open-source apps, and 16 seeded bugs. Eleven mined tasks need repository context.
 - Scoring by file and line, with the first five findings credited one bug each, correct approvals on clean pull requests, and a review score that combines the two.
-- Repository-context mode (`--context repo`) for `claudecode/` models.
+- Whole-PR diffs (`--context full`) and repository-context mode (`--context repo`, for `claudecode/` models).
 - A feedback loop: lessons proposed from runs, lesson trials on the dev split, sharing, and a weekly intake of shared results.
 - Onboarding commands: `doctor`, `init`, `quickstart` and `report`.
-- Baselines for four Claude models in diff and repository mode, with 95% ranges. Results for more models are coming soon.
+- Baselines on bench 0.7 for four Claude models and two Gemini models, with 95% ranges. Bench 0.8 has not been run yet.
 
 ## Version 1
 

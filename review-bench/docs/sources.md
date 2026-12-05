@@ -1,23 +1,23 @@
 # Source projects
 
-Mined tasks come from open-source mobile apps. This page lists the projects used so far and candidates for more tasks. Licences were read from the GitHub API; per-task attribution is in [THIRD_PARTY_NOTICES.md](../THIRD_PARTY_NOTICES.md).
+Mined tasks come from open-source mobile apps. This page lists the projects used so far and candidates for more tasks. Licences were read from the GitHub API and, where a project changed licence, from its licence file at the task's commit; per-task attribution is in [THIRD_PARTY_NOTICES.md](../THIRD_PARTY_NOTICES.md) and the licence texts are in [LICENSES/](../LICENSES/README.md). This project is not affiliated with or endorsed by any of them.
 
 ## In use
 
 | Project | Packs | Licence | Tasks |
 | --- | --- | --- | --- |
-| [Automattic/pocket-casts-ios](https://github.com/Automattic/pocket-casts-ios) | swiftui, uikit | MPL-2.0 | 12 |
+| [Automattic/pocket-casts-ios](https://github.com/Automattic/pocket-casts-ios) | swiftui, uikit | MPL-2.0 | 14 |
+| [bluesky-social/social-app](https://github.com/bluesky-social/social-app) | react_native | MIT | 12 |
 | [wikimedia/apps-android-wikipedia](https://github.com/wikimedia/apps-android-wikipedia) | android_views, compose | Apache-2.0 | 12 |
-| [bluesky-social/social-app](https://github.com/bluesky-social/social-app) | react_native | MIT | 8 |
-| [immich-app/immich](https://github.com/immich-app/immich) | flutter | AGPL-3.0 | 8 |
-| [thunderbird/thunderbird-android](https://github.com/thunderbird/thunderbird-android) | android_views, compose | Apache-2.0 | 8 |
-| [Automattic/pocket-casts-android](https://github.com/Automattic/pocket-casts-android) | android_views, compose | MPL-2.0 | 6 |
+| [Automattic/pocket-casts-android](https://github.com/Automattic/pocket-casts-android) | android_views, compose | MPL-2.0 | 10 |
+| [thunderbird/thunderbird-android](https://github.com/thunderbird/thunderbird-android) | android_views, compose | Apache-2.0 | 10 |
+| [immich-app/immich](https://github.com/immich-app/immich) | flutter | AGPL-3.0 (MIT before February 2024) | 9 |
+| [ente-io/ente](https://github.com/ente-io/ente) | flutter | AGPL-3.0 | 6 |
+| [mozilla-mobile/firefox-ios](https://github.com/mozilla-mobile/firefox-ios) | uikit | MPL-2.0 | 6 |
 | [wikimedia/wikipedia-ios](https://github.com/wikimedia/wikipedia-ios) | swiftui, uikit | MIT | 6 |
-| [mattermost/mattermost-mobile](https://github.com/mattermost/mattermost-mobile) | react_native | Apache-2.0 | 5 |
-| [duckduckgo/Android](https://github.com/duckduckgo/Android) | android_views | Apache-2.0 | 4 |
-| [mozilla-mobile/firefox-ios](https://github.com/mozilla-mobile/firefox-ios) | uikit | MPL-2.0 | 4 |
-| [ente-io/ente](https://github.com/ente-io/ente) | flutter | AGPL-3.0 | 3 |
-| [Dimillian/IceCubesApp](https://github.com/Dimillian/IceCubesApp) | swiftui | AGPL-3.0 | 2 |
+| [duckduckgo/Android](https://github.com/duckduckgo/Android) | android_views | Apache-2.0 | 5 |
+| [Dimillian/IceCubesApp](https://github.com/Dimillian/IceCubesApp) | swiftui | AGPL-3.0 | 4 |
+| [mattermost/mattermost-mobile](https://github.com/mattermost/mattermost-mobile) | react_native | Apache-2.0 | 4 |
 | [duckduckgo/apple-browsers](https://github.com/duckduckgo/apple-browsers) | uikit | Apache-2.0 | 2 |
 
 ## Candidates

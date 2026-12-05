@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from collections import Counter, defaultdict
 from dataclasses import dataclass, field
 
@@ -9,6 +10,11 @@ MIN_REPEAT = 2  # a pattern must show up at least this often to become a lesson
 WEAK_RECALL = 0.34
 MIN_BUCKET_DEFECTS = 3
 NOISY_FP_PER_TASK = 0.25  # findings outside the answer key, per dev task, in one bucket
+
+
+def _slug(word) -> str:
+    """A reviewer's own category word, reduced to a plain slug before it goes into a lesson id (a file name)."""
+    return re.sub(r"[^a-z0-9_]+", "-", str(word).lower()).strip("-")[:40] or "other"
 
 
 @dataclass
@@ -55,7 +61,7 @@ def observe(cards: list[dict]) -> list[Observation]:
     for (exp, given), hits in wrong.items():
         if len(hits) >= MIN_REPEAT:
             obs.append(Observation(
-                "wrong_bucket", f"authoring-bucket-boundary-{exp}-vs-{given}", "authoring", len(hits),
+                "wrong_bucket", f"authoring-bucket-boundary-{exp}-vs-{_slug(given)}", "authoring", len(hits),
                 {r["split"] for _, r, _ in hits}, sorted({f"{c['run_id']}:{r['task_id']}" for c, r, _ in hits}),
                 {"expected": exp, "given": given},
             ))
@@ -84,10 +90,11 @@ def observe(cards: list[dict]) -> list[Observation]:
     if dev:
         fp = Counter(b for _, r in dev for b in r.get("false_positive_buckets") or [])
         for bucket, n in fp.items():
+            slug = _slug(bucket)
             per_task = n / len(dev)
             if n >= MIN_REPEAT and per_task >= NOISY_FP_PER_TASK:
                 obs.append(Observation(
-                    "noisy_bucket", f"reviewer-noise-{bucket}", "reviewer", n, {"dev"},
+                    "noisy_bucket", f"reviewer-noise-{slug}", "reviewer", n, {"dev"},
                     sorted({c["run_id"] for c, _ in dev}), {"bucket": bucket, "per_task": round(per_task, 2)},
                 ))
         found, total = Counter(), Counter()

@@ -73,6 +73,9 @@ SPECIFIC = [
 ]
 
 
+MAX_LESSON = 400
+
+
 def lint(lesson: Lesson, task_ids: set[str] = frozenset()) -> list[str]:
     """Problems that make a lesson specific to one run instead of generic."""
     text = f"{lesson.title} {lesson.lesson} {lesson.why} {lesson.how_to_apply}"
@@ -80,6 +83,9 @@ def lint(lesson: Lesson, task_ids: set[str] = frozenset()) -> list[str]:
     problems += [f"mentions task id '{t}'" for t in task_ids if t and t in text]
     if len(lesson.lesson) < 40:
         problems.append("lesson statement is too short to be useful")
+    # The lesson goes into the reviewer's system prompt word for word, so it stays one short sentence or two.
+    if len(lesson.lesson) > MAX_LESSON or "\n" in lesson.lesson.strip() or "\r" in lesson.lesson:
+        problems.append(f"lesson statement must be one line of at most {MAX_LESSON} characters")
     return problems
 
 
@@ -97,6 +103,8 @@ def lesson_path(lesson: Lesson, root: Path | None = None) -> Path:
 def save(lesson: Lesson, root: Path | None = None) -> Path:
     if lesson.scope not in SCOPES or lesson.status not in STATUSES:
         raise ValueError(f"bad scope/status: {lesson.scope}/{lesson.status}")
+    if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]{0,120}", str(lesson.id)) or ".." in lesson.id:
+        raise ValueError(f"bad lesson id (it becomes a file name): {lesson.id!r}")
     root = root or lessons_dir()
     for status in STATUSES:  # a lesson lives in exactly one status folder
         old = root / status / f"{lesson.id}.md"

@@ -15,7 +15,8 @@ import json
 from collections import defaultdict
 from pathlib import Path
 
-from review_bench.community.bundle import parse_issue_body, problems
+from review_bench.core.diffs import changed_files
+from review_bench.community.bundle import RUN_KEYS, parse_issue_body, plain, problems
 from review_bench.core import lessonfile
 from review_bench.core.paths import community_dir, leaderboard_dir
 from review_bench.core.scoring import SPOT_LINES
@@ -31,10 +32,17 @@ def submissions_dir() -> Path:
 def merge(bundle: dict, reporter: str, source: str = "") -> dict:
     """Merge one bundle. Returns counts. Raises ValueError if the bundle is invalid."""
     bad = problems(bundle)
-    task_ids = {t["id"] for t in load_tasks()}
+    if bad:  # stop here: nothing below may run on a bundle of the wrong shape
+        raise ValueError("; ".join(bad[:5]))
+    bundle = {**bundle, **{k: bundle.get(k, []) for k in ("runs", "lessons", "judgments")}}
+    tasks = {t["id"]: t for t in load_tasks()}
     for d in bundle["lessons"]:  # also reject lessons that name a task
         fields = {k: v for k, v in d.items() if k in lessonfile.Lesson.__dataclass_fields__}
-        bad += [f"lesson {d['id']}: {p}" for p in lessonfile.lint(lessonfile.Lesson(**fields), task_ids)]
+        bad += [f"lesson {d['id']}: {p}" for p in lessonfile.lint(lessonfile.Lesson(**fields), set(tasks))]
+    for j in bundle["judgments"]:  # a judgment must point at a changed file of a real clean task
+        t = tasks.get(j["task"])
+        if not t or not t["expected"].get("clean") or j["file"] not in changed_files(t["input"]["diff"]):
+            bad.append(f"judgment {plain(j['task'], 80)!r}: not a changed file of a clean task")
     if bad:
         raise ValueError("; ".join(bad[:5]))
     counts = {"runs": 0, "lessons_new": 0, "lessons_updated": 0, "judgments": 0}
@@ -44,7 +52,8 @@ def merge(bundle: dict, reporter: str, source: str = "") -> dict:
         path = submissions_dir() / f"{run['run_id']}.json"
         if path.exists():
             continue
-        path.write_text(json.dumps({**run, "submitted_by": reporter, "source": source}, indent=2) + "\n", encoding="utf-8")
+        kept = {k: run.get(k) for k in RUN_KEYS}  # unknown keys from a stranger's bundle are dropped
+        path.write_text(json.dumps({**kept, "submitted_by": reporter, "source": source}, indent=2, allow_nan=False) + "\n", encoding="utf-8")
         counts["runs"] += 1
 
     existing = {x.id: x for x in lessonfile.load_all()}
@@ -82,7 +91,8 @@ def merge(bundle: dict, reporter: str, source: str = "") -> dict:
             if key in seen:
                 continue
             seen.add(key)
-            f.write(json.dumps({**j, "reporter": reporter}) + "\n")
+            kept = {k: j.get(k) for k in ("task", "file", "line", "verdict", "severity", "category", "judge", "date")}
+            f.write(json.dumps({**kept, "note": plain(j.get("note") or "", 300), "reporter": reporter}) + "\n")
             counts["judgments"] += 1
     return counts
 
@@ -114,8 +124,8 @@ def promote() -> dict:
     lines = ["# also_valid candidates", "",
              f"Alarms on clean tasks that at least {ACCEPT_REPORTERS} people's judges called real. A maintainer checks each one and",
              "adds it to the task's `expected.also_valid` in a pull request (keys never change automatically).", ""]
-    lines += [f"- `{task}` {file} line {v['line']}: {len(v['real'])} real vs {len(v['noise'])} noise. {v['notes'][0]}"
-              for (task, file, _), v in candidates] or ["None yet."]
+    lines += [f"- `{plain(task, 120)}` `{plain(file, 200)}` line {int(v['line'])}: {len(v['real'])} real vs {len(v['noise'])} noise. "
+              f"`{plain(v['notes'][0], 300)}`" for (task, file, _), v in candidates] or ["None yet."]
     (community_dir() / "also_valid_candidates.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
     return {"lessons_accepted": accepted, "also_valid_candidates": len(candidates)}
 

@@ -3,9 +3,10 @@
 from __future__ import annotations
 
 import json
+import re
 from pathlib import Path
 
-from review_bench.core.diffs import new_file_lines
+from review_bench.core.diffs import changed_files, new_file_lines
 from review_bench.core.packs import Pack, select_packs
 from review_bench.core.taxonomy import BUCKETS, TAGS
 
@@ -25,7 +26,7 @@ def rewrite_tasks(update) -> int:
     for pack in load_packs().values():
         if not pack.tasks_file.exists():
             continue
-        lines = pack.tasks_file.read_text(encoding="utf-8").splitlines()
+        lines = pack.tasks_file.read_text(encoding="utf-8").rstrip("\n").split("\n")  # not splitlines(): a diff may hold U+2028
         dirty = False
         for i, line in enumerate(lines):
             if not line.strip():
@@ -111,6 +112,18 @@ def _label_problems(labels: dict) -> list[str]:
     return problems
 
 
+REPO = re.compile(r"^[A-Za-z0-9][\w.-]*/[A-Za-z0-9][\w.-]*$")
+COMMIT = re.compile(r"^[0-9a-f]{7,40}$")
+
+
+def git_ref(task: dict, key: str) -> str:
+    """source.pr_commit or source.fix_commit, only if it is a plain commit hash (it goes to a git command)."""
+    value = task["source"].get(key)
+    if not isinstance(value, str) or not COMMIT.match(value) or not REPO.match(str(task["source"].get("repo"))):
+        raise ValueError(f"{task.get('id')}: source.{key} or source.repo is not a plain commit hash / owner/name")
+    return value
+
+
 def validate_task(task: dict, pack: Pack) -> list[str]:
     problems = [f"missing '{k}'" for k in REQUIRED if k not in task]
     if problems:
@@ -131,6 +144,17 @@ def validate_task(task: dict, pack: Pack) -> list[str]:
         problems.append("source.repo and source.license are required")
     if task["origin"] == "mined" and not (src.get("pr_commit") and src.get("fix_commit")):
         problems.append("mined tasks need source.pr_commit and source.fix_commit")
+    if task["origin"] == "mined":  # these values are passed to git, so their shape is checked, not trusted
+        if not REPO.match(str(src.get("repo"))):
+            problems.append("source.repo must look like owner/name")
+        if not COMMIT.match(str(src.get("pr_commit"))):
+            problems.append("source.pr_commit must be a commit hash")
+        if src.get("fix_commit") != "none" and not COMMIT.match(str(src.get("fix_commit"))):
+            problems.append("source.fix_commit must be a commit hash or 'none'")
+        paths = changed_files(task["input"].get("diff", "")) + changed_files(task["input"].get("full_diff") or "")
+        paths += list(src.get("fix_paths") or [])
+        if any(not isinstance(f, str) or f.startswith(("-", "/")) or ".." in f.split("/") for f in paths):
+            problems.append("file paths must be relative, stay inside the repository and not start with '-'")
     problems += _label_problems(task["labels"])
     diff = task["input"].get("diff", "")
     if not task["input"].get("title") or not diff:

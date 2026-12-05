@@ -10,6 +10,7 @@ the only identity.
 from __future__ import annotations
 
 import json
+import math
 import re
 import shutil
 import subprocess
@@ -56,15 +57,29 @@ RATE_KEYS = ("recall", "high_severity_recall", "clean_pass_rate", "bucket_agreem
 COUNT_KEYS = ("tasks", "attempts", "defects", "parse_failures", "clean_tasks")
 
 
+MAX_JUDGMENTS = 500
+TEXT_FIELDS = ("title", "lesson", "why", "how_to_apply", "scope", "status")
+
+
+def plain(text, limit: int = 200) -> str:
+    """Text from a stranger, made safe to print in a log, a PR body or a markdown file: one line, no
+    control characters, no backticks (they would close a code span or fence), cut to `limit`."""
+    s = "".join(ch if ch.isprintable() else " " for ch in str(text)).replace("`", "'")
+    return " ".join(s.split())[:limit]
+
+
 def _run_problems(r: dict) -> list[str]:
-    rid = str(r.get("run_id"))
+    rid = repr(plain(r.get("run_id"), 80))  # shown in messages that reach the intake log and PR body
     out = []
     if not isinstance(r.get("run_id"), str) or not SAFE_ID.match(r["run_id"]) or ".." in r["run_id"]:
-        out.append(f"run {rid!r}: run_id must be letters, digits, '.', '_' or '-'")
+        out.append(f"run {rid}: run_id must be letters, digits, '.', '_' or '-'")
     if not isinstance(r.get("model"), str) or not SAFE_ID.match(r["model"].replace("/", "_")):
         out.append(f"run {rid}: model name has unexpected characters")
     if not isinstance(r.get("selection"), dict):
         out.append(f"run {rid}: selection must be an object")
+    for k in ("created", "bench_version", "variant"):  # the leaderboard compares and prints these
+        if not isinstance(r.get(k), str) or len(r[k]) > 80:
+            out.append(f"run {rid}: {k} must be a short text value")
     rm = r.get("resolved_models")
     if rm is not None and (not isinstance(rm, list) or not all(isinstance(m, str) and SAFE_ID.match(m) for m in rm)):
         out.append(f"run {rid}: resolved_models must be a list of model ids")
@@ -76,17 +91,19 @@ def _run_problems(r: dict) -> list[str]:
             out.append(f"run {rid}: totals.{k} is missing")
     for k in RATE_KEYS:
         v = t.get(k)
-        if v is not None and (not isinstance(v, (int, float)) or not 0 <= v <= 1):
+        if v is not None and (not isinstance(v, (int, float)) or isinstance(v, bool) or not 0 <= v <= 1):
             out.append(f"run {rid}: totals.{k} must be between 0 and 1")
     for k in COUNT_KEYS + ("false_positives_per_task", "median_review_s"):
         v = t.get(k)
-        if v is not None and (not isinstance(v, (int, float)) or v < 0):
+        if v is not None and (not isinstance(v, (int, float)) or isinstance(v, bool) or not math.isfinite(v) or v < 0):
             out.append(f"run {rid}: totals.{k} must be a non-negative number")
     return out
 
 
 def problems(bundle: dict) -> list[str]:
     """Everything a bundle must satisfy before anything from it is written. Bundles come from strangers."""
+    if not isinstance(bundle, dict):
+        return ["a bundle must be a JSON object"]
     out = []
     if bundle.get("schema") != SCHEMA:
         out.append(f"schema must be {SCHEMA}")
@@ -99,21 +116,34 @@ def problems(bundle: dict) -> list[str]:
         out += _run_problems(r) if isinstance(r, dict) else ["each run must be an object"]
     for d in bundle.get("lessons", []):
         if not isinstance(d, dict) or not isinstance(d.get("id"), str) or not SAFE_ID.match(d["id"]) or ".." in d["id"]:
-            out.append(f"lesson id {str(d.get('id') if isinstance(d, dict) else d)!r} must be letters, digits, '.', '_' or '-'")
+            out.append(f"lesson id {plain(d.get('id') if isinstance(d, dict) else d, 80)!r} must be letters, digits, '.', '_' or '-'")
+            continue
+        shape = [f"{k} must be text" for k in TEXT_FIELDS if k in d and not isinstance(d[k], str)]
+        if not isinstance(d.get("trials", []), list) or not all(isinstance(t, dict) for t in d.get("trials", [])):
+            shape.append("trials must be a list of objects")
+        splits = d.get("source_splits", [])
+        if not isinstance(splits, list) or not all(isinstance(s, str) for s in splits):
+            shape.append("source_splits must be a list of names")
+        if shape:
+            out += [f"lesson {d['id']}: {s}" for s in shape]
             continue
         try:
             lesson = lessonfile.Lesson(**{k: v for k, v in d.items() if k in lessonfile.Lesson.__dataclass_fields__})
         except TypeError as exc:
-            out.append(f"lesson {d.get('id')}: {exc}")
+            out.append(f"lesson {d['id']}: {plain(exc)}")
             continue
         if lesson.scope not in lessonfile.SCOPES:
             out.append(f"lesson {lesson.id}: unknown scope")
         out += [f"lesson {lesson.id}: {p}" for p in lessonfile.lint(lesson)]
+    if len(bundle.get("judgments", [])) > MAX_JUDGMENTS:
+        out.append(f"at most {MAX_JUDGMENTS} judgments per bundle")
     for j in bundle.get("judgments", []):
         ok = (isinstance(j, dict) and j.get("verdict") in ("real", "noise") and isinstance(j.get("task"), str)
-              and isinstance(j.get("file"), str) and isinstance(j.get("line"), int) and not isinstance(j.get("line"), bool))
+              and isinstance(j.get("file"), str) and isinstance(j.get("line"), int) and not isinstance(j.get("line"), bool)
+              and j["line"] > 0)
         if not ok:
-            out.append(f"judgment {j.get('task') if isinstance(j, dict) else j}: needs task, file, an integer line and verdict real|noise")
+            out.append(f"judgment {plain(j.get('task') if isinstance(j, dict) else j, 80)!r}: needs task, file, a positive integer line "
+                       "and verdict real|noise")
     return out
 
 
@@ -142,7 +172,7 @@ def parse_issue_body(body: str) -> dict | None:
     raw = body.split(marker, 1)[1].split("```", 1)[0]
     try:
         return json.loads(raw)
-    except json.JSONDecodeError:
+    except (json.JSONDecodeError, RecursionError):  # RecursionError: thousands of nested brackets
         return None
 
 
