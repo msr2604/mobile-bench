@@ -8,18 +8,19 @@ Results on bench 0.8, test split: 81 diff-mode tasks (40 bugs in 37 pull request
 
 | Model | Review score | Bugs found | Serious bugs found | Correct approvals | False alarms per task | Bucket agreement | Time per review |
 | --- | --- | --- | --- | --- | --- | --- | --- |
+| Gemini 4 Hydrogen | 75% (65–84) | 87% (77–95) | 90% | 67% (53–79) | 0.95 | 88% | 31 s |
 | Claude Sonnet 5.5 | 75% (65–84) | 94% (87–100) | 97% | 62% (49–75) | 1.06 | 92% | 14 s |
 | Claude Opus 5.5 | 60% (47–71) | 92% (86–98) | 100% | 45% (32–58) | 1.55 | 90% | 14 s |
 | Claude Fable 5.2 | 51% (37–65) | 92% (85–99) | 100% | 36% (23–49) | 1.47 | 87% | 30 s |
 | Claude Haiku 5.5 | 21% (11–31) | 79% (68–89) | 77% | 12% (6–20) | 1.98 | 75% | 22 s |
 
-Brackets give a 95% range, found by resampling the tasks 2,000 times (all attempts at a task stay together). Sonnet has the top score. Its range overlaps Opus's, only just touches Fable's and is well clear of Haiku's. Reproduce the table with `review-bench figures --table`. Time per review is the median seconds one review took (Inspect's working time, minus any time the runner spent waiting for a free slot or a used-up quota to refill). It measures the whole route, the CLI, the plan's servers and how busy they were, as well as the model, so the same model may be faster through a paid API.
+Brackets give a 95% range, found by resampling the tasks 2,000 times (all attempts at a task stay together). Gemini 4 Hydrogen and Sonnet share the top score (75.4% and 74.9% before rounding) with almost the same range, so their order is not settled. Sonnet's range overlaps Opus's, only just touches Fable's and is well clear of Haiku's. Reproduce the table with `review-bench figures --table`. Time per review is the median seconds one review took (Inspect's working time, minus any time the runner spent waiting for a free slot or a used-up quota to refill). It measures the whole route, the CLI, the plan's servers and how busy they were, as well as the model, so the same model may be faster through a paid API.
 
-The Claude models ran through the Claude Code CLI (`claudecode/<model>-high`). Gemini 4 Hydrogen and Gemini 4 Neon have not finished on bench 0.8 yet; their [bench 0.7 results](#bench-07) are below. More models are coming soon.
+The Claude models ran through the Claude Code CLI (`claudecode/<model>-high`), and Gemini 4 Hydrogen through the Antigravity CLI (`antigravity/gemini-4-hydrogen-high`) with a Google AI plan. The Antigravity runner adds one line to the instructions telling the model it has no tools, because a tool call there ends the reply; the review prompt is otherwise the same. Gemini 4 Neon has not finished on bench 0.8 yet; its [bench 0.7 results](#bench-07) are below. More models are coming soon.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="images/tradeoff-dark.svg">
-  <img alt="Scatter of bugs found against correct approvals for four Claude models, trimmed diff" src="images/tradeoff-light.svg" width="100%">
+  <img alt="Scatter of bugs found against correct approvals for four Claude models and Gemini 4 Hydrogen, trimmed diff" src="images/tradeoff-light.svg" width="100%">
 </picture>
 
 <picture>
@@ -27,7 +28,7 @@ The Claude models ran through the Claude Code CLI (`claudecode/<model>-high`). G
   <img alt="Heatmap of the share of bugs found per model and kind of bug" src="images/buckets-light.svg" width="100%">
 </picture>
 
-Finding bugs and leaving clean code alone pull in different directions. Sonnet, Opus and Fable find more than nine bugs in ten, so what separates them is how often they raise a false alarm on a clean pull request: Sonnet passes 62% of them, Opus 45%, Fable 36% and Haiku 12%. No model passes more than about 75% of clean pull requests even at the top of its range, which leaves real room to improve.
+Finding bugs and leaving clean code alone pull in different directions. Sonnet, Opus and Fable find more than nine bugs in ten, so what separates the models is how often they raise a false alarm on a clean pull request: Gemini 4 Hydrogen passes 67% of them, Sonnet 62%, Opus 45%, Fable 36% and Haiku 12%. Hydrogen trades bugs for quiet: it finds 87% of the bugs, fewer than any Claude model but Haiku. No model passes more than about 80% of clean pull requests even at the top of its range, which leaves real room to improve.
 
 ## Full diffs
 
@@ -35,12 +36,13 @@ With `--context full` the reviewer sees the whole pull request instead of the pa
 
 | Model | Review score | Bugs found | Serious bugs found | Correct approvals | False alarms per task | Bucket agreement | Time per review |
 | --- | --- | --- | --- | --- | --- | --- | --- |
+| Gemini 4 Hydrogen | 76% (66–84) | 87% (77–95) | 93% | 67% (54–80) | 0.96 | 88% | 37 s |
 | Claude Sonnet 5.5 | 71% (61–80) | 88% (79–96) | 93% | 60% (47–73) | 1.05 | 91% | 16 s |
 | Claude Opus 5.5 | 57% (45–68) | 82% (72–92) | 87% | 44% (31–57) | 1.44 | 90% | 16 s |
 | Claude Fable 5.2 | 45% (31–58) | 91% (83–98) | 97% | 30% (19–43) | 1.42 | 87% | 34 s |
 | Claude Haiku 5.5 | 29% (17–40) | 74% (63–85) | 83% | 18% (10–28) | 1.86 | 80% | 26 s |
 
-The order stays the same and most scores drop a few points. Bugs found falls the most for Opus (10 points) and Sonnet (6 points), while Fable barely changes. Haiku's score rises, but its ranges are wide and overlap with its diff-mode run. Reproduce with `review-bench figures --table --context full`.
+Gemini 4 Hydrogen's numbers barely change, so it moves just ahead of Sonnet, though their ranges still overlap. The Claude models keep their order and most of their scores drop a few points. Bugs found falls the most for Opus (10 points) and Sonnet (6 points), while Fable barely changes. Haiku's score rises, but its ranges are wide and overlap with its diff-mode run. Reproduce with `review-bench figures --table --context full`.
 
 ## By framework
 
@@ -48,6 +50,7 @@ Bugs found per framework, diff mode. The bracket gives the number of bugs in the
 
 | Model | Android Views (10) | Compose (6) | Flutter (5) | React Native (6) | SwiftUI (4) | UIKit (9) |
 | --- | --- | --- | --- | --- | --- | --- |
+| Gemini 4 Hydrogen | 93% | 83% | 80% | 100% | 83% | 78% |
 | Claude Sonnet 5.5 | 100% | 100% | 93% | 100% | 75% | 89% |
 | Claude Opus 5.5 | 90% | 100% | 100% | 94% | 92% | 85% |
 | Claude Fable 5.2 | 100% | 100% | 100% | 94% | 75% | 81% |
@@ -68,7 +71,7 @@ Earlier results on bench 0.7, test split: 61 diff-mode tasks (30 bugs in 28 pull
 | Claude Fable 5.2 | 47% (30–61) | 92% (84–99) | 100% | 31% (18–45) | 1.57 | 78% | 31 s |
 | Claude Haiku 5.5 | 27% (13–39) | 79% (67–90) | 81% | 16% (7–26) | 1.97 | 72% | 20 s |
 
-The Gemini models ran through the Antigravity CLI (`antigravity/gemini-4-neon-high`, `antigravity/gemini-4-hydrogen-high`) with a Google AI plan. The Antigravity runner adds one line to the instructions telling the model it has no tools, because a tool call there ends the reply; the review prompt is otherwise the same. On 0.7, Gemini 4 Hydrogen had the top score, then Gemini 4 Neon and Sonnet, with overlapping ranges.
+The Gemini models ran through the Antigravity CLI with a Google AI plan. On 0.7, Gemini 4 Hydrogen had the top score, then Gemini 4 Neon and Sonnet, with overlapping ranges.
 
 ### Effort
 

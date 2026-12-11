@@ -4,7 +4,7 @@ Notable changes to Mobile Review Bench. The bench version (in `review_bench/core
 
 ## 0.8.0 (unreleased)
 
-Scores are not comparable with 0.7. Published results are now 0.8's for the four Claude models (High effort, diff and full diffs, three attempts); Gemini 4 Hydrogen and Gemini 4 Neon are still being run, and their 0.7 results stay in `docs/results.md`. The leaderboard now shows bench 0.8.
+Scores are not comparable with 0.7. Published results are now 0.8's for the four Claude models and Gemini 4 Hydrogen (High setting, diff and full diffs, three attempts); Gemini 4 Neon is still being run, and its 0.7 results stay in `docs/results.md`. The leaderboard now shows bench 0.8.
 
 - 21 new test tasks and one older clean task retired (116 in all; test split 92, of which 81 diff-mode: 40 bugs in 37 pull requests and 44 clean pull requests).
   - 9 subtler bug tasks from Firefox, Bluesky, Immich, ente, Thunderbird and Pocket Casts.

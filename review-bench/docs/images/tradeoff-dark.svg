@@ -36,6 +36,8 @@
 <text x="273.7" y="127.6" fill="#f0efec" font-size="13" text-anchor="end" font-weight="400" >Claude Fable 5.2</text>
 <circle cx="338.2" cy="123.6" r="6" fill="#3987e5" stroke="#1a1a19" stroke-width="2"/>
 <text x="285.7" y="110.6" fill="#f0efec" font-size="13" text-anchor="start" font-weight="400" >Claude Opus 5.5</text>
+<circle cx="470.0" cy="159.0" r="6" fill="#3987e5" stroke="#1a1a19" stroke-width="2"/>
+<text x="480.0" y="163.0" fill="#f0efec" font-size="13" text-anchor="start" font-weight="400" >Gemini 4 Hydrogen</text>
 <circle cx="142.7" cy="204.6" r="6" fill="#3987e5" stroke="#1a1a19" stroke-width="2"/>
 <text x="152.7" y="208.6" fill="#f0efec" font-size="13" text-anchor="start" font-weight="400" >Claude Haiku 5.5</text>
 </svg>

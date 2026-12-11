@@ -9,6 +9,7 @@ see [CONTRIBUTING.md](../CONTRIBUTING.md).
 
 | Model | Review score | Bugs found | Serious bugs found | Correct approvals | False alarms per task | Time per review | Contributors |
 | --- | --- | --- | --- | --- | --- | --- | --- |
+| antigravity/gemini-4-hydrogen-high | 75% | 87% | 90% | 67% | 0.95 | 31 s | 1 |
 | claudecode/sonnet-high | 75% | 94% | 97% | 62% | 1.06 | 14 s | 1 |
 | claudecode/opus-high | 60% | 92% | 100% | 45% | 1.55 | 14 s | 1 |
 | claudecode/fable-high | 51% | 92% | 100% | 36% | 1.47 | 30 s | 1 |

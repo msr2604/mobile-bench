@@ -3,6 +3,18 @@
   "test_tasks": 81,
   "rows": [
     {
+      "model": "antigravity/gemini-4-hydrogen-high",
+      "bench": "0.8",
+      "contributors": 1,
+      "recall": 0.8667,
+      "high_severity_recall": 0.9,
+      "clean_pass_rate": 0.6667,
+      "false_positives_per_task": 0.9547,
+      "bucket_agreement": 0.875,
+      "median_review_s": 31.4,
+      "review_score": 0.7537
+    },
+    {
       "model": "claudecode/sonnet-high",
       "bench": "0.8",
       "contributors": 1,
