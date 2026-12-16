@@ -9,7 +9,7 @@ Scores are not comparable with 0.7. Published results are now 0.8's for the four
 - 21 new test tasks and one older clean task retired (116 in all; test split 92, of which 81 diff-mode: 40 bugs in 37 pull requests and 44 clean pull requests).
   - 9 subtler bug tasks from Firefox, Bluesky, Immich, ente, Thunderbird and Pocket Casts.
   - 12 **decoy** clean pull requests, two per framework: correct code that looks wrong at a glance, such as a force unwrap guarded a few lines up or a closure that drops `[weak self]` because it no longer uses `self`. `labels.decoy` says what looks wrong and why it is fine. They were chosen by reading, not by running a model under test.
-- New `--context full`: the reviewer sees the whole PR commit (`input.full_diff`) instead of the trimmed diff, so the bug sits among every other change. Labels are unchanged, because both use the same new-file line numbers. Lockfiles, generated code, Xcode project files, binaries and translations are left out, and the largest unlabelled files are dropped past 1,500 changed lines or 2,500 lines in all. 50 of the 101 mined tasks have a full diff; the rest already show the whole PR. `review-bench full-diffs` builds them.
+- New `--context full`: the reviewer sees the whole PR commit (`input.full_diff`) instead of the trimmed diff, so the bug sits among every other change. Labels are unchanged, because both use the same new-file line numbers. Lockfiles, generated code, Xcode project files, binaries and translations are left out, and the largest unlabelled files are dropped past 1,500 changed lines or 2,500 lines in all. 48 of the 100 mined tasks have a full diff; the rest already show the whole PR. `review-bench full-diffs` builds them.
 - The extra code in full diffs was searched for real problems (Claude Opus) and each finding checked by a second model (Gemini 4 Hydrogen; Claude Sonnet for one 451-file PR that Hydrogen could not answer). The 74 confirmed ones are new `also_valid` entries; `labels.full_check` records the check.
 - Labels: new `review-bench recheck` re-labels each mined task blind (no key, no evidence note) with a fresh model session and compares; `--clean` runs a second clean search. It replaces the seven-day human re-check. All mined labels are now `accepted`; disagreements are explained in `labels.notes`. One test key gained an `also_valid` line (the Wikipedia saved-list toggle).
 - `source.fix_paths` names where the fix lands when a file moved after the PR, so the label checks can read it.
@@ -31,6 +31,14 @@ Fixes from a review of 0.8 before its first runs:
 - Workflows. CI runs with read-only permissions; the weekly intake validates and tests its result before it opens a pull request.
 - Docs. Limitations now say that one person mined and labelled the tasks with AI assistants, that two of the checking models are also ranked, that the test split shaped the scoring rules, that five random added lines find 34% of bugs (22% with full diffs), and that Claude and Gemini ran through different tools. Task counts are corrected.
 - The package version comes from `review_bench/core/__init__.py` only.
+
+Corrections to the docs, 15 December 2026 (no scores, keys or code changed):
+
+- Related work said no benchmark scores AI review of mobile pull requests. That was wrong: Qodo's has 13 and GitHub's ReviewBench at least 3. The page now also covers SWR-Bench, which scored clean pull requests first, and CRBugBench.
+- Results show how much the review score depends on low-severity findings, and compare models task by task.
+- Limitations name two clean test pull requests that probably contain a real bug, report a check of 72 credited findings, and add a stronger no-model baseline (57% of bugs in diff mode).
+- The claim that full diffs cost the Claude models a few points is narrowed: bugs found falls for Opus and Sonnet, and no review score changes by more than chance could explain.
+- Implementation Bench is described as a harness preview.
 
 ## 0.7 updates
 

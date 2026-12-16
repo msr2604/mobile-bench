@@ -34,7 +34,7 @@ flowchart LR
 
 - **116 tasks** across Jetpack Compose, Android Views, SwiftUI, UIKit, Flutter and React Native: 54 real bugs and 46 clean pull requests from 13 open-source apps, plus 16 seeded bugs. 12 of the clean pull requests contain a decoy: code that looks wrong at a glance but is correct.
 - **Two diff sizes.** By default the reviewer sees the PR trimmed to the code around each bug. `--context full` shows the whole PR instead, so the bug is buried among every other change.
-- **A bug counts as found** when one of the first five findings names the right file within two lines. Anything else is a false alarm.
+- **A bug counts as found** when one of the first five findings names the right file within two lines. Any other finding is a false alarm, unless it matches a smaller problem the answer key already accepts as real.
 - **The review score** is the harmonic mean of bugs found and correct approvals, so a reviewer has to do both to score well.
 
 Details: [how it works](docs/how-it-works.md) and [how tasks are labelled](docs/task-collection.md).
@@ -43,7 +43,7 @@ Details: [how it works](docs/how-it-works.md) and [how tasks are labelled](docs/
 
 Bench 0.8, test split: 81 tasks (40 bugs in 37 tasks and 44 clean pull requests), three attempts each. Every model ran at its High setting (high effort for Claude). Brackets give a 95% range. **Correct approvals** is the share of clean pull requests where the reviewer raised no false alarm, as a good human reviewer would approve them. **Time per review** is the median seconds one review took through the route used (Claude Code CLI or Antigravity CLI), so it reflects the route and its servers as well as the model.
 
-Gemini 4 Neon has not finished on 0.8 yet; its bench 0.7 results are in [full results](docs/results.md#bench-07).
+Gemini 4 Neon has finished the trimmed diff on 0.8 but not the full diff, and will be added when both are done; its bench 0.7 results are in [full results](docs/results.md#bench-07).
 
 **Trimmed diff** (default):
 
@@ -70,7 +70,9 @@ Gemini 4 Neon has not finished on 0.8 yet; its bench 0.7 results are in [full re
   <img alt="Scatter of bugs found against correct approvals for four Claude models and Gemini 4 Hydrogen, trimmed diff" src="docs/images/tradeoff-light.svg" width="100%">
 </picture>
 
-Finding bugs is the easy part: Sonnet, Opus and Fable find more than nine in ten. What separates the models is false alarms. Gemini 4 Hydrogen and Sonnet share the top score by different routes: Hydrogen raises the fewest false alarms and passes 67% of the clean pull requests but finds 87% of the bugs, while Sonnet finds 94% and passes 62%. Their ranges overlap almost entirely, so neither is ahead. Opus passes 45% and Fable 36%. Showing the whole pull request costs the Claude models a few points, as the bug is harder to spot among the other changes (Opus finds 10 points fewer bugs); Hydrogen's score does not change. On bench 0.7, the Claude Code CLI's default effort changed the Claude scores by only a few points ([details](docs/results.md#effort)), and letting the reviewer read the whole repository barely changed them.
+Finding bugs is the easy part: Sonnet, Opus and Fable find more than nine in ten. What separates the models is false alarms. Gemini 4 Hydrogen and Sonnet share the top score by different routes: Hydrogen raises the fewest false alarms and passes 67% of the clean pull requests but finds 87% of the bugs, while Sonnet finds 94% and passes 62%. Their ranges overlap almost entirely, so neither is ahead. Opus passes 45% and Fable 36%. With the whole pull request in view, Opus finds 10 points fewer bugs and Sonnet 7; no model's review score changes by more than chance could explain. On bench 0.7, the Claude Code CLI's default effort changed the Claude scores by only a few points ([details](docs/results.md#effort)), and letting the reviewer read the whole repository barely changed them.
+
+**The ranking depends on how small comments are counted.** One low-severity comment is enough to fail a clean pull request. If low-severity findings are ignored, Sonnet scores 85%, Opus 78%, Hydrogen 76%, Fable 74% and Haiku 41% on the trimmed diff, so treat the review score as a measure of restraint as much as of skill ([details](docs/results.md#severity)).
 
 [Full results](docs/results.md): ranges for every number, repository mode, and results by framework and kind of bug. [Leaderboard](leaderboard/LEADERBOARD.md): self-reported runs shared with `review-bench share` (so far only the maintainer's own).
 
@@ -95,11 +97,12 @@ It runs on any provider [Inspect AI](https://inspect.aisi.org.uk) supports (Open
 
 ## Limitations
 
-- **Small.** 40 test bugs and 44 clean pull requests give wide ranges, and the gaps between neighbouring models are often within them; per-framework numbers are only indicative. Most test bugs (24 of 40) are correctness bugs.
+- **Small, and partly too easy.** Every model finds the bugs in about 60% of the bug tasks on every attempt, so the rest decide the differences. 40 test bugs and 44 clean pull requests give wide ranges, and the gaps between neighbouring models are often within them; per-framework numbers are only indicative. Most test bugs (24 of 40) are correctness bugs, and many of those are general logic errors rather than mobile-specific ones. The default test split has no accessibility, compatibility or localization bugs.
 - **One person, model-checked labels.** One person mined and labelled the tasks, working with AI assistants (Claude). Every bug's answer key traces to a fix commit. A clean pull request has no such proof: it is clean because no later fix touched it and two model checks found nothing. No second person has reviewed the labels.
-- **The checkers are also ranked.** Claude Opus and Gemini 4 Hydrogen checked the labels and are among the models scored, which may favour them.
+- **Some clean labels are wrong.** In December 2026 a model audited 22 of the 44 clean test pull requests, including the 14 that no model passes reliably. It judged two to contain a real bug (`swiftui-icecubes-clean-lists-widget` and `flutter-ente-clean-auth-theme-persist`; later commits in both apps support this) and 11 to contain a smaller real problem the key does not accept. No person has confirmed these judgements yet. Keys are frozen within a version, so the published scores still include all of them; they will be corrected in the next version. Leaving out the two moves each score by one or two points.
+- **The checkers are also ranked.** Claude Opus and Gemini 4 Hydrogen checked the labels and are among the models scored, which may favour them. Hydrogen found nothing to block on the clean pull requests it checked, and it also ranks first on correct approvals.
 - **The test split shaped the rules.** Scoring rules and accepted extra findings (`also_valid`) were adjusted after looking at runs on the test split, so scores are likely higher than on truly unseen tasks.
-- **Location, not reasoning.** A finding counts by file and line; its explanation is not judged. Five randomly chosen added lines find 34% of the bugs in diff mode (22% with full diffs), so read "bugs found" against that floor.
+- **Location, not reasoning.** A finding counts by file and line; its explanation is not judged. In a sample of 72 credited findings, 66 (92%) described the same bug as the key, as judged by a model. Five randomly chosen added lines find 34% of the bugs in diff mode (22% with full diffs). A simple script with no model does better: picking five evenly spaced added lines that look like program logic finds 57% (38% with full diffs). Read "bugs found" against that floor.
 - **Different routes.** Claude ran through the Claude Code CLI and Gemini through the Antigravity CLI, which needs one extra instruction line. Some of the gap between the two families may come from the route, not the model.
 - **Public code and keys.** Models may have seen these apps, or their fixes, in training, and the answer keys are in this repository. There is no private held-out split yet.
 

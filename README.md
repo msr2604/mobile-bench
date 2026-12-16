@@ -5,18 +5,18 @@ Benchmarks for AI on mobile engineering work: Android, iOS, Flutter and React Na
 [![CI](https://github.com/msr2604/mobile-bench/actions/workflows/ci.yml/badge.svg)](https://github.com/msr2604/mobile-bench/actions/workflows/ci.yml)
 [![Code: Apache-2.0](https://img.shields.io/badge/code-Apache--2.0-blue)](LICENSE)
 
-> **Status: work in progress.** Review Bench is usable today with early results. Implementation Bench runs end to end on demo tasks; tasks from real apps are being collected. More models coming soon.
+> **Status: work in progress.** Review Bench is usable today with early results; read its [limitations](review-bench/README.md#limitations) before relying on the ranking. Implementation Bench is a preview of the harness: it runs end to end on two demo tasks and has no tasks from real apps yet.
 
 General coding benchmarks say little about mobile work: lifecycle and process death, main-thread rules, offline data, platform permissions, accessibility and six UI frameworks with different failure modes. Mobile Bench measures AI tools on that work, with tasks taken from real open-source apps.
 
 | Benchmark | Question it answers | Status |
 | --- | --- | --- |
-| [Review Bench](review-bench/) | Does an AI reviewer find real bugs in a mobile pull request, without raising false alarms on clean ones? | 0.8, 116 tasks; six models measured on 0.7 |
-| [Implementation Bench](impl-bench/) | Can an AI agent implement or fix a mobile feature so that it builds and its tests pass? | 0.1, harness and demo tasks; real-app tasks in progress |
+| [Review Bench](review-bench/) | Does an AI reviewer find real bugs in a mobile pull request, without raising false alarms on clean ones? | 0.8, 116 tasks; five models measured |
+| [Implementation Bench](impl-bench/) | Can an AI agent implement or fix a mobile feature so that it builds and its tests pass? | 0.1, harness preview; two demo tasks, no real-app tasks yet |
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="review-bench/docs/images/tradeoff-dark.svg">
-  <img alt="Scatter of bugs found against correct approvals for four Claude models and two Gemini models" src="review-bench/docs/images/tradeoff-light.svg" width="100%">
+  <img alt="Scatter of bugs found against correct approvals for four Claude models and Gemini 4 Hydrogen" src="review-bench/docs/images/tradeoff-light.svg" width="100%">
 </picture>
 
 *From Review Bench: the models that find the most bugs are not the ones that best leave clean pull requests alone. See the [full results](review-bench/README.md#results).*

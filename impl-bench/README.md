@@ -2,7 +2,7 @@
 
 Can an AI coding agent implement or fix a feature in a real mobile app so that it builds and its tests pass?
 
-> **Status: work in progress (0.1).** The harness, the agent adapters and two demo tasks work end to end. Tasks from real apps are being collected and verified; there are no results on real apps yet.
+> **Status: harness preview (0.1).** The harness and two small Node.js demo tasks work end to end. There are no mobile tasks and no results yet.
 
 Each task is a change that really happened in an open-source app. The agent gets the repository at the commit before the change and a plain-language description. Its work is then checked with tests it never saw: the ones written with the real change.
 
@@ -19,7 +19,7 @@ flowchart LR
     B -->|any fail| NO["Not resolved"]
 ```
 
-An attempt is **resolved** when, on every platform the task lists, the build succeeds, the tests the real change made pass, and no test that passed before breaks. Flutter and React Native tasks can list both Android and iOS, so a fix that breaks one platform fails. Details: [how it works](docs/how-it-works.md).
+An attempt is **resolved** when, on every platform the task lists, the build succeeds, the tests the real change made pass, and none of the task's listed `pass_to_pass` tests breaks. Flutter and React Native tasks can list both Android and iOS, so a fix that breaks one platform fails. Details: [how it works](docs/how-it-works.md).
 
 ## Quick start
 
@@ -57,7 +57,7 @@ See [docs/agents.md](docs/agents.md) for what each agent may do and how to add o
 
 ## Tasks
 
-One JSONL file per framework in [tasks/](tasks/): Compose, Android Views, SwiftUI, UIKit, Flutter and React Native, plus `demo`. A task joins the test split only after `impl-bench verify` shows its tests pass at the fix (three times) and fail before it, on every platform it lists. See [task format](docs/task-format.md) and [task collection](docs/task-collection.md).
+Only `demo.jsonl` exists in [tasks/](tasks/) so far. Real tasks will go in one JSONL file per framework: Compose, Android Views, SwiftUI, UIKit, Flutter and React Native. A task joins the test split only after `impl-bench verify` shows its tests pass at the fix (three times) and fail before it, on every platform it lists. See [task format](docs/task-format.md) and [task collection](docs/task-collection.md).
 
 ## Limitations
 

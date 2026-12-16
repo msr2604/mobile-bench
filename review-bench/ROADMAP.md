@@ -10,7 +10,15 @@ Review Bench is a work in progress. This page records what exists today, what is
 - Whole-PR diffs (`--context full`) and repository-context mode (`--context repo`, for `claudecode/` models).
 - A feedback loop: lessons proposed from runs, lesson trials on the dev split, sharing, and a weekly intake of shared results.
 - Onboarding commands: `doctor`, `init`, `quickstart` and `report`.
-- Baselines on bench 0.7 for four Claude models and two Gemini models, with 95% ranges. Bench 0.8 has not been run yet.
+- Bench 0.8 results for four Claude models and Gemini 4 Hydrogen, on trimmed and full diffs, with 95% ranges. Gemini 4 Neon is in progress.
+
+## Next version (0.9)
+
+- Decide in advance which findings count against a clean pull request, and report scores at more than one severity cut-off.
+- Have people, not only models, label the clean pull requests, and report how often they agree. Correct the labels listed in the README's limitations.
+- Add the no-model baseline to the results, and report decoy tasks separately.
+- Record the date of each pull request and fix, and publish results per task.
+- Mark each bug as mobile-specific or general.
 
 ## Version 1
 
@@ -27,7 +35,6 @@ Review Bench is a work in progress. This page records what exists today, what is
 
 - More context tasks, and context mode for every model provider.
 - Accessibility tasks based on screenshots.
-- A companion benchmark for implementing and fixing mobile features.
 
 ## Out of scope
 
@@ -52,7 +59,7 @@ Runs with repository access (`--context repo`) are reported separately from diff
 
 | Risk | Mitigation |
 | --- | --- |
-| Labels are subjective | Answer keys come only from fix commits or planted changes. Each mined key has an AI check against its fix commit; a second human review, done blind at least a week later, is planned for every test label. Corrections are welcome as issues |
+| Labels are subjective | Answer keys come only from fix commits or planted changes. Each mined key has an AI check against its fix commit; a second model labels it again without seeing the key. Review by a second person is planned, starting with the clean pull requests. Corrections are welcome as issues |
 | Models may have seen the code in training | Prefer recent fixes, and add a private held-out split |
 | The test split shaped the scoring rules | Its answer keys are frozen from 0.6; changes need a new bench version and fresh runs |
 | Some buckets are rare in history | Seed tasks for those buckets |
