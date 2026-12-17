@@ -15,7 +15,7 @@ Review Bench is a work in progress. This page records what exists today, what is
 ## Next version (0.9)
 
 - Decide in advance which findings count against a clean pull request, and report scores at more than one severity cut-off.
-- Have people, not only models, label the clean pull requests, and report how often they agree. Correct the labels listed in the README's limitations.
+- Correct the labels listed in the README's limitations, using later fix commits and checks by more than one model family.
 - Add the no-model baseline to the results, and report decoy tasks separately.
 - Record the date of each pull request and fix, and publish results per task.
 - Mark each bug as mobile-specific or general.
@@ -59,7 +59,7 @@ Runs with repository access (`--context repo`) are reported separately from diff
 
 | Risk | Mitigation |
 | --- | --- |
-| Labels are subjective | Answer keys come only from fix commits or planted changes. Each mined key has an AI check against its fix commit; a second model labels it again without seeing the key. Review by a second person is planned, starting with the clean pull requests. Corrections are welcome as issues |
+| Labels are subjective | Answer keys come only from fix commits or planted changes. Each mined key has an AI check against its fix commit; a second model labels it again without seeing the key. Clean labels are checked against later commits in the same repository. Corrections are welcome as issues |
 | Models may have seen the code in training | Prefer recent fixes, and add a private held-out split |
 | The test split shaped the scoring rules | Its answer keys are frozen from 0.6; changes need a new bench version and fresh runs |
 | Some buckets are rare in history | Seed tasks for those buckets |
