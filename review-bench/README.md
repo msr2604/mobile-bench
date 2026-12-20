@@ -7,7 +7,7 @@ Can an AI reviewer find the real bug in a mobile pull request, and stay quiet wh
 [![Labels: CC BY 4.0](https://img.shields.io/badge/labels-CC%20BY%204.0-lightgrey)](DATA_LICENSE.md)
 [![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-blue)](pyproject.toml)
 
-> **Status: work in progress.** Labels are checked by models but not yet by a second person, and four Claude models and Gemini 4 Hydrogen have been measured on bench 0.8 so far. Gemini 4 Neon and more models are coming soon.
+> **Status: work in progress.** Labels are checked by models and against later commits, and six models have been measured on bench 0.8 so far: four Claude models, Gemini 4 Hydrogen and Gemini 4 Neon. More models are coming soon.
 
 Review Bench gives an AI reviewer real pull requests from open-source Android, iOS, Flutter and React Native apps. Some introduced a bug that was fixed later; some are clean. It scores whether the reviewer points to the bug at the right file and line, and whether it leaves clean pull requests alone.
 
@@ -43,14 +43,13 @@ Details: [how it works](docs/how-it-works.md) and [how tasks are labelled](docs/
 
 Bench 0.8, test split: 81 tasks (40 bugs in 37 tasks and 44 clean pull requests), three attempts each. Every model ran at its High setting (high effort for Claude). Brackets give a 95% range. **Correct approvals** is the share of clean pull requests where the reviewer raised no false alarm, as a good human reviewer would approve them. **Time per review** is the median seconds one review took through the route used (Claude Code CLI or Antigravity CLI), so it reflects the route and its servers as well as the model.
 
-Gemini 4 Neon has finished the trimmed diff on 0.8 but not the full diff, and will be added when both are done; its bench 0.7 results are in [full results](docs/results.md#bench-07).
-
 **Trimmed diff** (default):
 
 | Model | Review score | Bugs found | Correct approvals | False alarms per task | Time per review |
 | --- | --- | --- | --- | --- | --- |
 | Gemini 4 Hydrogen | **75%** (65–84) | 87% | 67% | 0.95 | 31 s |
 | Claude Sonnet 5.5 | **75%** (65–84) | 94% | 62% | 1.06 | 14 s |
+| Gemini 4 Neon | 67% (55–78) | 95% | 52% | 1.31 | 110 s |
 | Claude Opus 5.5 | 60% (47–71) | 92% | 45% | 1.55 | 14 s |
 | Claude Fable 5.2 | 51% (37–65) | 92% | 36% | 1.47 | 30 s |
 | Claude Haiku 5.5 | 21% (11–31) | 79% | 12% | 1.98 | 22 s |
@@ -61,18 +60,19 @@ Gemini 4 Neon has finished the trimmed diff on 0.8 but not the full diff, and wi
 | --- | --- | --- | --- | --- | --- |
 | Gemini 4 Hydrogen | **76%** (66–84) | 87% | 67% | 0.96 | 37 s |
 | Claude Sonnet 5.5 | 71% (61–80) | 88% | 60% | 1.05 | 16 s |
+| Gemini 4 Neon | 67% (54–78) | 91% | 53% | 1.28 | 119 s |
 | Claude Opus 5.5 | 57% (45–68) | 82% | 44% | 1.44 | 16 s |
 | Claude Fable 5.2 | 45% (31–58) | 91% | 30% | 1.42 | 34 s |
 | Claude Haiku 5.5 | 29% (17–40) | 74% | 18% | 1.86 | 26 s |
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/tradeoff-dark.svg">
-  <img alt="Scatter of bugs found against correct approvals for four Claude models and Gemini 4 Hydrogen, trimmed diff" src="docs/images/tradeoff-light.svg" width="100%">
+  <img alt="Scatter of bugs found against correct approvals for four Claude models, Gemini 4 Hydrogen and Gemini 4 Neon, trimmed diff" src="docs/images/tradeoff-light.svg" width="100%">
 </picture>
 
-Finding bugs is the easy part: Sonnet, Opus and Fable find more than nine in ten. What separates the models is false alarms. Gemini 4 Hydrogen and Sonnet share the top score by different routes: Hydrogen raises the fewest false alarms and passes 67% of the clean pull requests but finds 87% of the bugs, while Sonnet finds 94% and passes 62%. Their ranges overlap almost entirely, so neither is ahead. Opus passes 45% and Fable 36%. With the whole pull request in view, Opus finds 10 points fewer bugs and Sonnet 7; no model's review score changes by more than chance could explain. On bench 0.7, the Claude Code CLI's default effort changed the Claude scores by only a few points ([details](docs/results.md#effort)), and letting the reviewer read the whole repository barely changed them.
+Finding bugs is the easy part: Gemini 4 Neon, Sonnet, Opus and Fable find more than nine in ten. What separates the models is false alarms. Gemini 4 Hydrogen and Sonnet share the top score by different routes: Hydrogen raises the fewest false alarms and passes 67% of the clean pull requests but finds 87% of the bugs, while Sonnet finds 94% and passes 62%. Their ranges overlap almost entirely, so neither is ahead. Gemini 4 Neon finds the most bugs (95%) but passes only 52%, which puts it third. Opus passes 45% and Fable 36%. With the whole pull request in view, Opus finds 10 points fewer bugs and Sonnet 7; no model's review score changes by more than chance could explain. On bench 0.7, the Claude Code CLI's default effort changed the Claude scores by only a few points ([details](docs/results.md#effort)), and letting the reviewer read the whole repository barely changed them.
 
-**The ranking depends on how small comments are counted.** One low-severity comment is enough to fail a clean pull request. If low-severity findings are ignored, Sonnet scores 85%, Opus 78%, Hydrogen 76%, Fable 74% and Haiku 41% on the trimmed diff, so treat the review score as a measure of restraint as much as of skill ([details](docs/results.md#severity)).
+**The ranking depends on how small comments are counted.** One low-severity comment is enough to fail a clean pull request. If low-severity findings are ignored, Sonnet scores 85%, Opus 78%, Hydrogen 76%, Neon and Fable 74%, and Haiku 41% on the trimmed diff, so treat the review score as a measure of restraint as much as of skill ([details](docs/results.md#severity)).
 
 [Full results](docs/results.md): ranges for every number, repository mode, and results by framework and kind of bug. [Leaderboard](leaderboard/LEADERBOARD.md): self-reported runs shared with `review-bench share` (so far only the maintainer's own).
 

@@ -10,7 +10,7 @@ Review Bench is a work in progress. This page records what exists today, what is
 - Whole-PR diffs (`--context full`) and repository-context mode (`--context repo`, for `claudecode/` models).
 - A feedback loop: lessons proposed from runs, lesson trials on the dev split, sharing, and a weekly intake of shared results.
 - Onboarding commands: `doctor`, `init`, `quickstart` and `report`.
-- Bench 0.8 results for four Claude models and Gemini 4 Hydrogen, on trimmed and full diffs, with 95% ranges. Gemini 4 Neon is in progress.
+- Bench 0.8 results for four Claude models, Gemini 4 Hydrogen and Gemini 4 Neon, on trimmed and full diffs, with 95% ranges.
 
 ## Next version (0.9)
 
