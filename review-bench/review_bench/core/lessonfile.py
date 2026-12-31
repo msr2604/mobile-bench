@@ -76,16 +76,25 @@ SPECIFIC = [
 MAX_LESSON = 400
 
 
+def _breaks_the_file(value: str) -> bool:
+    """Would this text be read back as something else? A second line, or a heading, can open a new
+    `## Lesson` section and replace the lesson that was checked. Lines are split as from_markdown splits them."""
+    return len(value.strip().splitlines()) > 1 or value.lstrip().startswith("#")
+
+
 def lint(lesson: Lesson, task_ids: set[str] = frozenset()) -> list[str]:
     """Problems that make a lesson specific to one run instead of generic."""
-    text = f"{lesson.title} {lesson.lesson} {lesson.why} {lesson.how_to_apply}"
+    parts = {"title": lesson.title, "lesson": lesson.lesson, "why": lesson.why, "how_to_apply": lesson.how_to_apply}
+    text = " ".join(parts.values())
     problems = [f"mentions a {what}" for pattern, what in SPECIFIC if pattern.search(text)]
     problems += [f"mentions task id '{t}'" for t in task_ids if t and t in text]
     if len(lesson.lesson) < 40:
         problems.append("lesson statement is too short to be useful")
     # The lesson goes into the reviewer's system prompt word for word, so it stays one short sentence or two.
-    if len(lesson.lesson) > MAX_LESSON or "\n" in lesson.lesson.strip() or "\r" in lesson.lesson:
+    if len(lesson.lesson) > MAX_LESSON or _breaks_the_file(lesson.lesson):
         problems.append(f"lesson statement must be one line of at most {MAX_LESSON} characters")
+    problems += [f"{name} must be one line that does not start a heading"
+                 for name, value in parts.items() if name != "lesson" and _breaks_the_file(value)]
     return problems
 
 
