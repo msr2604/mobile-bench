@@ -28,7 +28,7 @@ A bundle contains run summaries (scores and counts), generic lessons with their 
 
 Every Monday a GitHub Action merges shared bundles and opens a pull request:
 
-- Full test-split runs of the current bench version appear in [leaderboard/LEADERBOARD.md](leaderboard/LEADERBOARD.md).
+- Full test-split runs of the current bench version, with at least three attempts per task, appear in [leaderboard/LEADERBOARD.md](leaderboard/LEADERBOARD.md).
 - A reviewer lesson whose trials helped for at least two people, and hurt for nobody, is accepted for everyone and used by the `--lessons` variant in the next release. Authoring, scoring and tooling lessons go to a maintainer.
 - An alarm on a clean task that at least two people's judges called real, more often than noise, is listed in `community/also_valid_candidates.md`. A maintainer adds it to a dev task's answer key; test keys change only with a new bench version.
 

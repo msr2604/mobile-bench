@@ -12,6 +12,9 @@ from review_bench.core.paths import leaderboard_dir
 from review_bench.core.tasks import load_tasks
 
 
+MIN_REPEATS = 3  # attempts per task: fewer is a noisier score, and `figures` asks for the same
+
+
 def _minor(version: str) -> str:
     return ".".join(str(version).split(".")[:2])
 
@@ -28,7 +31,9 @@ def _cell(name: str) -> str:
 
 def eligible(s: dict, bench: str, n_tasks: int) -> bool:
     sel = s.get("selection") or {}
-    return (s.get("variant") == "base" and not s.get("rescored") and not s.get("partial")
+    repeats = s.get("repeats")  # from a stranger's bundle: may be missing or not a number
+    return (isinstance(repeats, int) and repeats >= MIN_REPEATS
+            and s.get("variant") == "base" and not s.get("rescored") and not s.get("partial")
             and (sel.get("split") or "") == "test" and (sel.get("context") or "diff") == "diff"
             and not any(sel.get(k) for k in ("packs", "platform", "buckets", "ids", "exclude_licenses"))
             and _minor(s.get("bench_version", "")) == bench and s.get("totals", {}).get("tasks") == n_tasks)
@@ -80,10 +85,11 @@ def build() -> tuple[Path, Path]:
         return "-" if x is None else f"{x:.0f} s"
 
     lines = ["# Leaderboard", "",
-             f"Bench {bench}, test split, diff mode: full runs of all {n_tasks} tasks only. Each contributor's latest run counts once per",
-             "model, and each figure is the median across contributors. Ranked by review score, the harmonic mean of bugs found and",
-             "correct approvals, so a reviewer cannot rank well by flagging everything. Time per review is the median seconds one",
-             "review took through the contributor's route (CLI, plan or API), so it reflects the route as well as the model.",
+             f"Bench {bench}, test split, diff mode: full runs of all {n_tasks} tasks, at least {MIN_REPEATS} attempts each. Each",
+             "contributor's latest run counts once per model, and each figure is the median across contributors. Ranked by review",
+             "score, the harmonic mean of bugs found and correct approvals, so a reviewer cannot rank well by flagging everything.",
+             "Time per review is the median seconds one review took through the contributor's route (CLI, plan or API), so it",
+             "reflects the route as well as the model.",
              "Figures are reported by the people who ran them and are not re-run or verified by the project. To add a run,",
              "see [CONTRIBUTING.md](../CONTRIBUTING.md).", "",
              "| Model | Review score | Bugs found | Serious bugs found | Correct approvals | False alarms per task | Time per review | Contributors |",

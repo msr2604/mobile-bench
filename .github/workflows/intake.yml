@@ -28,7 +28,9 @@ jobs:
       - name: Merge shared bundles
         env:
           GH_TOKEN: ${{ github.token }}
-        run: python -m review_bench intake --from-issues --repo "${{ github.repository }}" | tee intake.log
+        run: |
+          set -o pipefail   # a crash in intake must fail the job, not be hidden by tee
+          python -m review_bench intake --from-issues --repo "${{ github.repository }}" | tee intake.log
       - name: Check that the merged result is still valid
         run: |
           python -m review_bench validate

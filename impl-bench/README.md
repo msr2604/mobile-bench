@@ -63,7 +63,7 @@ Only `demo.jsonl` exists in [tasks/](tasks/) so far. Real tasks will go in one J
 
 - **No real-app tasks yet.** 0.2 adds the first verified Android tasks.
 - **Unit tests only** (JVM, XCTest, `flutter test`, Jest). Instrumented and UI tests come later.
-- **No sandbox.** Agents run on your machine, and so do the build and the tests of the code they write. An agent with shell access could find the cached source clones, which hold the real fixes; the prompt asks it not to, but nothing enforces that. Claude Code with `--no-shell` stays in its folder. For results you publish, run agents in a virtual machine or container.
+- **No sandbox.** Agents run on your machine, and so do the build and the tests of the code they write. An agent with shell access could find the cached source clones, which hold the real fixes, or the hidden tests of another attempt in the shared temporary folder (when `--jobs` is above 1, or attempts are kept with `--keep`); the prompt asks it not to, but nothing enforces that. Claude Code with `--no-shell` stays in its folder. For results you publish, run agents in a virtual machine or container.
 - **Codex and Gemini adapters** follow each tool's documented flags but have not been checked end to end yet.
 
 ### Known limits

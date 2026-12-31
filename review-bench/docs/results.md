@@ -31,6 +31,21 @@ The Claude models ran through the Claude Code CLI (`claudecode/<model>-high`), a
 
 Finding bugs and leaving clean code alone pull in different directions. Gemini 4 Neon, Sonnet, Opus and Fable find more than nine bugs in ten, so what separates the models is how often they raise a false alarm on a clean pull request: Gemini 4 Hydrogen passes 67% of them, Sonnet 62%, Neon 52%, Opus 45%, Fable 36% and Haiku 12%. Hydrogen trades bugs for quiet: it finds 87% of the bugs, fewer than any Claude model but Haiku. No model passes more than about 80% of clean pull requests even at the top of its range, which leaves real room to improve.
 
+## Decoys
+
+A decoy is a clean pull request with code that looks wrong at a glance but is correct. The table splits correct approvals (trimmed diff) into the 12 decoys and the 32 ordinary clean pull requests.
+
+| Model | Decoys (12) | Ordinary (32) |
+| --- | --- | --- |
+| Gemini 4 Hydrogen | 36% | 78% |
+| Claude Sonnet 5.5 | 22% | 77% |
+| Gemini 4 Neon | 8% | 69% |
+| Claude Opus 5.5 | 25% | 52% |
+| Claude Fable 5.2 | 17% | 43% |
+| Claude Haiku 5.5 | 3% | 16% |
+
+Every model does much worse on decoys. ⚠️ With only 12 of them, one pull request moves a cell by about 8 points, so read the gap between the columns, not the order of the models.
+
 ## Severity
 
 Reviewers label each finding low, medium or high. The published score ignores that label, so one low-severity comment fails a clean pull request just as a wrong crash report does. The table re-scores the same saved replies (trimmed diff) after dropping the less severe findings. Nothing was run again.
@@ -77,6 +92,16 @@ Bugs found per framework, diff mode. The bracket gives the number of bugs in the
 | Claude Haiku 5.5 | 83% | 89% | 60% | 78% | 83% | 78% |
 
 Bugs found: share of labelled bugs credited to one of the first five findings, at a matching file path and within two lines. Correct approvals: share of clean pull requests with a readable reply and no false alarm. Review score: the harmonic mean of the two. See the [leaderboard](../leaderboard/LEADERBOARD.md) for shared runs.
+
+## Check the numbers
+
+🔎 The twelve run cards behind the bench 0.8 tables are in [data/bench-0.8](data/bench-0.8): one per model and diff size, with the result of every attempt at every task. They hold scores and counts, not the models' replies. From the `review-bench` folder, this rebuilds the main table, ranges included:
+
+```bash
+REVIEW_BENCH_RUNS=docs/data/bench-0.8 review-bench figures --table   # add --context full for full diffs
+```
+
+The [severity](#severity) table cannot be rebuilt this way, because it needs the severity each model gave each finding, which only the saved replies hold.
 
 ## Bench 0.7
 

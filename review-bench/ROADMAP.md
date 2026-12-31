@@ -16,8 +16,9 @@ Review Bench is a work in progress. This page records what exists today, what is
 
 - Decide in advance which findings count against a clean pull request, and report scores at more than one severity cut-off.
 - Correct the labels listed in the README's limitations, using later fix commits and checks by more than one model family.
-- Add the no-model baseline to the results, and report decoy tasks separately.
-- Record the date of each pull request and fix, and publish results per task.
+- Pick clean and bug pull requests by the same wording and size rules, and report how often each group uses words such as "fix".
+- Add the no-model baseline to the results.
+- Record the date of each pull request and fix.
 - Mark each bug as mobile-specific or general.
 
 ## Version 1

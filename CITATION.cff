@@ -7,7 +7,8 @@ authors:
     given-names: Mayuresh
 repository-code: "https://github.com/msr2604/mobile-bench"
 license: Apache-2.0
-date-released: "2026-12-01"
+version: "0.8.0"  # Review Bench, whose results are published
+date-released: "2026-12-20"
 keywords:
   - benchmark
   - code review

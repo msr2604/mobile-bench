@@ -54,7 +54,7 @@ A maintainer adds accepted candidates to dev tasks directly. Candidates on test 
 
 ## Safeguards
 
-- Lessons describe buckets and kinds of defects, never task ids, file paths, code identifiers, line numbers, repositories, links or model names. `lint()` in `core/lessonfile.py` rejects any that do, both when lessons are written and when bundles arrive.
+- Lessons describe buckets and kinds of defects, never task ids, file paths, code identifiers, line numbers, repositories, links or model names. `lint()` in `core/lessonfile.py` rejects any that do, both when lessons are written and when bundles arrive. Each text field must be a single line and not a heading, so a shared lesson cannot hide a second one.
 - Reviewer lessons come only from dev-split evidence and change only the `--lessons` variant, which is reported separately from base scores.
 - Answer keys and scoring never change automatically. `also_valid` candidates and authoring, scoring and tooling lessons go to a maintainer.
 - Local learning writes to `runs/lessons/` and never edits or retires the lessons that ship with the project. Lessons that have trial results are never retired automatically.
