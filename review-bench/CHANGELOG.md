@@ -2,7 +2,18 @@
 
 Notable changes to Mobile Review Bench. The bench version (in `review_bench/core/__init__.py`) changes whenever scores stop being comparable with earlier versions: after a change to scoring, the reviewer prompt, the splits or the test answer keys. Scores from different versions should not be compared.
 
-## 0.8.0 (unreleased)
+## Unreleased
+
+No scores, keys or tasks changed.
+
+- The twelve bench 0.8 run cards are published in [docs/data/bench-0.8](docs/data/bench-0.8), so anyone can rebuild the results tables and see each task's result.
+- The leaderboard now includes Gemini 4 Neon's two 0.8 runs, and counts only runs with at least three attempts per task.
+- Results show decoys apart from ordinary clean pull requests.
+- Limitations name a clue in the wording of bug and clean pull requests.
+- Shared lessons: every text field must be one line and no heading. Before, a line hidden in `why` could replace the checked lesson when the file was read back.
+- The weekly intake job now fails when the intake crashes.
+
+## 0.8.0 - 2026-12-20
 
 Scores are not comparable with 0.7. Published results are now 0.8's for the four Claude models, Gemini 4 Hydrogen and Gemini 4 Neon (High setting, diff and full diffs, three attempts). Neon scores 67% in both modes: it finds the most bugs (95%) but passes 52% of clean pull requests. The leaderboard now shows bench 0.8.
 
